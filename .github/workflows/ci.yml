@@ -37,27 +37,13 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm test:integration
       - run: pnpm exec playwright install --with-deps chromium
-      - name: Prepare and verify restricted database roles
-        env:
-          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
-        run: |
-          docker exec -i "$POSTGRES_CONTAINER" psql -U wayoflight -d wayoflight < infrastructure/postgres/bootstrap.sql
-          docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U wayoflight -d wayoflight <<'SQL'
-          ALTER ROLE wayoflight_app PASSWORD 'ci-app-only';
-          ALTER ROLE wayoflight_migrator PASSWORD 'ci-migrator-only';
-          SQL
-          DATABASE_URL=postgresql://wayoflight_migrator:ci-migrator-only@127.0.0.1:5432/wayoflight pnpm db:migrate
-          if docker exec -e PGPASSWORD=ci-app-only "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U wayoflight_app -d wayoflight -c 'CREATE TABLE wayoflight.forbidden (id int)'; then
-            echo "::error::The application role can create tables."
-            exit 1
-          fi
       - name: Build production image
         run: docker build --tag wayoflight:ci .
       - name: Verify production container
         run: |
           docker run --detach --name wayoflight-ci \
             --add-host host.docker.internal:host-gateway \
-            -e DATABASE_URL=postgresql://wayoflight_app:ci-app-only@host.docker.internal:5432/wayoflight \
+            -e DATABASE_URL=postgresql://wayoflight:ci-only@host.docker.internal:5432/wayoflight \
             -e PORT=3100 -e APP_ORIGIN=http://127.0.0.1:3100 \
             -p 127.0.0.1:3100:3100 wayoflight:ci
           node scripts/smoke.mjs http://127.0.0.1:3100

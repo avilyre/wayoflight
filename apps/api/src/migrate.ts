@@ -1,11 +1,14 @@
 import { readdir, readFile } from 'node:fs/promises'
-import type { Pool } from 'pg'
+import { escapeIdentifier, type Pool } from 'pg'
 
 const directory = new URL('../migrations/', import.meta.url)
 
 export async function migrate(
   pool: Pool,
-  { hosted = false, directory: source = directory } = {},
+  {
+    schema,
+    directory: source = directory,
+  }: { schema?: string; directory?: URL } = {},
 ) {
   const names = (await readdir(source))
     .filter((name) => /^\d+-[a-z-]+\.sql$/.test(name))
@@ -14,15 +17,12 @@ export async function migrate(
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    if (hosted) {
-      const { rows } = await client.query<{ valid: boolean }>(`
-        SELECT current_user = 'wayoflight_migrator'
-          AND current_schema() = 'wayoflight' AS valid
-      `)
-      if (!rows[0]?.valid)
-        throw new Error('Invalid hosted migration role or schema')
-    }
     await client.query('SELECT pg_advisory_xact_lock(830412221)')
+    if (schema) {
+      const identifier = escapeIdentifier(schema)
+      await client.query(`CREATE SCHEMA IF NOT EXISTS ${identifier}`)
+      await client.query(`SET LOCAL search_path TO ${identifier}`)
+    }
     await client.query(
       'CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY)',
     )

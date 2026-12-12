@@ -1,7 +1,9 @@
-import { Pool, type QueryConfig } from 'pg'
+import { escapeIdentifier, Pool, type QueryConfig } from 'pg'
 
 export const localDatabaseUrl =
   'postgresql://wayoflight:local-development-only@127.0.0.1:5432/wayoflight'
+
+export const hostedSchema = 'wayoflight'
 
 export function databaseUrl() {
   const url = process.env.DATABASE_URL
@@ -11,8 +13,21 @@ export function databaseUrl() {
   return localDatabaseUrl
 }
 
-export function createPool(connectionString = databaseUrl()) {
-  return new Pool({ connectionString, max: 5, connectionTimeoutMillis: 5000 })
+export function createPool(
+  connectionString = databaseUrl(),
+  { schema = process.env.FLY_APP_NAME ? hostedSchema : undefined } = {},
+) {
+  return new Pool({
+    connectionString,
+    max: 5,
+    connectionTimeoutMillis: 5000,
+    // Set the session path after connecting so Session Pooler can use the same URL format.
+    onConnect: schema
+      ? async (client) => {
+          await client.query(`SET search_path TO ${escapeIdentifier(schema)}`)
+        }
+      : undefined,
+  })
 }
 
 export function verifiedDatabaseUrl(value: string) {
@@ -30,14 +45,9 @@ export function verifiedDatabaseUrl(value: string) {
 }
 
 export async function checkDatabase(pool: Pool) {
-  const hosted = Boolean(process.env.FLY_APP_NAME)
   const query: QueryConfig & { query_timeout: number } = {
-    text: `SELECT
-      current_user = 'wayoflight_app' AND current_schema() = 'wayoflight' AS hosted
-      WHERE NOT EXISTS (SELECT 1 FROM users, sessions, auth_attempts LIMIT 0)`,
+    text: 'SELECT 1 FROM users, sessions, auth_attempts LIMIT 0',
     query_timeout: 2000,
   }
-  const { rows } = await pool.query<{ hosted: boolean }>(query)
-  if (hosted && !rows[0]?.hosted)
-    throw new Error('Invalid hosted application role or schema')
+  await pool.query(query)
 }

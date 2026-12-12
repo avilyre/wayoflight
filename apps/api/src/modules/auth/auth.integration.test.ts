@@ -16,14 +16,11 @@ const database = process.env.TEST_DATABASE_URL
 if (!database)
   throw new Error('TEST_DATABASE_URL is required for integration tests')
 const admin = createPool(database)
-const scoped = new URL(database)
-scoped.searchParams.set('options', `-c search_path=${schema}`)
-const pool = createPool(scoped.href)
+const pool = createPool(database, { schema })
 const app = buildApp({ auth: { pool, origins: [origin], secure: true } })
 
 beforeAll(async () => {
-  await admin.query(`CREATE SCHEMA ${schema}`)
-  await Promise.all([migrate(pool), migrate(pool)])
+  await Promise.all([migrate(admin, { schema }), migrate(admin, { schema })])
 })
 
 beforeEach(async () => {
@@ -37,6 +34,43 @@ afterAll(async () => {
 })
 
 describe('database deployment', () => {
+  it('creates tables in the requested schema and preserves data and migration history on rerun', async () => {
+    const { rows: scope } = await pool.query(
+      'SELECT current_schema() AS schema',
+    )
+    expect(scope).toEqual([{ schema }])
+    const { rows: tables } = await admin.query(
+      'SELECT tablename FROM pg_tables WHERE schemaname = $1 ORDER BY tablename',
+      [schema],
+    )
+    expect(tables.map(({ tablename }) => tablename)).toEqual([
+      'auth_attempts',
+      'schema_migrations',
+      'sessions',
+      'users',
+    ])
+    await pool.query(
+      "INSERT INTO users (username, password_hash) VALUES ('migration_test', 'test')",
+    )
+    await pool.query(
+      "INSERT INTO schema_migrations (name) VALUES ('002-retired-test.sql')",
+    )
+    try {
+      await migrate(admin, { schema })
+      expect((await pool.query('SELECT username FROM users')).rows).toEqual([
+        { username: 'migration_test' },
+      ])
+      expect(
+        (await pool.query('SELECT name FROM schema_migrations ORDER BY name'))
+          .rows,
+      ).toEqual([{ name: '001-auth.sql' }, { name: '002-retired-test.sql' }])
+    } finally {
+      await pool.query(
+        "DELETE FROM schema_migrations WHERE name = '002-retired-test.sql'",
+      )
+    }
+  })
+
   it('reports a migrated database as ready', async () => {
     const response = await app.inject('/api/health/ready')
     expect(response.statusCode).toBe(200)
