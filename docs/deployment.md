@@ -1,6 +1,6 @@
 # Deployment
 
-The unified image serves React and Fastify on the same origin. It requires a migrated PostgreSQL database. Local development uses Docker Compose and its PostgreSQL owner. Development deployments use the existing Fly.io app `wayoflight` and Supabase project `wayoflight-db`. The workflow preserves the live Fly.io primary region.
+The unified image serves React and Fastify on the same origin. It requires a migrated PostgreSQL database. Local development uses Docker Compose and its PostgreSQL owner. Development deployments use the existing Fly.io app `wayoflight` and Supabase project `wayoflight-db`. The root `fly.toml` defines the Fly.io configuration. The app has two provisioned machines in `iad` in the `app` process group, with one shared CPU and 256 MB of memory each. Automatic stop allows both machines to stop when idle.
 
 ## Connect to Supabase
 
@@ -17,9 +17,12 @@ If the schema is already initialized, inspect the object owners and the migratio
 
 ## Configure the development deployment
 
+GitHub Actions is the sole automatic publisher. Before merging the config change, check the Fly.io dashboard and turn off native GitHub auto-deploy if it is enabled. If the dashboard only offers disconnection, verify the GitHub Actions token works independently before disconnecting the publishing integration. Keep the app, machines, and secrets in place.
+
+The Fly.io dashboard can report a missing `fly.toml` when the selected branch lacks that file at its root. A temporary config generated during a workflow run is invisible to the dashboard. Verify that the dashboard references `development` when investigating this message.
+
 | Platform                         | Setting                         | Value                                    |
 | -------------------------------- | ------------------------------- | ---------------------------------------- |
-| GitHub Environment `development` | `FLY_APP_NAME` variable         | `wayoflight`, also the workflow default  |
 | GitHub Environment `development` | `FLY_API_TOKEN` secret          | App-scoped deploy token for `wayoflight` |
 | GitHub Environment `development` | `MIGRATION_DATABASE_URL` secret | TLS connection as `postgres`             |
 | Fly.io app `wayoflight`          | `DATABASE_URL` secret           | TLS connection as `postgres`             |
@@ -36,14 +39,16 @@ The workflow validates the PEM and adds it to Node's trust store for the migrati
 
 Add numbered SQL files under `apps/api/migrations`. Keep applied migrations immutable. Keep changes backward compatible with the currently deployed image.
 
-Only a successful push to `development` can run remote migrations. The deploy job checks the secrets and current Fly.io region, installs the pinned dependencies, and runs `pnpm db:migrate` with the migration secret. The migrator creates the private `wayoflight` schema if needed and applies migrations inside it. The API uses the same schema on every connection. If an earlier deployment recorded a retired migration, its ledger entry is preserved. PostgreSQL serializes migrations using an advisory lock. A migration failure rolls back the transaction and stops the workflow before Fly.io deploys. Pull requests test against an isolated PostgreSQL service.
+Only a successful push to `development` can run remote migrations. The deploy job checks the GitHub and Fly.io secrets, installs the pinned dependencies, and runs `pnpm db:migrate` with the migration secret. The migrator creates the private `wayoflight` schema if needed and applies migrations inside it. The API uses the same schema on every connection. If an earlier deployment recorded a retired migration, its ledger entry is preserved. PostgreSQL serializes migrations using an advisory lock. A migration failure rolls back the transaction and stops the workflow before Fly.io deploys. Pull requests validate the versioned Fly configuration and test against an isolated PostgreSQL service. After a successful CI run on `development`, the deploy job runs `flyctl deploy --remote-only --config fly.toml` from the repository root.
 
 The API verifies the required tables before it listens. `GET /api/health/live` reports process health. `GET /api/health/ready` probes PostgreSQL and the required tables and returns HTTP 503 with `HEALTH-01` if the check fails. Fly.io uses readiness to check the deployment. The smoke script checks both endpoints and the browser routes.
+
+The workflow reports migration, deployment, and smoke-test results in separate steps. For a deploy failure, inspect the Fly build output, machine events, and app logs. For a smoke-test failure, inspect the health endpoints and application logs for the new release.
 
 After the first remote deploy, verify registration, login, session restoration, and logout over HTTPS with a disposable account. Confirm persistence across an application restart. The shared `postgres` credential has administrative privileges and is for the development project.
 
 ## Rollback
 
-Identify the last healthy image with `fly releases --app wayoflight --image`. Redeploy it with its matching Fly.io configuration and current primary region. Check the health endpoints supported by that revision, and verify the public page. The initial authentication migrations are additive and can remain applied during an application rollback.
+Before merging a deploy change, identify the last healthy image with `fly releases --app wayoflight --image`. Redeploy it with its matching Fly.io configuration and current primary region. Check the health endpoints supported by that revision, and verify the public page. The initial authentication migrations are additive and can remain applied during an application rollback.
 
 Use a separate Supabase project and separate secrets for any future production environment.

@@ -8,3 +8,10 @@
 - Open feature PRs against `development` and leave merge approval and execution to the owner.
 - Give API errors stable domain codes, document their status and meaning in the architecture guide, and assert both status and code in tests. Display the code on error toasts. Keep success and inline validation messages text-only.
 - Use native buttons for in-game menu actions. Use Solid for primary actions, Outline for secondary actions, and Ghost for quiet actions where the design calls for it. Use the shared page header for circular back navigation and the shared Button loading state for pending actions.
+
+## Infrastructure and deployment
+
+- Keep one versioned deployment configuration per environment at the provider's conventional path. Remove superseded configuration in the same PR.
+- Validate deployment configuration in CI before merge. Keep automatic deploys behind successful validation.
+- Document the cause of a deploy failure before adding configuration. Keep infrastructure changes separate from gameplay changes.
+- Preserve applied migration history and TLS verification when changing deployment infrastructure.
