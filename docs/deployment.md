@@ -26,6 +26,12 @@ If the schema is already initialized, inspect the object owners and the migratio
 
 Use the dashboards or a trusted terminal to enter credentials securely. Rotate any previously shared deploy token. Stage the Fly.io database secret before the merge. For example, after loading the URL securely into a shell variable, pass it through standard input with `printf 'DATABASE_URL=%s\n' "$DATABASE_URL" | fly secrets import --stage --app wayoflight`. Keep connection strings out of logs, chat, and Git. Configure `APP_ORIGIN` explicitly if you use a custom domain.
 
+### PostgreSQL CA for GitHub Actions
+
+If the migration step reports a TLS trust-chain error, download the PostgreSQL root certificate from the Supabase dashboard for the target project. In GitHub **Settings → Environments → development → Environment variables**, create `SUPABASE_CA_CERT` and paste the full PEM contents, including the `BEGIN CERTIFICATE` and `END CERTIFICATE` lines. A CA certificate is public. Keep the connection URL and password in `MIGRATION_DATABASE_URL`.
+
+The workflow validates the PEM and adds it to Node's trust store for the migration step. Keep `sslmode=verify-full` and use the hostname from Supabase Connect. If Fly.io reports a trust-chain error after migrations pass, check the CA for the Fly.io endpoint separately.
+
 ## Migrations and health checks
 
 Add numbered SQL files under `apps/api/migrations`. Keep applied migrations immutable. Keep changes backward compatible with the currently deployed image.
