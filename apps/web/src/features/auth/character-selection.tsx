@@ -47,7 +47,7 @@ export function SessionError() {
     showAuthError(error, 'AUTH-05')
   }, [error])
   return (
-    <AuthLayout title="Seleção de personagem">
+    <AuthLayout>
       <Button
         type="button"
         size="lg"
@@ -84,16 +84,16 @@ export function CharacterSelection() {
   }
 
   return (
-    <AuthLayout title="Seleção de personagem">
+    <AuthLayout>
       <div className="flex w-full flex-col gap-3">
         <Button
           type="button"
-          className="h-auto min-h-16 w-full flex-col gap-0.5 py-3 disabled:opacity-75"
+          className="w-full"
+          variant="solid"
           size="lg"
           disabled
         >
-          <span>Continuar</span>
-          <span className="text-sm font-normal">Personagem de exemplo</span>
+          Continuar
         </Button>
         <Button
           type="button"
@@ -106,8 +106,8 @@ export function CharacterSelection() {
         </Button>
         <Button
           type="button"
-          className="mt-3 w-full"
-          variant="ghost"
+          className="w-full"
+          variant="outline"
           size="lg"
           onClick={logout}
           loading={busy}

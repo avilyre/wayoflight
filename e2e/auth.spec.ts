@@ -61,14 +61,28 @@ test('registers, logs in, restores a session and logs out on mobile', async ({
   await expect(page).toHaveURL(/\/character-selection$/)
   await page.reload()
   await expect(
-    page.getByRole('heading', { name: 'Seleção de personagem' }),
+    page.getByRole('heading', { name: 'Caminho da Luz' }),
   ).toBeVisible()
   await expect(
-    page.getByRole('button', { name: /Continuar.*Personagem de exemplo/ }),
-  ).toBeDisabled()
-  await expect(
-    page.getByRole('button', { name: 'Novo personagem' }),
-  ).toBeDisabled()
+    page.getByText('Seleção de personagem', { exact: true }),
+  ).toHaveCount(0)
+  const continueButton = page.getByRole('button', {
+    name: 'Continuar',
+    exact: true,
+  })
+  const newCharacter = page.getByRole('button', {
+    name: 'Novo personagem',
+    exact: true,
+  })
+  const logoutButton = page.getByRole('button', { name: 'Sair', exact: true })
+  await expect(continueButton).toBeDisabled()
+  await expect(newCharacter).toBeDisabled()
+  await expect(logoutButton).toBeEnabled()
+  await expect(continueButton).toHaveAttribute('data-variant', 'solid')
+  await expect(continueButton).toHaveCSS('height', '48px')
+  await expect(newCharacter).toHaveAttribute('data-variant', 'outline')
+  await expect(logoutButton).toHaveAttribute('data-variant', 'outline')
+  await expect(logoutButton).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await capture(page, 'character-selection-mobile')
   await page.setViewportSize({ width: 1440, height: 900 })
   await capture(page, 'character-selection-desktop')
@@ -84,7 +98,7 @@ test('registers, logs in, restores a session and logs out on mobile', async ({
     },
     { times: 1 },
   )
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await logoutButton.click()
   try {
     const signingOut = page.getByRole('button', { name: 'Saindo' })
     await expect(signingOut).toBeDisabled()

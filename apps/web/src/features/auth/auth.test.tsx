@@ -229,8 +229,9 @@ describe('authentication screens', () => {
     await act(async () => complete(Response.json({ user })))
     await waitFor(() =>
       expect(
-        screen.getByRole<HTMLButtonElement>('button', { name: /Continuar/ })
-          .disabled,
+        screen.getByRole<HTMLButtonElement>('button', {
+          name: 'Continuar',
+        }).disabled,
       ).toBe(true),
     )
     expect(

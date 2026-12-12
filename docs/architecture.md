@@ -6,7 +6,7 @@ The app composes features from shared primitives. Lint checks import boundaries 
 
 ## Authentication
 
-React Router maps `/` to a redirect to `/welcome`, and provides `/register`, `/login`, and the protected `/character-selection` route. Its loader requests the current session before rendering. Character selection uses a fixed example and has no character persistence.
+React Router maps `/` to a redirect to `/welcome`, and provides `/register`, `/login`, and the protected `/character-selection` route. Its loader requests the current session before rendering. The character menu shows Continue, New Character, and Sign Out. Continue will resume the last character created. Continue and New Character are disabled until character persistence is implemented.
 
 PostgreSQL stores normalized users and hashes of opaque session tokens. The API stores passwords with Argon2id and sets a seven-day HttpOnly cookie at login. Cookie-authenticated writes require the configured browser origin. Rate limits are shared across instances through PostgreSQL and use the client IP at the Fly ingress. Registration allows five attempts and login twelve per ten-minute window. Account responses expose an ID and username. The session endpoint returns 401 for missing or expired authentication, and logout removes the current session.
 
@@ -31,6 +31,6 @@ The frontend maps codes to short Brazilian Portuguese messages and shows the cod
 
 ## Web action controls
 
-Use the shared Button for menu actions. Solid is the primary variant and the default. Outline is for secondary actions. Reserve Ghost for quiet actions such as signing out. Use PageLayout with PageHeader for internal pages that need a circular back button. The screen supplies the destination through a callback.
+Use the shared Button for menu actions. Solid is the primary variant and the default. Outline is for secondary actions. Reserve Ghost for quiet actions where the design calls for it. On the character menu, Continue uses Solid, while New Character and Sign Out use Outline. Use PageLayout with PageHeader for internal pages that need a circular back button. The screen supplies the destination through a callback.
 
 Use the Button loading state for pending requests. It displays a centered spinner, keeps the button dimensions stable, prevents activation, and respects reduced motion. Supply a short Brazilian Portuguese loading label for assistive technology. Disable the page header's back action during form submission.
