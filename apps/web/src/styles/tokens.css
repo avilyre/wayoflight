@@ -1,0 +1,125 @@
+:root {
+  /* Dark Medieval Fantasy · Antique Bronze · Warm Leather */
+  --background: #201810;
+  --background-overlay: rgba(12, 8, 5, 0.88);
+  --canvas-glow:
+    radial-gradient(
+      ellipse at 48% 42%,
+      rgba(68, 46, 28, 0.36) 0%,
+      rgba(48, 35, 24, 0.16) 42%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse at 50% 110%,
+      rgba(10, 7, 5, 0.46) 0%,
+      transparent 58%
+    ),
+    linear-gradient(180deg, #261c14 0%, #201810 60%, #18130e 100%);
+
+  /* Surfaces */
+  --panel-background: #2d2017;
+  --panel-background-alt: #38281c;
+  --panel-foreground: #f2dcc2;
+  --panel-muted: #39291c;
+  --surface-slot: #493723;
+  --surface-recessed: #241a13;
+
+  /* Typography */
+  --text-primary: #e7cdb4;
+  --text-secondary: #c6a989;
+  --text-tertiary: #96795f;
+  --text-inverse: #2a1d12;
+
+  /* Bronze and gold */
+  --gold-primary: #d09a54;
+  --gold-light: #e5ac54;
+  --gold-dark: #a97838;
+  --bronze-deep: #493321;
+  --bronze: #65472d;
+  --bronze-antique: #805a38;
+  --bronze-highlight: #a4784d;
+
+  /* Buttons */
+  --button-background: #87592e;
+  --button-background-hover: #a9743c;
+  --button-background-active: #694322;
+  --button-foreground: #f2dcc2;
+  --button-background-secondary: #493321;
+  --button-foreground-secondary: #e7cdb4;
+  --button-background-ghost: rgba(255, 255, 255, 0.035);
+  --button-foreground-ghost: #e7cdb4;
+  --button-background-danger: #922f2b;
+
+  /* Inputs */
+  --input-background: #241a13;
+  --input-foreground: #e7cdb4;
+  --input-placeholder: #96795f;
+
+  /* Borders and focus */
+  --border: #65472d;
+  --border-strong: #805a38;
+  --ring: #d09a54;
+
+  /* Semantic states */
+  --success: #759a28;
+  --warning: #d99a22;
+  --danger: #922f2b;
+  --info: #4d7ca5;
+  --upgrade-1: #58a641;
+  --upgrade-2: #e0be42;
+  --upgrade-3: #4d9de0;
+  --upgrade-4: #dc72b8;
+  --upgrade-5: #9b69db;
+
+  /* Game resources retain their semantic identity */
+  --health: #922f2b;
+  --mana: #2a6fa5;
+  --energy: #759a28;
+  --experience: #d09a54;
+
+  /* Effects */
+  --moss: #55621d;
+  --leaf: #759a28;
+  --rune-glow: #e5ac54;
+  --green-effect: rgba(117, 154, 40, 0.18);
+  --blue-effect: rgba(77, 124, 165, 0.18);
+  --gold-effect: rgba(208, 154, 84, 0.16);
+
+  /* Shadows */
+  --shadow-soft: 0 4px 12px rgba(10, 7, 5, 0.28);
+  --shadow-panel: 0 8px 24px rgba(10, 7, 5, 0.38);
+  --shadow-elevated: 0 12px 32px rgba(10, 7, 5, 0.48);
+
+  /* Fonts */
+  --font-display: 'Cinzel', serif;
+  --font-body: 'Nunito Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Typography Scale */
+  --display-hero-size: 40px;
+  --display-hero-line: 48px;
+  --headline-lg-size: 24px;
+  --headline-lg-line: 32px;
+  --headline-md-size: 20px;
+  --headline-md-line: 28px;
+  --body-lg-size: 16px;
+  --body-lg-line: 24px;
+  --body-sm-size: 14px;
+  --body-sm-line: 20px;
+  --label-mono-size: 12px;
+  --label-mono-line: 16px;
+
+  /* Radius */
+  --rounded-sm: 2px;
+  --rounded: 4px;
+  --rounded-md: 6px;
+  --rounded-lg: 8px;
+  --rounded-xl: 12px;
+
+  /* Layout */
+  --spacing-base: 8px;
+  --container-padding: 16px;
+  --card-gap: 12px;
+  --section-margin: 24px;
+  --radius: var(--rounded);
+}

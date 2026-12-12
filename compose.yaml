@@ -1,0 +1,47 @@
+services:
+  web:
+    build:
+      context: .
+      target: dependencies
+    command: ['pnpm', 'dev:web']
+    ports:
+      - '127.0.0.1:5173:5173'
+    volumes:
+      - ./apps/web/src:/app/apps/web/src:ro
+      - ./apps/web/index.html:/app/apps/web/index.html:ro
+      - ./apps/web/vite.config.ts:/app/apps/web/vite.config.ts:ro
+      - ./apps/web/tsconfig.json:/app/apps/web/tsconfig.json:ro
+      - ./tsconfig.base.json:/app/tsconfig.base.json:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:5173/').then(r => { if (!r.ok) process.exit(1) })",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    build:
+      context: .
+      target: dependencies
+    command: ['pnpm', 'dev:api']
+    ports:
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - ./apps/api/src:/app/apps/api/src:ro
+      - ./apps/api/tsconfig.json:/app/apps/api/tsconfig.json:ro
+      - ./tsconfig.base.json:/app/tsconfig.base.json:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health/live').then(r => { if (!r.ok) process.exit(1) })",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10

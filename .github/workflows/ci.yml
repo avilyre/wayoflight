@@ -1,0 +1,41 @@
+name: CI
+on:
+  pull_request:
+    branches: [development, production]
+  push:
+    branches: [development, production]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HUSKY: '0'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@f53f5227a9e83886ab598c617f3c170fab62f0d3 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Build production image
+        run: docker build --tag wayoflight:ci .
+      - name: Verify production container
+        run: |
+          docker run --detach --name wayoflight-ci -e PORT=3100 -p 127.0.0.1:3100:3100 wayoflight:ci
+          node scripts/smoke.mjs http://127.0.0.1:3100
+          docker stop --timeout 10 wayoflight-ci
+          test "$(docker inspect --format '{{.State.ExitCode}}' wayoflight-ci)" = 0
+      - if: failure()
+        run: docker logs wayoflight-ci
+      - if: always()
+        run: docker rm --force wayoflight-ci 2>/dev/null || true
+  deploy-development:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development'
+    needs: validate
+    uses: ./.github/workflows/deploy-development.yml
