@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "24.x"
+    "node": ">=24.7.0 <25"
   },
   "packageManager": "pnpm@11.25.0",
   "scripts": {
@@ -21,7 +21,10 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "test:watch": "pnpm -r --parallel test:watch",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "db:migrate": "pnpm --filter @wayoflight/api db:migrate",
+    "test:integration": "pnpm --filter @wayoflight/api test:integration",
+    "test:e2e": "playwright test"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs}": [
@@ -34,6 +37,7 @@
     "@commitlint/cli": "^20.0.0",
     "@commitlint/config-conventional": "^20.0.0",
     "@eslint/js": "^9.39.4",
+    "@playwright/test": "^1.66.0",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",
     "husky": "^9.1.7",

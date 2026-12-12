@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: development
+    env:
+      HUSKY: '0'
     concurrency:
       group: fly-development
       cancel-in-progress: false
@@ -28,15 +30,46 @@ jobs:
           fi
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # v1.6
         if: steps.current.outputs.deploy == 'true'
+      - name: Validate deployment configuration
+        id: configuration
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_APP_NAME: ${{ vars.FLY_APP_NAME || 'wayoflight' }}
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+        run: |
+          if [[ -z "$FLY_API_TOKEN" || -z "$MIGRATION_DATABASE_URL" ]]; then
+            echo "::error::Set FLY_API_TOKEN and MIGRATION_DATABASE_URL in the development GitHub Environment."
+            exit 1
+          fi
+          secrets="$(flyctl secrets list --app "$FLY_APP_NAME" --json)"
+          if ! jq -e 'any(.[]; (.Name // .name) == "DATABASE_URL")' <<< "$secrets" >/dev/null; then
+            echo "::error::Stage DATABASE_URL on the Fly.io app before deployment."
+            exit 1
+          fi
+          config="$(flyctl config show --app "$FLY_APP_NAME")"
+          if ! region="$(jq -er '.primary_region | select(type == "string" and test("^[a-z]{3}$"))' <<< "$config")"; then
+            echo "::error::Could not determine the current Fly.io primary region."
+            exit 1
+          fi
+          echo "region=$region" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@f53f5227a9e83886ab598c617f3c170fab62f0d3 # v6
+        if: steps.current.outputs.deploy == 'true'
+      - run: pnpm install --frozen-lockfile
+        if: steps.current.outputs.deploy == 'true'
+      - name: Apply database migrations
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+        run: pnpm db:migrate
       - name: Deploy and validate the development service
         if: steps.current.outputs.deploy == 'true'
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-          FLY_APP_NAME: ${{ vars.FLY_APP_NAME || 'wayoflight-dev' }}
+          FLY_APP_NAME: ${{ vars.FLY_APP_NAME || 'wayoflight' }}
+          FLY_PRIMARY_REGION: ${{ steps.configuration.outputs.region }}
         run: |
-          if [[ -z "$FLY_API_TOKEN" ]]; then
-            echo "::error::Set the app-scoped FLY_API_TOKEN in the development GitHub Environment."
-            exit 1
-          fi
-          flyctl deploy --remote-only --config infrastructure/fly/development.toml --app "$FLY_APP_NAME"
+          config="$RUNNER_TEMP/wayoflight-fly.toml"
+          sed "s/^primary_region = .*/primary_region = \"$FLY_PRIMARY_REGION\"/" infrastructure/fly/development.toml > "$config"
+          flyctl deploy --remote-only --config "$config" --app "$FLY_APP_NAME"
           node scripts/smoke.mjs "https://$FLY_APP_NAME.fly.dev"

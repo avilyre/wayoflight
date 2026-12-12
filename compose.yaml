@@ -1,9 +1,26 @@
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: wayoflight
+      POSTGRES_PASSWORD: local-development-only
+      POSTGRES_DB: wayoflight
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'wayoflight', '-d', 'wayoflight']
+      interval: 3s
+      timeout: 3s
+      retries: 15
   web:
     build:
       context: .
       target: dependencies
     command: ['pnpm', 'dev:web']
+    environment:
+      WAYOFLIGHT_API_TARGET: http://api:3000
     ports:
       - '127.0.0.1:5173:5173'
     volumes:
@@ -27,10 +44,16 @@ services:
     build:
       context: .
       target: dependencies
-    command: ['pnpm', 'dev:api']
+    command: ['sh', '-c', 'pnpm db:migrate && exec pnpm dev:api']
+    environment:
+      DATABASE_URL: postgresql://wayoflight:local-development-only@db:5432/wayoflight
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - '127.0.0.1:3000:3000'
     volumes:
+      - ./apps/api/migrations:/app/apps/api/migrations:ro
       - ./apps/api/src:/app/apps/api/src:ro
       - ./apps/api/tsconfig.json:/app/apps/api/tsconfig.json:ro
       - ./tsconfig.base.json:/app/tsconfig.base.json:ro
@@ -45,3 +68,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+volumes:
+  postgres-data:

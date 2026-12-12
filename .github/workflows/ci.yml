@@ -14,6 +14,17 @@ jobs:
     timeout-minutes: 15
     env:
       HUSKY: '0'
+      DATABASE_URL: postgresql://wayoflight:ci-only@127.0.0.1:5432/wayoflight
+      TEST_DATABASE_URL: postgresql://wayoflight:ci-only@127.0.0.1:5432/wayoflight
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: wayoflight
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: wayoflight
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U wayoflight -d wayoflight" --health-interval 3s --health-timeout 3s --health-retries 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: pnpm/action-setup@f53f5227a9e83886ab598c617f3c170fab62f0d3 # v6
@@ -23,12 +34,20 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - run: pnpm db:migrate
+      - run: pnpm test:integration
+      - run: pnpm exec playwright install --with-deps chromium
       - name: Build production image
         run: docker build --tag wayoflight:ci .
       - name: Verify production container
         run: |
-          docker run --detach --name wayoflight-ci -e PORT=3100 -p 127.0.0.1:3100:3100 wayoflight:ci
+          docker run --detach --name wayoflight-ci \
+            --add-host host.docker.internal:host-gateway \
+            -e DATABASE_URL=postgresql://wayoflight:ci-only@host.docker.internal:5432/wayoflight \
+            -e PORT=3100 -e APP_ORIGIN=http://127.0.0.1:3100 \
+            -p 127.0.0.1:3100:3100 wayoflight:ci
           node scripts/smoke.mjs http://127.0.0.1:3100
+          pnpm test:e2e
           docker stop --timeout 10 wayoflight-ci
           test "$(docker inspect --format '{{.State.ExitCode}}' wayoflight-ci)" = 0
       - if: failure()

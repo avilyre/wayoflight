@@ -1,4 +1,4 @@
-app = "wayoflight-dev"
+app = "wayoflight"
 primary_region = "gru"
 
 [build]
@@ -17,9 +17,9 @@ primary_region = "gru"
   [[http_service.checks]]
     grace_period = "10s"
     interval = "30s"
-    timeout = "3s"
+    timeout = "8s"
     method = "GET"
-    path = "/api/health/live"
+    path = "/api/health/ready"
 
 [[vm]]
   size = "shared-cpu-1x"

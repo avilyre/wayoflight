@@ -6,3 +6,5 @@
 - Keep source dependencies within each app. The web dependency direction is app → features → shared. Group backend code by domain and introduce layers as responsibilities grow.
 - Use the pinned pnpm version, keep the lockfile current, and run `pnpm check` before opening a PR. Run the container smoke checks for deployment changes.
 - Open feature PRs against `development` and leave merge approval and execution to the owner.
+- Give API errors stable domain codes, document their status and meaning in the architecture guide, and assert both status and code in tests. Display the code on error toasts. Keep success and inline validation messages text-only.
+- Use native buttons for in-game menu actions. Use Solid for primary actions, Outline for secondary actions, and Ghost for quiet actions where the design calls for it. Use the shared page header for circular back navigation and the shared Button loading state for pending actions.

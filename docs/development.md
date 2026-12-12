@@ -1,13 +1,18 @@
 # Development and testing
 
-Use Node.js 24 and the pnpm version specified by `packageManager`. Install with `pnpm install --frozen-lockfile`. The workspace explicitly allows the esbuild installation script needed by tsx.
+Use Node.js 24.7 or newer within the 24.x series and the pnpm version specified by `packageManager`. Install with `pnpm install --frozen-lockfile`.
 
-- `pnpm dev` starts Vite on port 5173 and Fastify on port 3000.
-- `pnpm dev:web` and `pnpm dev:api` run either app independently.
-- `pnpm check` runs formatting, lint, import checks, type checks, Vitest, and builds.
-- `pnpm test:watch` starts both workspace test runners in watch mode.
-- `pnpm build && WEB_ROOT=apps/web/dist pnpm start` runs the combined build locally.
+## Local development
 
-Run `docker compose up --build --wait` to start the two development containers. Source mounts support Vite HMR and tsx watch. Rebuild after dependency or manifest changes. Run `docker compose down` to stop the services. Published development ports are bound to loopback.
+Start PostgreSQL with `docker compose up -d --wait db`, run `pnpm db:migrate`, and start Vite and Fastify with `pnpm dev`. Vite serves port 5173 and proxies `/api` to Fastify on port 3000. Both processes use the same browser origin. A root `.env` file can override the database URL. See `.env.example`.
 
-The web test covers the menu, disabled actions, version, and absence of fetch calls during rendering and clicks. The API tests use Fastify injection for liveness and unknown routes. Deployment smoke checks exercise the actual container. Review the menu visually at widths 320, 375, 430, 768, and 1440 pixels.
+Run `docker compose up --build --wait` to start web, API, and PostgreSQL in Docker. The API container applies pending migrations before startup. Source mounts support Vite HMR and tsx watch. Rebuild after dependency changes. `docker compose down` preserves the database volume.
+
+## Validation
+
+- `pnpm check` checks formatting, lint, module boundaries, type checking, unit tests, and builds.
+- `TEST_DATABASE_URL=<test-connection> pnpm test:integration` exercises Fastify with PostgreSQL. It creates and removes a unique test schema. Use a disposable database whose role can create schemas.
+- `pnpm exec playwright install chromium` installs the browser. With a migrated local database and a built app, run `PORT=3100 WEB_ROOT=apps/web/dist node --env-file-if-exists=.env apps/api/dist/server.js` in one terminal and `pnpm test:e2e` in another. Set `PLAYWRIGHT_BASE_URL` to use another running instance.
+- `node scripts/smoke.mjs http://127.0.0.1:3100` checks the unified HTTP build and its direct routes.
+
+CI provisions disposable PostgreSQL, applies migrations, runs integration tests, then exercises the production image with smoke checks and Playwright.

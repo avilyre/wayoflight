@@ -1,20 +1,43 @@
 # Deployment
 
-Build and verify the portable image from the repository root.
+The unified image serves React and Fastify on the same origin. It requires a migrated PostgreSQL database. Local development uses Docker Compose and its PostgreSQL owner. Development deployments use the existing Fly.io app `wayoflight` and Supabase project `wayoflight-db`. The workflow preserves the live Fly.io primary region.
 
-```sh
-docker build -t wayoflight:local .
-docker run --rm -p 127.0.0.1:3000:3000 wayoflight:local
+## Connect to Supabase
+
+Open **Connect** in the existing `wayoflight-db` project and copy its PostgreSQL URI for the `postgres` user. Use the **Direct connection** on networks with IPv6 access. Use the **Session pooler** on IPv4-only networks, where Supabase shows the username as `postgres.<project-ref>`. Both endpoints reach the same database. Percent-encode special characters in the password, use `sslmode=verify-full`, and configure the provider's trusted CA if the selected endpoint requires it.
+
+Before deploying, verify the project and database with a read-only connection. Check whether the `wayoflight` schema and migration history already exist.
+
+```sql
+SELECT current_database(), current_user, to_regnamespace('wayoflight');
+SELECT to_regclass('wayoflight.schema_migrations');
 ```
 
-In a second terminal run `node scripts/smoke.mjs http://127.0.0.1:3000`. The image runs unprivileged. Configure the listen port with `PORT`. The bundled HTML is revalidated and hashed assets use immutable caching. Store operational settings in environment variables.
+If the schema is already initialized, inspect the object owners and the migration history before changing permissions. The migration job reuses existing tables and history. If objects were installed under another owner, verify that `postgres` can manage them before deploying. If ownership must change, limit the change to the game schema and its four tables. Keep the schema out of the Supabase Data API's exposed schemas.
 
-## Fly.io development
+## Configure the development deployment
 
-Confirm costs, app name availability, and São Paulo region availability in the intended Fly organization. Create `wayoflight-dev` with `fly apps create wayoflight-dev --org <org>`. If the name is taken, create another name and set the `FLY_APP_NAME` variable in the GitHub Environment named `development`. Store an app-scoped deploy token as the environment secret `FLY_API_TOKEN`. Restrict deployments from that environment to the `development` branch.
+| Platform                         | Setting                         | Value                                    |
+| -------------------------------- | ------------------------------- | ---------------------------------------- |
+| GitHub Environment `development` | `FLY_APP_NAME` variable         | `wayoflight`, also the workflow default  |
+| GitHub Environment `development` | `FLY_API_TOKEN` secret          | App-scoped deploy token for `wayoflight` |
+| GitHub Environment `development` | `MIGRATION_DATABASE_URL` secret | TLS connection as `postgres`             |
+| Fly.io app `wayoflight`          | `DATABASE_URL` secret           | TLS connection as `postgres`             |
 
-After a successful CI run on a push to `development`, GitHub Actions deploys the unified image and checks the public site, assets, and API. The configuration starts with a shared CPU, 256 MB, HTTPS, and automatic start and stop. An idle instance may take longer to respond. The scaffold PR itself triggers validation. Its owner merge triggers deployment once the app and token are configured. Provision production separately in a future release.
+Use the dashboards or a trusted terminal to enter credentials securely. Rotate any previously shared deploy token. Stage the Fly.io database secret before the merge. For example, after loading the URL securely into a shell variable, pass it through standard input with `printf 'DATABASE_URL=%s\n' "$DATABASE_URL" | fly secrets import --stage --app wayoflight`. Keep connection strings out of logs, chat, and Git. Configure `APP_ORIGIN` explicitly if you use a custom domain.
+
+## Migrations and health checks
+
+Add numbered SQL files under `apps/api/migrations`. Keep applied migrations immutable. Keep changes backward compatible with the currently deployed image.
+
+Only a successful push to `development` can run remote migrations. The deploy job checks the secrets and current Fly.io region, installs the pinned dependencies, and runs `pnpm db:migrate` with the migration secret. The migrator creates the private `wayoflight` schema if needed and applies migrations inside it. The API uses the same schema on every connection. If an earlier deployment recorded a retired migration, its ledger entry is preserved. PostgreSQL serializes migrations using an advisory lock. A migration failure rolls back the transaction and stops the workflow before Fly.io deploys. Pull requests test against an isolated PostgreSQL service.
+
+The API verifies the required tables before it listens. `GET /api/health/live` reports process health. `GET /api/health/ready` probes PostgreSQL and the required tables and returns HTTP 503 with `HEALTH-01` if the check fails. Fly.io uses readiness to check the deployment. The smoke script checks both endpoints and the browser routes.
+
+After the first remote deploy, verify registration, login, session restoration, and logout over HTTPS with a disposable account. Confirm persistence across an application restart. The shared `postgres` credential has administrative privileges and is for the development project.
 
 ## Rollback
 
-Identify the last healthy image with `fly releases --app <app> --image`. Redeploy its image reference using `fly deploy --app <app> --config infrastructure/fly/development.toml --image <image>` and run the smoke script against the Fly URL. If configuration also changed, use the configuration from the matching revision. This restores both the API and web assets together.
+Identify the last healthy image with `fly releases --app wayoflight --image`. Redeploy it with its matching Fly.io configuration and current primary region. Check the health endpoints supported by that revision, and verify the public page. The initial authentication migrations are additive and can remain applied during an application rollback.
+
+Use a separate Supabase project and separate secrets for any future production environment.

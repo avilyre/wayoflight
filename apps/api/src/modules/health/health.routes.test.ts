@@ -20,6 +20,13 @@ describe('standalone API', () => {
     expect(response.json()).toEqual({ status: 'ok' })
   })
 
+  it('reports an unconfigured database as unavailable', async () => {
+    const response = await app.inject('/api/health/ready')
+
+    expect(response.statusCode).toBe(503)
+    expect(response.json()).toEqual({ error: { code: 'HEALTH-01' } })
+  })
+
   it('returns 404 for the site root and for login', async () => {
     expect((await app.inject('/')).statusCode).toBe(404)
     expect(

@@ -6,22 +6,28 @@ import { setTimeout } from 'node:timers/promises'
 const { fetch, AbortSignal, URL } = globalThis
 
 const base = new URL(process.argv[2] ?? 'http://127.0.0.1:3000')
-const healthUrl = new URL('/api/health/live', base)
+const healthUrl = new URL('/api/health/ready', base)
 const attempts = 30
 
 for (let attempt = 1; attempt <= attempts; attempt++) {
   try {
     const response = await fetch(healthUrl, {
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(8000),
     })
     assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), { status: 'ok' })
+    assert.deepEqual(await response.json(), { status: 'ready' })
     break
   } catch (error) {
     if (attempt === attempts) throw error
     await setTimeout(1000)
   }
 }
+
+const live = await fetch(new URL('/api/health/live', base), {
+  signal: AbortSignal.timeout(3000),
+})
+assert.equal(live.status, 200)
+assert.deepEqual(await live.json(), { status: 'ok' })
 
 const page = await fetch(base, { signal: AbortSignal.timeout(5000) })
 assert.equal(page.status, 200)
@@ -41,7 +47,21 @@ for (const [, asset] of assets) {
   assert((await response.arrayBuffer()).byteLength > 0)
 }
 
-const missing = await fetch(new URL('/api/auth/login', base), {
+for (const path of [
+  '/welcome',
+  '/register',
+  '/login',
+  '/character-selection',
+]) {
+  const response = await fetch(new URL(path, base), {
+    signal: AbortSignal.timeout(5000),
+  })
+  assert.equal(response.status, 200)
+  assert.match(response.headers.get('content-type') ?? '', /^text\/html/)
+  assert.equal(await response.text(), html)
+}
+
+const missing = await fetch(new URL('/api/does-not-exist', base), {
   method: 'POST',
   signal: AbortSignal.timeout(5000),
 })

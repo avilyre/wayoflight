@@ -8,3 +8,17 @@ body {
   background: var(--canvas-glow);
   color: var(--text-primary);
 }
+
+.game-toast[data-sonner-toast] {
+  --normal-bg: var(--panel-background);
+  --normal-text: var(--text-primary);
+  --normal-border: var(--border-strong);
+  border-radius: var(--rounded-lg);
+  box-shadow: var(--shadow-elevated);
+  font-family: var(--font-body);
+}
+
+.game-toast[data-sonner-toast] [data-description].game-toast-description {
+  color: var(--gold-primary);
+  font-family: var(--font-mono);
+}
