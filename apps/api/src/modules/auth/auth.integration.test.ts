@@ -1,4 +1,8 @@
 import { randomUUID } from 'node:crypto'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, sep } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../../app.js'
 import { createPool } from '../../database.js'
@@ -19,8 +23,7 @@ const app = buildApp({ auth: { pool, origins: [origin], secure: true } })
 
 beforeAll(async () => {
   await admin.query(`CREATE SCHEMA ${schema}`)
-  await migrate(pool)
-  await migrate(pool)
+  await Promise.all([migrate(pool), migrate(pool)])
 })
 
 beforeEach(async () => {
@@ -31,6 +34,52 @@ afterAll(async () => {
   await app.close()
   await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`)
   await admin.end()
+})
+
+describe('database deployment', () => {
+  it('reports a migrated database as ready', async () => {
+    const response = await app.inject('/api/health/ready')
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toEqual({ status: 'ready' })
+  })
+
+  it('reports missing tables without affecting liveness', async () => {
+    const empty = new URL(database!)
+    empty.searchParams.set('options', '-c search_path=pg_catalog')
+    const emptyPool = createPool(empty.href)
+    const degraded = buildApp({ auth: { pool: emptyPool, origins: [origin] } })
+    try {
+      const ready = await degraded.inject('/api/health/ready')
+      expect(ready.statusCode).toBe(503)
+      expect(ready.json()).toEqual({ error: { code: 'HEALTH-01' } })
+      expect((await degraded.inject('/api/health/live')).statusCode).toBe(200)
+    } finally {
+      await degraded.close()
+    }
+  })
+
+  it('rolls back earlier statements when a migration fails', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'wayoflight-migrations-'))
+    try {
+      await writeFile(
+        join(directory, '003-test.sql'),
+        'CREATE TABLE migration_probe (id int);',
+      )
+      await writeFile(
+        join(directory, '004-test.sql'),
+        'SELECT * FROM missing_relation;',
+      )
+      await expect(
+        migrate(pool, { directory: pathToFileURL(directory + sep) }),
+      ).rejects.toThrow()
+      const { rows } =
+        await pool.query(`SELECT to_regclass('migration_probe') AS probe,
+        count(*)::int AS applied FROM schema_migrations WHERE name IN ('003-test.sql', '004-test.sql')`)
+      expect(rows).toEqual([{ probe: null, applied: 0 }])
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
 })
 
 function post(action: string, payload: object, headers = {}) {

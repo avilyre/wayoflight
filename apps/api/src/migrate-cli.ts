@@ -1,10 +1,12 @@
-import { createPool } from './database.js'
+import { createPool, verifiedDatabaseUrl } from './database.js'
 import { migrate } from './migrate.js'
 
-const pool = createPool()
+const remote = process.env.MIGRATION_DATABASE_URL
+let pool: ReturnType<typeof createPool> | undefined
 
 try {
-  await migrate(pool)
+  pool = createPool(remote ? verifiedDatabaseUrl(remote) : undefined)
+  await migrate(pool, { hosted: Boolean(remote) })
   console.log('Database migrations applied')
 } catch {
   console.error(
@@ -12,5 +14,5 @@ try {
   )
   process.exitCode = 1
 } finally {
-  await pool.end()
+  await pool?.end()
 }

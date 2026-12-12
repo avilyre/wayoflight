@@ -34,3 +34,7 @@ The frontend maps codes to short Brazilian Portuguese messages and shows the cod
 Use the shared Button for menu actions. Solid is the primary variant and the default. Outline is for secondary actions. Reserve Ghost for quiet actions where the design calls for it. On the character menu, Continue uses Solid, while New Character and Sign Out use Outline. Use PageLayout with PageHeader for internal pages that need a circular back button. The screen supplies the destination through a callback.
 
 Use the Button loading state for pending requests. It displays a centered spinner, keeps the button dimensions stable, prevents activation, and respects reduced motion. Supply a short Brazilian Portuguese loading label for assistive technology. Disable the page header's back action during form submission.
+
+## Database readiness
+
+`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks the database and required authentication tables. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.

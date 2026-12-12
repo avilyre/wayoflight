@@ -1,6 +1,7 @@
 import fastifyStatic from '@fastify/static'
 import Fastify from 'fastify'
 import { join } from 'node:path'
+import { checkDatabase } from './database.js'
 import { healthRoutes } from './modules/health/health.routes.js'
 
 import { authRoutes, type AuthOptions } from './modules/auth/auth.routes.js'
@@ -13,7 +14,9 @@ interface AppOptions {
 
 export function buildApp({ logger = false, webRoot, auth }: AppOptions = {}) {
   const app = Fastify({ logger })
-  app.register(healthRoutes)
+  app.register(healthRoutes, {
+    checkReady: auth && (() => checkDatabase(auth.pool)),
+  })
   if (auth) app.register(authRoutes, { ...auth, prefix: '/api' })
 
   if (webRoot) {

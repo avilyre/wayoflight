@@ -1,7 +1,7 @@
 import { access } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { buildApp } from './app.js'
-import { createPool } from './database.js'
+import { checkDatabase, createPool } from './database.js'
 
 const port = Number(process.env.PORT ?? '3000')
 const webRoot = process.env.WEB_ROOT ? resolve(process.env.WEB_ROOT) : undefined
@@ -16,7 +16,16 @@ const origins = configuredOrigin
       `http://localhost:${port}`,
       `http://127.0.0.1:${port}`,
     ]
-const pool = createPool()
+function initializePool() {
+  try {
+    return createPool()
+  } catch {
+    console.error('Database connection configuration is invalid or missing')
+    process.exit(1)
+  }
+}
+
+const pool = initializePool()
 const app = buildApp({
   logger: true,
   webRoot,
@@ -39,10 +48,12 @@ try {
     await access(join(webRoot, 'index.html'))
     await access(join(webRoot, 'assets'))
   }
-  await pool.query('SELECT 1 FROM users LIMIT 0')
+  await checkDatabase(pool)
   await app.listen({ host: '0.0.0.0', port })
-} catch (error) {
-  app.log.error(error, 'Server failed to start')
+} catch {
+  app.log.error(
+    'Server failed to start. Check configuration and database readiness.',
+  )
   process.exitCode = 1
   await app.close()
 }
