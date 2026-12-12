@@ -1,6 +1,6 @@
 # Development and testing
 
-Use Node.js 24 and the pnpm version specified by `packageManager`. Install with `pnpm install --frozen-lockfile`.
+Use Node.js 24.7 or newer within the 24.x series and the pnpm version specified by `packageManager`. Install with `pnpm install --frozen-lockfile`.
 
 ## Local development
 
