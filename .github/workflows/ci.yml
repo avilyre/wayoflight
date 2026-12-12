@@ -140,7 +140,9 @@ jobs:
           FLY_APP_NAME: ${{ vars.FLY_APP_NAME || 'wayoflight' }}
           FLY_PRIMARY_REGION: ${{ steps.configuration.outputs.region }}
         run: |
-          config="$RUNNER_TEMP/wayoflight-fly.toml"
+          # Fly resolves build.dockerfile relative to the config file.
+          config="$(mktemp "$PWD/.fly-development.XXXXXX.toml")"
+          trap 'rm -f "$config"' EXIT
           sed "s/^primary_region = .*/primary_region = \"$FLY_PRIMARY_REGION\"/" infrastructure/fly/development.toml > "$config"
           flyctl deploy --remote-only --config "$config" --app "$FLY_APP_NAME"
           node scripts/smoke.mjs "https://$FLY_APP_NAME.fly.dev"
