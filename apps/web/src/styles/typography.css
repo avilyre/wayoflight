@@ -1,0 +1,5 @@
+body {
+  font-family: var(--font-body);
+  font-size: var(--body-lg-size);
+  line-height: var(--body-lg-line);
+}

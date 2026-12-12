@@ -1,0 +1,8 @@
+.git
+.github
+.husky
+**/node_modules
+**/dist
+**/coverage
+.env*
+docs
