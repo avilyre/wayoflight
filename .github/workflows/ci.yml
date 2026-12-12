@@ -120,7 +120,19 @@ jobs:
         if: steps.current.outputs.deploy == 'true'
         env:
           MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
-        run: pnpm db:migrate
+          SUPABASE_CA_CERT: ${{ vars.SUPABASE_CA_CERT }}
+        run: |
+          if [[ -n "$SUPABASE_CA_CERT" ]]; then
+            ca_file="$(mktemp "$RUNNER_TEMP/supabase-ca.XXXXXX")"
+            trap 'rm -f "$ca_file"' EXIT
+            printf '%s\n' "$SUPABASE_CA_CERT" > "$ca_file"
+            if ! openssl x509 -in "$ca_file" -noout 2>/dev/null; then
+              echo "::error::SUPABASE_CA_CERT must contain the PostgreSQL CA certificate in PEM format."
+              exit 1
+            fi
+            export NODE_EXTRA_CA_CERTS="$ca_file"
+          fi
+          pnpm db:migrate
       - name: Deploy and validate the development service
         if: steps.current.outputs.deploy == 'true'
         env:
