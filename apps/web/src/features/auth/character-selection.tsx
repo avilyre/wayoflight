@@ -52,7 +52,8 @@ export function SessionError() {
         type="button"
         size="lg"
         className="w-full"
-        disabled={state === 'loading'}
+        loading={state === 'loading'}
+        loadingLabel="Tentando novamente"
         onClick={() => void revalidate()}
       >
         Tentar novamente
@@ -83,7 +84,7 @@ export function CharacterSelection() {
   }
 
   return (
-    <AuthLayout title="Seleção de personagem" showBack={false}>
+    <AuthLayout title="Seleção de personagem">
       <div className="flex w-full flex-col gap-3">
         <Button
           type="button"
@@ -109,9 +110,10 @@ export function CharacterSelection() {
           variant="ghost"
           size="lg"
           onClick={logout}
-          disabled={busy}
+          loading={busy}
+          loadingLabel="Saindo"
         >
-          {busy ? 'Saindo…' : 'Sair'}
+          Sair
         </Button>
       </div>
     </AuthLayout>

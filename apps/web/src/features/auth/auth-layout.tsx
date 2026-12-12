@@ -1,16 +1,13 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
 import { OrnamentDivider } from '@/shared/ui/ornament-divider'
 import { Text } from '@/shared/ui/text'
 
 export function AuthLayout({
   title,
   children,
-  showBack = true,
 }: {
   title: string
   children: ReactNode
-  showBack?: boolean
 }) {
   return (
     <main className="grid min-h-svh place-items-center px-6 py-8">
@@ -23,14 +20,6 @@ export function AuthLayout({
           {title}
         </Text>
         {children}
-        {showBack && (
-          <Link
-            className="self-center rounded-sm p-1 text-sm text-[var(--text-secondary)] underline underline-offset-4 focus-visible:outline"
-            to="/welcome"
-          >
-            Voltar ao menu
-          </Link>
-        )}
       </div>
     </main>
   )

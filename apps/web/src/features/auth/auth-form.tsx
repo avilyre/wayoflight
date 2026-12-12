@@ -1,11 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { AuthError, authRequest, type User } from './auth-api'
 import { showAuthError } from './auth-feedback'
-import { AuthLayout } from './auth-layout'
+import { PageLayout } from '@/shared/layouts/page-layout'
+import { PageHeader } from '@/shared/ui/page-header'
 
 const fieldNames = ['username', 'password', 'passwordConfirmation'] as const
 type FieldName = (typeof fieldNames)[number]
@@ -105,12 +106,14 @@ export function AuthForm({ register = false }: { register?: boolean }) {
       label: 'Nome de usuário',
       autocomplete: 'username',
       type: 'text',
+      placeholder: 'Digite seu nome de usuário...',
     },
     {
       name: 'password',
       label: 'Senha',
       autocomplete: register ? 'new-password' : 'current-password',
       type: 'password',
+      placeholder: 'Digite sua senha...',
     },
     ...(register
       ? [
@@ -119,20 +122,26 @@ export function AuthForm({ register = false }: { register?: boolean }) {
             label: 'Confirmação de senha',
             autocomplete: 'new-password',
             type: 'password',
+            placeholder: 'Digite sua senha novamente...',
           } as const,
         ]
       : []),
   ] as const
 
   return (
-    <AuthLayout title={register ? 'Cadastrar' : 'Entrar'}>
+    <PageLayout
+      title={register ? 'Cadastrar' : 'Entrar'}
+      header={
+        <PageHeader disabled={busy} onBack={() => void navigate('/welcome')} />
+      }
+    >
       <form
-        className="flex w-full flex-col gap-4"
+        className="flex w-full flex-col gap-3"
         onSubmit={submit}
         noValidate
         aria-busy={busy}
       >
-        {fields.map(({ name, label, autocomplete, type }) => (
+        {fields.map(({ name, label, autocomplete, type, placeholder }) => (
           <div key={name} className="space-y-1.5">
             <label
               htmlFor={name}
@@ -144,6 +153,7 @@ export function AuthForm({ register = false }: { register?: boolean }) {
               name={name}
               id={name}
               type={type}
+              placeholder={placeholder}
               autoComplete={autocomplete}
               autoCapitalize={type === 'text' ? 'none' : undefined}
               spellCheck={false}
@@ -180,22 +190,16 @@ export function AuthForm({ register = false }: { register?: boolean }) {
             )}
           </div>
         ))}
-        <Button className="mt-1 w-full" type="submit" size="lg" disabled={busy}>
-          {register
-            ? busy
-              ? 'Cadastrando…'
-              : 'Cadastrar'
-            : busy
-              ? 'Entrando…'
-              : 'Entrar'}
+        <Button
+          className="mt-5 w-full"
+          type="submit"
+          size="lg"
+          loading={busy}
+          loadingLabel={register ? 'Cadastrando' : 'Entrando'}
+        >
+          {register ? 'Cadastrar' : 'Entrar'}
         </Button>
       </form>
-      <Link
-        className="rounded-sm p-1 text-sm text-[var(--gold-primary)] underline underline-offset-4 focus-visible:outline"
-        to={register ? '/login' : '/register'}
-      >
-        {register ? 'Já tenho conta' : 'Criar conta'}
-      </Link>
-    </AuthLayout>
+    </PageLayout>
   )
 }

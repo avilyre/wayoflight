@@ -1,10 +1,11 @@
-import { Link } from 'react-router'
+import { useNavigate } from 'react-router'
 import { Button } from '@/shared/ui/button'
 import { OrnamentDivider } from '@/shared/ui/ornament-divider'
 import { Panel } from '@/shared/ui/panel'
 import { Text } from '@/shared/ui/text'
 
 export function MainMenuScreen() {
+  const navigate = useNavigate()
   return (
     <main className="grid min-h-svh place-items-center pt-[max(2rem,env(safe-area-inset-top))] pr-[max(1.5rem,env(safe-area-inset-right))] pb-[max(2rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))]">
       <div className="flex w-full max-w-md flex-col items-center gap-8 text-center">
@@ -19,11 +20,20 @@ export function MainMenuScreen() {
           <Text as="h2" variant="headline-md">
             Menu principal
           </Text>
-          <Button asChild className="w-full" size="lg">
-            <Link to="/login">Entrar</Link>
+          <Button
+            className="w-full"
+            size="lg"
+            onClick={() => void navigate('/login')}
+          >
+            Entrar
           </Button>
-          <Button asChild variant="outline" className="w-full" size="lg">
-            <Link to="/register">Cadastrar</Link>
+          <Button
+            variant="outline"
+            className="w-full"
+            size="lg"
+            onClick={() => void navigate('/register')}
+          >
+            Cadastrar
           </Button>
           <Text variant="label-mono" className="mt-2 normal-case">
             v{__APP_VERSION__}

@@ -1,25 +1,19 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { Slot } from 'radix-ui'
 import { cn } from '@/shared/lib/cn'
+import { Spinner } from './spinner'
 
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--rounded)] border text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]/50 disabled:pointer-events-none disabled:opacity-50',
+  'relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--rounded)] border text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]/50 disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
-        default:
+        solid:
           'rounded-full border-transparent bg-[var(--button-background)] text-[var(--button-foreground)]',
-        secondary:
-          'rounded-full border-transparent bg-[var(--button-background-secondary)] text-[var(--button-foreground)]',
         outline:
           'rounded-full border-[var(--border)] bg-[transparent] text-[var(--text-primary)]',
         ghost:
           'rounded-full border-[var(--border)] bg-[var(--button-background-ghost)] text-[var(--button-foreground-ghost)]',
-        destructive:
-          'rounded-full border-transparent bg-[var(--button-background-danger)] text-[var(--button-foreground)]',
-        link: 'rounded-full border-transparent bg-transparent p-0 text-[var(--button-background)] underline-offset-4 hover:underline',
-        pill: 'rounded-full border-none bg-[var(--button-background)] text-[var(--button-foreground)]',
       },
       size: {
         default: 'h-10 px-4 py-2',
@@ -33,29 +27,46 @@ const buttonVariants = cva(
       },
     },
     defaultVariants: {
-      variant: 'default',
+      variant: 'solid',
       size: 'default',
     },
   },
 )
 
-function Button({
+export function Button({
   className,
   variant,
   size,
-  asChild = false,
+  type = 'button',
+  loading = false,
+  loadingLabel,
+  disabled,
+  children,
+  'aria-label': ariaLabel,
   ...props
 }: React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
+    loading?: boolean
+    loadingLabel?: string
   }) {
-  const Comp = asChild ? Slot.Root : 'button'
   return (
-    <Comp
-      className={cn(buttonVariants({ variant, size, className }))}
+    <button
       {...props}
-    />
+      type={type}
+      className={cn(buttonVariants({ variant, size, className }))}
+      data-variant={variant ?? 'solid'}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      aria-label={loading ? (loadingLabel ?? ariaLabel) : ariaLabel}
+    >
+      {loading ? (
+        <>
+          <span className="opacity-0">{children}</span>
+          <Spinner className="absolute" />
+        </>
+      ) : (
+        children
+      )}
+    </button>
   )
 }
-
-export { Button, buttonVariants }
