@@ -1,7 +1,30 @@
 # Architecture
 
-The monorepo has two private pnpm workspaces. The web workspace owns browser UI and the design system. The API workspace owns HTTP behavior and will own official gameplay outcomes and persistent state.
+The monorepo has two private pnpm workspaces. The web app owns browser UI and the design system. The API owns HTTP behavior, accounts, and sessions. It will own official gameplay outcomes and persistent game state.
 
-The web app composes features from reusable primitives. Shared primitives have no feature dependencies and features use shared components without importing each other's internals. The API separates application construction, server startup, and domain routes. The root lint command checks import boundaries and cycles.
+The app composes features from shared primitives. Lint checks import boundaries and cycles. Fastify separates application construction, server startup, and domain routes. The unified production image serves the web build and API on the same origin. Vite proxies relative API requests during development.
 
-Both apps build and develop independently. The production image bundles the Vite build as files and lets Fastify serve them on the same origin. The scaffold menu uses zero API requests. The sole API route is `GET /api/health/live` and returns HTTP 200 with `{"status":"ok"}`. Other API paths return JSON 404 responses.
+## Authentication
+
+React Router maps `/` to a redirect to `/welcome`, and provides `/register`, `/login`, and the protected `/character-selection` route. Its loader requests the current session before rendering. Character selection uses a fixed example and has no character persistence.
+
+PostgreSQL stores normalized users and hashes of opaque session tokens. The API stores passwords with Argon2id and sets a seven-day HttpOnly cookie at login. Cookie-authenticated writes require the configured browser origin. Rate limits are shared across instances through PostgreSQL and use the client IP at the Fly ingress. Registration allows five attempts and login twelve per ten-minute window. Account responses expose an ID and username. The session endpoint returns 401 for missing or expired authentication, and logout removes the current session.
+
+## API error codes
+
+Each new or changed API operation must define stable codes for errors it exposes. Use `<DOMAIN>-<NUMBER>` and return a JSON object shaped as `{ "error": { "code": "AUTH-01" } }` with the correct HTTP status. Field validation can also include `error.fields`, a map from field name to a stable reason. Keep published codes stable, document them by domain, and test both the status and code. Log the same code with the request ID. Keep credentials, session tokens, cookies, and database details out of public errors and logs.
+
+| Code    | Status           | Meaning                                                         |
+| ------- | ---------------- | --------------------------------------------------------------- |
+| AUTH-01 | 401              | Invalid credentials, including unknown users                    |
+| AUTH-02 | 429              | Authentication attempt limit reached                            |
+| AUTH-03 | Client           | No response due to a network error                              |
+| AUTH-04 | 500              | Registration failed                                             |
+| AUTH-05 | 500              | Login or session lookup failed                                  |
+| AUTH-06 | 401              | Missing, invalid, or expired session                            |
+| AUTH-07 | 500              | Logout failed                                                   |
+| AUTH-08 | 400, 413, or 415 | Invalid fields, invalid body, too large, or unsupported content |
+| AUTH-09 | 409              | Username unavailable                                            |
+| AUTH-10 | 403              | Invalid request origin                                          |
+
+The frontend maps codes to short Brazilian Portuguese messages and shows the code on error toasts. Inline field errors and success toasts show text alone.

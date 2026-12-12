@@ -1,20 +1,25 @@
 # Deployment
 
-Build and verify the portable image from the repository root.
+Build the unified image from the repository root with `docker build -t wayoflight:local .`. It runs Fastify as an unprivileged user, serves the web build on the same origin, and requires a migrated PostgreSQL database. Set `DATABASE_URL`, `PORT`, and `APP_ORIGIN` when testing an image outside Fly.io. On Fly.io the origin defaults to `https://<app>.fly.dev`. Set `APP_ORIGIN` explicitly when using a custom domain.
 
-```sh
-docker build -t wayoflight:local .
-docker run --rm -p 127.0.0.1:3000:3000 wayoflight:local
-```
+## Supabase setup before the first auth deploy
 
-In a second terminal run `node scripts/smoke.mjs http://127.0.0.1:3000`. The image runs unprivileged. Configure the listen port with `PORT`. The bundled HTML is revalidated and hashed assets use immutable caching. Store operational settings in environment variables.
+1. Create a Supabase project dedicated to Way of Light, preferably close to the Fly.io region. Disable the Supabase Data API if it is unused. The web client talks to Fastify, which owns credential validation and sessions.
+2. In the SQL editor, create a dedicated login role with a strong password and a private schema that role owns. Set its default search path to the private schema. Enter the password securely and keep the schema out of the Data API's exposed schemas.
 
-## Fly.io development
+   ```sql
+   CREATE ROLE wayoflight LOGIN PASSWORD '<generated-password>';
+   CREATE SCHEMA wayoflight AUTHORIZATION wayoflight;
+   REVOKE ALL ON SCHEMA wayoflight FROM PUBLIC;
+   ALTER ROLE wayoflight IN DATABASE postgres SET search_path TO wayoflight;
+   ```
 
-Confirm costs, app name availability, and São Paulo region availability in the intended Fly organization. Create `wayoflight-dev` with `fly apps create wayoflight-dev --org <org>`. If the name is taken, create another name and set the `FLY_APP_NAME` variable in the GitHub Environment named `development`. Store an app-scoped deploy token as the environment secret `FLY_API_TOKEN`. Restrict deployments from that environment to the `development` branch.
+3. Use the Supabase **Connect** panel to obtain a direct connection or a **Session pooler** connection for IPv4 access. Use the dedicated database role with that endpoint's username format, encode any special characters in its password, and require verified TLS using `sslmode=verify-full`. Use the provider's CA certificate if your client needs an explicit trust root. Avoid the transaction pooler for this setup.
+4. In a trusted terminal, load the connection URL into `DATABASE_URL` securely and run `pnpm db:migrate` from the new revision. The migrations are transactional and safe to re-run. Keep credentials out of shell history, logs, and Git.
+5. Set that `DATABASE_URL` as a Fly.io secret for the correct app. For an already-running app, use staged secrets (`fly secrets set --stage`) so the new value is applied with the next deploy. Keep the app-scoped `FLY_API_TOKEN` in the GitHub `development` environment. Set its `FLY_APP_NAME` variable to the intended app if the default `wayoflight-dev` differs.
 
-After a successful CI run on a push to `development`, GitHub Actions deploys the unified image and checks the public site, assets, and API. The configuration starts with a shared CPU, 256 MB, HTTPS, and automatic start and stop. An idle instance may take longer to respond. The scaffold PR itself triggers validation. Its owner merge triggers deployment once the app and token are configured. Provision production separately in a future release.
+The server checks for the schema at startup. Apply migrations and stage the secret before merging the auth PR into `development`. A successful push CI run deploys the unified image and checks the public site, direct browser routes, assets, and API liveness. Verify registration and login on the deployed origin with a disposable account.
 
 ## Rollback
 
-Identify the last healthy image with `fly releases --app <app> --image`. Redeploy its image reference using `fly deploy --app <app> --config infrastructure/fly/development.toml --image <image>` and run the smoke script against the Fly URL. If configuration also changed, use the configuration from the matching revision. This restores both the API and web assets together.
+Identify the last healthy image with `fly releases --app <app> --image`. Redeploy it with `fly deploy --app <app> --config infrastructure/fly/development.toml --image <image>` and run `node scripts/smoke.mjs https://<app>.fly.dev`. Use the configuration from the matching revision if it changed. The initial authentication migration is additive and can remain in place during an application rollback.

@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { Button } from '@/shared/ui/button'
 import { OrnamentDivider } from '@/shared/ui/ornament-divider'
 import { Panel } from '@/shared/ui/panel'
@@ -18,22 +19,11 @@ export function MainMenuScreen() {
           <Text as="h2" variant="headline-md">
             Menu principal
           </Text>
-          <Button
-            type="button"
-            className="w-full disabled:opacity-100"
-            size="lg"
-            disabled
-          >
-            Entrar
+          <Button asChild className="w-full" size="lg">
+            <Link to="/login">Entrar</Link>
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full disabled:opacity-100"
-            size="lg"
-            disabled
-          >
-            Cadastrar
+          <Button asChild variant="outline" className="w-full" size="lg">
+            <Link to="/register">Cadastrar</Link>
           </Button>
           <Text variant="label-mono" className="mt-2 normal-case">
             v{__APP_VERSION__}

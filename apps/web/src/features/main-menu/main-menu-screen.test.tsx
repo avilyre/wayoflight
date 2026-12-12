@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import rootManifest from '../../../../../package.json'
 import { MainMenuScreen } from './main-menu-screen'
@@ -8,10 +9,14 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('renders the menu with inactive actions and the workspace version', () => {
+it('renders the menu with auth links and the workspace version', () => {
   const fetch = vi.fn()
   vi.stubGlobal('fetch', fetch)
-  render(<MainMenuScreen />)
+  render(
+    <MemoryRouter>
+      <MainMenuScreen />
+    </MemoryRouter>,
+  )
 
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
     'Caminho da Luz',
@@ -21,10 +26,11 @@ it('renders the menu with inactive actions and the workspace version', () => {
   )
   expect(screen.getByText(`v${rootManifest.version}`)).toBeTruthy()
 
-  for (const name of ['Entrar', 'Cadastrar']) {
-    const button = screen.getByRole<HTMLButtonElement>('button', { name })
-    expect(button.disabled).toBe(true)
-    fireEvent.click(button)
-  }
+  expect(
+    screen.getByRole('link', { name: 'Entrar' }).getAttribute('href'),
+  ).toBe('/login')
+  expect(
+    screen.getByRole('link', { name: 'Cadastrar' }).getAttribute('href'),
+  ).toBe('/register')
   expect(fetch).not.toHaveBeenCalled()
 })

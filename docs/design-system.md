@@ -8,4 +8,4 @@ The foundations live under `apps/web/src/styles`. Tokens carry the Onmaway dark 
 | Nunito Sans    | Body and controls          |
 | JetBrains Mono | Version labels and values  |
 
-Fontsource bundles the fonts locally. Shared primitives include Button, Input, Text, Panel, Separator, and OrnamentDivider. Use the shared `cn` utility to merge Tailwind classes. Prefer semantic variants and keep feature decisions in the feature. The menu uses responsive type, safe-area padding, and native disabled controls. Its buttons retain the legacy colors while disabled for this visual scaffold. The ornamental divider is hidden from assistive technology.
+Fontsource bundles the fonts locally. Shared primitives include Button, Input, Text, Panel, Separator, and OrnamentDivider. Use the shared `cn` utility to merge Tailwind classes. Prefer semantic variants and keep feature decisions in the feature. The menu uses responsive type and safe-area padding. Character selection uses native disabled controls for its example actions. The ornamental divider is hidden from assistive technology.

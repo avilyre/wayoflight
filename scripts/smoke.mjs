@@ -41,7 +41,21 @@ for (const [, asset] of assets) {
   assert((await response.arrayBuffer()).byteLength > 0)
 }
 
-const missing = await fetch(new URL('/api/auth/login', base), {
+for (const path of [
+  '/welcome',
+  '/register',
+  '/login',
+  '/character-selection',
+]) {
+  const response = await fetch(new URL(path, base), {
+    signal: AbortSignal.timeout(5000),
+  })
+  assert.equal(response.status, 200)
+  assert.match(response.headers.get('content-type') ?? '', /^text\/html/)
+  assert.equal(await response.text(), html)
+}
+
+const missing = await fetch(new URL('/api/does-not-exist', base), {
   method: 'POST',
   signal: AbortSignal.timeout(5000),
 })

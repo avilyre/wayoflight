@@ -1,0 +1,205 @@
+import { randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { buildApp } from '../../app.js'
+import { createPool } from '../../database.js'
+import { migrate } from '../../migrate.js'
+import { verifyPassword } from './password.js'
+
+const origin = 'https://example.test'
+const password = 'a long test password'
+const schema = `auth_${randomUUID().replaceAll('-', '')}`
+const database = process.env.TEST_DATABASE_URL
+if (!database)
+  throw new Error('TEST_DATABASE_URL is required for integration tests')
+const admin = createPool(database)
+const scoped = new URL(database)
+scoped.searchParams.set('options', `-c search_path=${schema}`)
+const pool = createPool(scoped.href)
+const app = buildApp({ auth: { pool, origins: [origin], secure: true } })
+
+beforeAll(async () => {
+  await admin.query(`CREATE SCHEMA ${schema}`)
+  await migrate(pool)
+  await migrate(pool)
+})
+
+beforeEach(async () => {
+  await pool.query('TRUNCATE users, sessions, auth_attempts')
+})
+
+afterAll(async () => {
+  await app.close()
+  await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`)
+  await admin.end()
+})
+
+function post(action: string, payload: object, headers = {}) {
+  return app.inject({
+    method: 'POST',
+    url: `/api/auth/${action}`,
+    payload,
+    headers: { origin, ...headers },
+  })
+}
+
+function register(username = 'traveler') {
+  return post('register', {
+    username,
+    password,
+    passwordConfirmation: password,
+  })
+}
+
+function session(cookie: string) {
+  return app.inject({ url: '/api/auth/session', headers: { cookie } })
+}
+
+describe('registration', () => {
+  it('normalizes the username and stores only a password hash', async () => {
+    const response = await register('  Traveler  ')
+    expect(response.statusCode).toBe(201)
+    expect(response.json()).toEqual({
+      user: { id: expect.any(String), username: 'traveler' },
+    })
+    expect(response.headers['set-cookie']).toBeUndefined()
+    const result = await pool.query<{ password_hash: string }>(
+      'SELECT password_hash FROM users',
+    )
+    const hash = result.rows[0]?.password_hash
+    expect(hash).toMatch(/^\$argon2id\$/)
+    expect(hash).not.toContain(password)
+    expect(await verifyPassword(password, hash)).toBe(true)
+  })
+
+  it('returns field errors and leaves the database unchanged', async () => {
+    const response = await post('register', {
+      username: 'a!',
+      password: 'short',
+      passwordConfirmation: 'different',
+    })
+    expect(response.statusCode).toBe(400)
+    expect(response.json()).toEqual({
+      error: {
+        code: 'AUTH-08',
+        fields: {
+          username: 'length',
+          password: 'minLength',
+          passwordConfirmation: 'mismatch',
+        },
+      },
+    })
+    expect((await pool.query('SELECT id FROM users')).rowCount).toBe(0)
+  })
+
+  it('rejects concurrent duplicate names regardless of case', async () => {
+    const attempts = await Promise.all([
+      register('Traveler'),
+      register('traveler'),
+    ])
+    expect(attempts.map((result) => result.statusCode).sort()).toEqual([
+      201, 409,
+    ])
+    expect(
+      attempts.find((result) => result.statusCode === 409)?.json(),
+    ).toEqual({
+      error: { code: 'AUTH-09', fields: { username: 'unavailable' } },
+    })
+    expect((await pool.query('SELECT id FROM users')).rowCount).toBe(1)
+  })
+
+  it('rejects a foreign or missing origin', async () => {
+    for (const headers of [{ origin: 'https://other.example' }, {}]) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/auth/register',
+        headers,
+        payload: {
+          username: 'traveler',
+          password,
+          passwordConfirmation: password,
+        },
+      })
+      expect(response.statusCode).toBe(403)
+      expect(response.json()).toEqual({ error: { code: 'AUTH-10' } })
+    }
+  })
+})
+
+describe('login and session', () => {
+  it('uses one public error for unknown users and incorrect passwords', async () => {
+    await register()
+    for (const username of ['traveler', 'unknown']) {
+      const response = await post('login', {
+        username,
+        password: 'incorrect password',
+      })
+      expect(response.statusCode).toBe(401)
+      expect(response.json()).toEqual({ error: { code: 'AUTH-01' } })
+      expect(response.headers['set-cookie']).toBeUndefined()
+    }
+  })
+
+  it('limits repeated login attempts', async () => {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const result = await post('login', { username: 'unknown', password })
+      expect(result.statusCode).toBe(401)
+    }
+    const result = await post('login', { username: 'unknown', password })
+    expect(result.statusCode).toBe(429)
+    expect(result.json()).toEqual({ error: { code: 'AUTH-02' } })
+    expect(result.headers['retry-after']).toBeTruthy()
+  })
+
+  it('limits repeated registration attempts', async () => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      expect((await post('register', {})).statusCode).toBe(400)
+    }
+    const result = await register()
+    expect(result.statusCode).toBe(429)
+    expect(result.json()).toEqual({ error: { code: 'AUTH-02' } })
+  })
+
+  it('uses a secure cookie, restores the session and invalidates it on logout', async () => {
+    await register()
+    const login = await post('login', { username: 'TRAVELER', password })
+    expect(login.statusCode).toBe(200)
+    const header = String(login.headers['set-cookie'])
+    for (const attribute of [
+      '__Host-wayoflight-session=',
+      'HttpOnly',
+      'Secure',
+      'SameSite=Lax',
+      'Path=/',
+      'Max-Age=604800',
+    ]) {
+      expect(header).toContain(attribute)
+    }
+    const cookie = header.split(';')[0]!
+    const stored = await pool.query<{ token_hash: string }>(
+      'SELECT token_hash FROM sessions',
+    )
+    expect(stored.rows[0]?.token_hash).toMatch(/^[a-f0-9]{64}$/)
+    expect(cookie).not.toContain(stored.rows[0]?.token_hash)
+    expect((await session(cookie)).json()).toEqual(login.json())
+    const logout = await post('logout', {}, { cookie })
+    expect(logout.statusCode).toBe(204)
+    expect(String(logout.headers['set-cookie'])).toContain(
+      '__Host-wayoflight-session=;',
+    )
+    expect((await session(cookie)).statusCode).toBe(401)
+    expect((await post('logout', {}, { cookie })).statusCode).toBe(204)
+  })
+
+  it('rejects absent and expired sessions', async () => {
+    expect((await session('')).statusCode).toBe(401)
+    await register()
+    const login = await post('login', { username: 'traveler', password })
+    const cookie = String(login.headers['set-cookie']).split(';')[0]!
+    await pool.query(
+      "UPDATE sessions SET expires_at = now() - interval '1 second'",
+    )
+    const response = await session(cookie)
+    expect(response.statusCode).toBe(401)
+    expect(response.json()).toEqual({ error: { code: 'AUTH-06' } })
+  })
+})

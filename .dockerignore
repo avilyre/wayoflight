@@ -6,3 +6,5 @@
 **/coverage
 .env*
 docs
+playwright-report
+test-results

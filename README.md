@@ -1,6 +1,6 @@
 # Way of Light
 
-Way of Light is a mobile-first web RPG. Its player-facing name is **Caminho da Luz**. Version 0.1.0 displays the main menu and exposes a standalone API liveness check.
+Way of Light is a mobile-first web RPG. Its player-facing name is **Caminho da Luz**. The current build includes public registration, login, and a protected character selection preview.
 
 ## Local setup
 
@@ -8,6 +8,8 @@ Use Node.js 24 and the pnpm version declared in the root package manifest.
 
 ```sh
 pnpm install --frozen-lockfile
+docker compose up -d --wait db
+pnpm db:migrate
 pnpm dev
 pnpm check
 ```
