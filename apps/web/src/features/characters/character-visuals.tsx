@@ -12,7 +12,7 @@ export function CharacterBody({ modelId }: { modelId: string }) {
   const body = models[modelId]?.body
   return (
     body && (
-      <div className="relative h-[min(51svh,28rem)] overflow-hidden">
+      <div className="relative h-[min(51svh,28rem)] overflow-hidden [mask-image:linear-gradient(to_top,transparent,#000_2.5rem)]">
         <img
           src={body}
           alt="Personagem masculino"

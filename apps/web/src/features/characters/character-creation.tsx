@@ -251,7 +251,7 @@ export function CharacterCreation() {
         </form>
       ) : (
         <>
-          <Panel variant="subtle">
+          <Panel variant="subtle" className="rounded-[1.25rem]">
             <CharacterBody modelId={config.modelId} />
           </Panel>
           <Button
