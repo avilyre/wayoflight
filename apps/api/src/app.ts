@@ -9,11 +9,20 @@ import { authRoutes, type AuthOptions } from './modules/auth/auth.routes.js'
 interface AppOptions {
   logger?: boolean
   webRoot?: string
+  trustProxy?: boolean
   auth?: AuthOptions
 }
 
-export function buildApp({ logger = false, webRoot, auth }: AppOptions = {}) {
-  const app = Fastify({ logger })
+export function buildApp({
+  logger = false,
+  webRoot,
+  trustProxy = false,
+  auth,
+}: AppOptions = {}) {
+  const app = Fastify({
+    logger,
+    trustProxy: trustProxy ? (_address, hop) => hop === 0 : false,
+  })
   app.register(healthRoutes, {
     checkReady: auth && (() => checkDatabase(auth.pool)),
   })

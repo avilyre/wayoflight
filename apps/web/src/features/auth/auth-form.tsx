@@ -8,6 +8,9 @@ import { showAuthError } from './auth-feedback'
 import { PageLayout } from '@/shared/layouts/page-layout'
 import { PageHeader } from '@/shared/ui/page-header'
 
+const minPasswordLength = 6
+const maxPasswordLength = 16
+
 const fieldNames = ['username', 'password', 'passwordConfirmation'] as const
 type FieldName = (typeof fieldNames)[number]
 type Errors = Partial<Record<FieldName, string>>
@@ -21,8 +24,8 @@ const fieldMessages: Record<FieldName, Record<string, string>> = {
   },
   password: {
     required: 'Informe sua senha.',
-    minLength: 'Use pelo menos 15 caracteres.',
-    maxLength: 'Use no máximo 128 caracteres.',
+    minLength: `Use pelo menos ${minPasswordLength} caracteres.`,
+    maxLength: `Use no máximo ${maxPasswordLength} caracteres.`,
   },
   passwordConfirmation: {
     required: 'Confirme sua senha.',
@@ -63,10 +66,10 @@ export function AuthForm({ register = false }: { register?: boolean }) {
     else if (username.length < 3 || username.length > 24)
       problems.username = 'length'
     else if (!/^[a-zA-Z0-9_]+$/.test(username)) problems.username = 'format'
-    if (!password) problems.password = 'required'
-    else if ([...password].length > 128) problems.password = 'maxLength'
-    else if (register && [...password].length < 15)
-      problems.password = 'minLength'
+    const length = [...password].length
+    if (!length) problems.password = 'required'
+    else if (length > maxPasswordLength) problems.password = 'maxLength'
+    else if (length < minPasswordLength) problems.password = 'minLength'
     if (register && !passwordConfirmation)
       problems.passwordConfirmation = 'required'
     else if (register && password !== passwordConfirmation)
@@ -113,7 +116,9 @@ export function AuthForm({ register = false }: { register?: boolean }) {
       label: 'Senha',
       autocomplete: register ? 'new-password' : 'current-password',
       type: 'password',
-      placeholder: 'Digite sua senha...',
+      placeholder: register
+        ? `De ${minPasswordLength} a ${maxPasswordLength} caracteres`
+        : 'Digite sua senha...',
     },
     ...(register
       ? [

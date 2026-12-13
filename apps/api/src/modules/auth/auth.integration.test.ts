@@ -10,7 +10,7 @@ import { migrate } from '../../migrate.js'
 import { verifyPassword } from './password.js'
 
 const origin = 'https://example.test'
-const password = 'a long test password'
+const password = 'travel123'
 const schema = `auth_${randomUUID().replaceAll('-', '')}`
 const database = process.env.TEST_DATABASE_URL
 if (!database)
@@ -209,12 +209,46 @@ describe('registration', () => {
 })
 
 describe('login and session', () => {
+  it.each(['123456', 'abcdefghijklmnop', 'í🔑 !ab'])(
+    'registers and authenticates a password within the length limits',
+    async (value) => {
+      const credentials = { username: 'traveler', password: value }
+      const registration = await post('register', {
+        ...credentials,
+        passwordConfirmation: value,
+      })
+      expect(registration.statusCode).toBe(201)
+      expect((await post('login', credentials)).statusCode).toBe(200)
+    },
+  )
+
+  it.each([
+    ['', 'required'],
+    ['12345', 'minLength'],
+    ['12345678901234567', 'maxLength'],
+  ])(
+    'rejects passwords outside the length limits on both routes',
+    async (value, reason) => {
+      for (const action of ['register', 'login']) {
+        const response = await post(action, {
+          username: 'traveler',
+          password: value,
+          ...(action === 'register' && { passwordConfirmation: value }),
+        })
+        expect(response.statusCode).toBe(400)
+        expect(response.json()).toMatchObject({
+          error: { code: 'AUTH-08', fields: { password: reason } },
+        })
+      }
+    },
+  )
+
   it('uses one public error for unknown users and incorrect passwords', async () => {
     await register()
     for (const username of ['traveler', 'unknown']) {
       const response = await post('login', {
         username,
-        password: 'incorrect password',
+        password: 'wrong123',
       })
       expect(response.statusCode).toBe(401)
       expect(response.json()).toEqual({ error: { code: 'AUTH-01' } })
@@ -240,6 +274,29 @@ describe('login and session', () => {
     const result = await register()
     expect(result.statusCode).toBe(429)
     expect(result.json()).toEqual({ error: { code: 'AUTH-02' } })
+  })
+
+  it('tracks registration limits separately for clients behind the ingress', async () => {
+    const proxied = buildApp({
+      trustProxy: true,
+      auth: { pool: createPool(database, { schema }), origins: [origin] },
+    })
+    const request = (ip: string) =>
+      proxied.inject({
+        method: 'POST',
+        url: '/api/auth/register',
+        payload: {},
+        headers: { origin, 'x-forwarded-for': ip },
+      })
+    try {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        expect((await request('192.0.2.1')).statusCode).toBe(400)
+      }
+      expect((await request('192.0.2.1')).statusCode).toBe(429)
+      expect((await request('192.0.2.2')).statusCode).toBe(400)
+    } finally {
+      await proxied.close()
+    }
   })
 
   it('uses a secure cookie, restores the session and invalidates it on logout', async () => {

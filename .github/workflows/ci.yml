@@ -3,18 +3,23 @@ on:
   pull_request:
     branches: [development, production]
   push:
-    branches: [development, production]
+    branches: [production]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
+    name: Validate application
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       HUSKY: '0'
-      DATABASE_URL: postgresql://wayoflight:ci-only@127.0.0.1:5432/wayoflight
       TEST_DATABASE_URL: postgresql://wayoflight:ci-only@127.0.0.1:5432/wayoflight
     services:
       postgres:
@@ -26,117 +31,46 @@ jobs:
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U wayoflight -d wayoflight" --health-interval 3s --health-timeout 3s --health-retries 15
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: pnpm/action-setup@f53f5227a9e83886ab598c617f3c170fab62f0d3 # v6
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Set up pnpm
+        uses: pnpm/action-setup@f53f5227a9e83886ab598c617f3c170fab62f0d3 # v6
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm db:migrate
-      - run: pnpm test:integration
-      - run: pnpm exec playwright install --with-deps chromium
-      - name: Validate Fly.io configuration
-        run: python3 scripts/check-fly-config.py
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check formatting
+        run: pnpm format:check
+      - name: Run lint and architecture checks
+        run: pnpm lint
+      - name: Check TypeScript
+        run: pnpm typecheck
+      - name: Run unit tests
+        run: pnpm test
+      - name: Run PostgreSQL integration tests
+        run: pnpm test:integration
       - name: Build production image
         run: docker build --tag wayoflight:ci .
-      - name: Verify production container
+      - name: Start application with database migrations
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          docker run --detach --name wayoflight-ci \
-            --add-host host.docker.internal:host-gateway \
-            -e DATABASE_URL=postgresql://wayoflight:ci-only@host.docker.internal:5432/wayoflight \
-            -e PORT=3100 -e APP_ORIGIN=http://127.0.0.1:3100 \
-            -p 127.0.0.1:3100:3100 wayoflight:ci
-          node scripts/smoke.mjs http://127.0.0.1:3100
-          pnpm test:e2e
-          docker stop --timeout 10 wayoflight-ci
-          test "$(docker inspect --format '{{.State.ExitCode}}' wayoflight-ci)" = 0
-      - if: failure()
-        run: docker logs wayoflight-ci
-      - if: always()
+          docker exec "$POSTGRES_CONTAINER" createdb -U wayoflight wayoflight_image
+          docker run --detach --name wayoflight-ci --network host \
+            -e DATABASE_URL=postgresql://wayoflight:ci-only@127.0.0.1:5432/wayoflight_image \
+            -e PORT=3100 -e APP_ORIGIN=http://127.0.0.1:3100 wayoflight:ci
+      - name: Verify application health and routes
+        run: node scripts/smoke.mjs http://127.0.0.1:3100
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run end-to-end tests
+        run: pnpm test:e2e --reporter=line,github
+      - name: Show application logs on failure
+        if: failure()
+        run: docker logs wayoflight-ci 2>/dev/null || true
+      - name: Remove test container
+        if: always()
         run: docker rm --force wayoflight-ci 2>/dev/null || true
-  deploy-development:
-    name: Fly.io development deploy
-    needs: validate
-    if: github.event_name == 'push' && github.ref == 'refs/heads/development'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    environment: development
-    env:
-      HUSKY: '0'
-    concurrency:
-      group: fly-development
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24'
-      - name: Check whether this is still the latest development commit
-        id: current
-        run: |
-          read -r latest _ < <(git ls-remote --exit-code origin refs/heads/development)
-          if [[ "$latest" == "$GITHUB_SHA" ]]; then
-            echo 'deploy=true' >> "$GITHUB_OUTPUT"
-          fi
-      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # v1.6
-        if: steps.current.outputs.deploy == 'true'
-      - name: Validate required environment secrets
-        if: steps.current.outputs.deploy == 'true'
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
-        run: |
-          missing=0
-          for name in FLY_API_TOKEN MIGRATION_DATABASE_URL; do
-            if [[ -z "${!name}" ]]; then
-              echo "::error::Missing $name in the GitHub development environment."
-              missing=1
-            fi
-          done
-          exit "$missing"
-      - name: Verify Fly.io database secret
-        id: configuration
-        if: steps.current.outputs.deploy == 'true'
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: |
-          app="$(python3 scripts/check-fly-config.py)"
-          secrets="$(flyctl secrets list --app "$app" --json)"
-          if ! jq -e 'any(.[]; (.Name // .name) == "DATABASE_URL")' <<< "$secrets" >/dev/null; then
-            echo "::error::Stage DATABASE_URL on the Fly.io app before deployment."
-            exit 1
-          fi
-          echo "app=$app" >> "$GITHUB_OUTPUT"
-      - uses: pnpm/action-setup@f53f5227a9e83886ab598c617f3c170fab62f0d3 # v6
-        if: steps.current.outputs.deploy == 'true'
-      - run: pnpm install --frozen-lockfile
-        if: steps.current.outputs.deploy == 'true'
-      - name: Apply database migrations
-        if: steps.current.outputs.deploy == 'true'
-        env:
-          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
-          SUPABASE_CA_CERT: ${{ vars.SUPABASE_CA_CERT }}
-        run: |
-          if [[ -n "$SUPABASE_CA_CERT" ]]; then
-            ca_file="$(mktemp "$RUNNER_TEMP/supabase-ca.XXXXXX")"
-            trap 'rm -f "$ca_file"' EXIT
-            printf '%s\n' "$SUPABASE_CA_CERT" > "$ca_file"
-            if ! openssl x509 -in "$ca_file" -noout 2>/dev/null; then
-              echo "::error::SUPABASE_CA_CERT must contain the PostgreSQL CA certificate in PEM format."
-              exit 1
-            fi
-            export NODE_EXTRA_CA_CERTS="$ca_file"
-          fi
-          pnpm db:migrate
-      - name: Deploy to Fly.io
-        if: steps.current.outputs.deploy == 'true'
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: flyctl deploy --remote-only --config fly.toml
-      - name: Verify deployed application
-        if: steps.current.outputs.deploy == 'true'
-        env:
-          FLY_APP_NAME: ${{ steps.configuration.outputs.app }}
-        run: node scripts/smoke.mjs "https://$FLY_APP_NAME.fly.dev"

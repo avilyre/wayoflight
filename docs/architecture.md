@@ -4,11 +4,13 @@ The monorepo has two private pnpm workspaces. The web app owns browser UI and th
 
 The app composes features from shared primitives. Lint checks import boundaries and cycles. Fastify separates application construction, server startup, and domain routes. The unified production image serves the web build and API on the same origin. Vite proxies relative API requests during development.
 
+The application requests native fullscreen on the first supported user interaction across all routes. It respects manual exit until the next full page load. The layout uses the available viewport when fullscreen is unavailable.
+
 ## Authentication
 
 React Router maps `/` to a redirect to `/welcome`, and provides `/register`, `/login`, and the protected `/character-selection` route. Its loader requests the current session before rendering. The character menu shows Continue, New Character, and Sign Out. Continue will resume the last character created. Continue and New Character are disabled until character persistence is implemented.
 
-PostgreSQL stores normalized users and hashes of opaque session tokens. The API stores passwords with Argon2id and sets a seven-day HttpOnly cookie at login. Cookie-authenticated writes require the configured browser origin. Rate limits are shared across instances through PostgreSQL and use the client IP at the Fly ingress. Registration allows five attempts and login twelve per ten-minute window. Account responses expose an ID and username. The session endpoint returns 401 for missing or expired authentication, and logout removes the current session.
+PostgreSQL stores normalized users and hashes of opaque session tokens. The API stores passwords with Argon2id and sets a seven-day HttpOnly cookie at login. Cookie-authenticated writes require the configured browser origin. Rate limits are shared across instances through PostgreSQL and use the client IP resolved by Fastify through one trusted reverse proxy in hosted HTTPS deployments. Registration allows five attempts and login twelve per ten-minute window. Registration and login require passwords of 6 to 16 Unicode code points and accept any composition. Account responses expose an ID and username. The session endpoint returns 401 for missing or expired authentication, and logout removes the current session.
 
 ## API error codes
 

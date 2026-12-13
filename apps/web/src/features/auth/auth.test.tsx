@@ -48,7 +48,7 @@ function renderRoute(path: string) {
 }
 
 const user = { id: 'test-user', username: 'traveler' }
-const password = 'a long test password'
+const password = 'travel123'
 
 function fillCredentials(register = false) {
   fireEvent.change(screen.getByLabelText('Nome de usuário'), {
@@ -74,6 +74,28 @@ describe('authentication screens', () => {
       expect(router.state.location.pathname).toBe('/welcome')
     },
   )
+
+  it.each([
+    ['/login', '12345', 'Use pelo menos 6 caracteres.'],
+    ['/login', '12345678901234567', 'Use no máximo 16 caracteres.'],
+    ['/register', '12345', 'Use pelo menos 6 caracteres.'],
+    ['/register', '12345678901234567', 'Use no máximo 16 caracteres.'],
+  ])('shows password length errors on %s', (path, value, message) => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    renderRoute(path)
+    fillCredentials(path === '/register')
+    fireEvent.change(screen.getByLabelText('Senha', { exact: true }), {
+      target: { value },
+    })
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: path === '/register' ? 'Cadastrar' : 'Entrar',
+      }),
+    )
+    expect(screen.getByText(message)).toBeTruthy()
+    expect(fetch).not.toHaveBeenCalled()
+  })
 
   it('restores login actions after a failed request', async () => {
     let complete!: (value: Response) => void
