@@ -67,7 +67,7 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Run end-to-end tests
-        run: pnpm test:e2e
+        run: pnpm test:e2e --reporter=line,github
       - name: Show application logs on failure
         if: failure()
         run: docker logs wayoflight-ci 2>/dev/null || true
