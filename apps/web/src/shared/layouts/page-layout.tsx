@@ -5,10 +5,12 @@ import { Text } from '@/shared/ui/text'
 export function PageLayout({
   title,
   header,
+  compact = false,
   children,
 }: {
   title: string
   header?: ReactNode
+  compact?: boolean
   children: ReactNode
 }) {
   return (
@@ -16,7 +18,7 @@ export function PageLayout({
       {header}
       <Panel
         variant="transparent"
-        className="mt-16 flex w-full max-w-xs flex-col gap-3 pt-0"
+        className={`${compact ? 'mt-5 max-w-sm' : 'mt-16 max-w-xs'} flex w-full flex-col gap-3 pt-0`}
       >
         <Text as="h1" variant="headline-md" className="text-left uppercase">
           {title}

@@ -17,6 +17,6 @@ The reference is [Onmaway development at 6da8226](https://github.com/avilyre/onm
 
 ## V2 progress
 
-The pnpm monorepo, unified Docker image, PostgreSQL migrations, registration, login, and sessions are implemented. The Render deployment was validated with the existing Supabase database before merge. The protected character selection screen is a preview. Character creation, persistence, and gameplay remain to be migrated.
+The pnpm monorepo, unified Docker image, PostgreSQL migrations, registration, login, and sessions are implemented. The Render deployment was validated with the existing Supabase database before merge. The protected character menu displays the persisted character. Character creation and replacement use server-controlled defaults. Gameplay remains to be implemented.
 
 Migrate gameplay slice by slice with server validation and persistence tests. Keep legacy hosting and player data intact during this work.

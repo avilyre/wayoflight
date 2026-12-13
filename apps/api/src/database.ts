@@ -54,7 +54,7 @@ export function createPool(
 
 export async function checkDatabase(pool: Pool) {
   const query: QueryConfig & { query_timeout: number } = {
-    text: 'SELECT 1 FROM users, sessions, auth_attempts LIMIT 0',
+    text: 'SELECT 1 FROM users, sessions, auth_attempts, characters LIMIT 0',
     query_timeout: 2000,
   }
   await pool.query(query)

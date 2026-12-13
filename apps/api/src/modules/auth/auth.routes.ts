@@ -1,3 +1,4 @@
+import { characterRoutes } from '../characters/character.routes.js'
 import cookie from '@fastify/cookie'
 import { createHash, randomBytes } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
@@ -80,13 +81,8 @@ export const authRoutes: FastifyPluginAsync<AuthOptions> = async (
     return failure(request, reply, 500, code)
   })
 
-  async function allowAttempt(
-    request: FastifyRequest,
-    reply: FastifyReply,
-    operation: 'login' | 'register',
-  ) {
-    const key = hash(`${operation}:${request.ip}`)
-    const limit = operation === 'register' ? 5 : 12
+  async function consumeAttempt(scope: string, limit: number) {
+    const key = hash(scope)
     // Remove expired entries as traffic arrives, with no background job to manage.
     await pool.query('DELETE FROM auth_attempts WHERE expires_at < now()')
     const result = await pool.query<{ attempts: number }>(
@@ -100,7 +96,16 @@ export const authRoutes: FastifyPluginAsync<AuthOptions> = async (
     `,
       [key, windowSeconds, limit],
     )
-    if ((result.rows[0]?.attempts ?? 0) <= limit) return true
+    return (result.rows[0]?.attempts ?? 0) <= limit
+  }
+
+  async function allowAttempt(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    operation: 'login' | 'register',
+  ) {
+    const limit = operation === 'register' ? 5 : 12
+    if (await consumeAttempt(`${operation}:${request.ip}`, limit)) return true
     reply.header('retry-after', windowSeconds)
     failure(request, reply, 429, 'AUTH-02')
     return false
@@ -180,9 +185,9 @@ export const authRoutes: FastifyPluginAsync<AuthOptions> = async (
     return { user: { id: user.id, username: user.username } }
   })
 
-  app.get('/auth/session', async (request, reply) => {
+  async function sessionUser(request: FastifyRequest) {
     const token = request.cookies[cookieName]
-    if (!token) return failure(request, reply, 401, 'AUTH-06')
+    if (!token) return undefined
     const result = await pool.query<User>(
       `
       SELECT users.id, users.username FROM sessions
@@ -191,9 +196,21 @@ export const authRoutes: FastifyPluginAsync<AuthOptions> = async (
     `,
       [hash(token)],
     )
-    const user = result.rows[0]
+    return result.rows[0]
+  }
+
+  await app.register(characterRoutes, {
+    prefix: '/characters',
+    pool,
+    sessionUser,
+    consumeAttempt,
+  })
+
+  app.get('/auth/session', async (request, reply) => {
+    const user = await sessionUser(request)
     if (!user) {
-      reply.clearCookie(cookieName, cookieOptions)
+      if (request.cookies[cookieName])
+        reply.clearCookie(cookieName, cookieOptions)
       return failure(request, reply, 401, 'AUTH-06')
     }
     return { user }

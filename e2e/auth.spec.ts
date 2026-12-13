@@ -81,7 +81,7 @@ test('registers, logs in, restores a session and logs out on mobile', async ({
   })
   const logoutButton = page.getByRole('button', { name: 'Sair', exact: true })
   await expect(continueButton).toBeDisabled()
-  await expect(newCharacter).toBeDisabled()
+  await expect(newCharacter).toBeEnabled()
   await expect(logoutButton).toBeEnabled()
   await expect(continueButton).toHaveAttribute('data-variant', 'solid')
   await expect(continueButton).toHaveCSS('height', '48px')

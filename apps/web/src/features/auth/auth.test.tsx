@@ -228,7 +228,7 @@ describe('authentication screens', () => {
     expect(screen.getByText('Sessão expirada. Entre novamente.')).toBeTruthy()
   })
 
-  it('offers retry after a network error and displays disabled character controls', async () => {
+  it('offers retry after a network error and enables character creation after session recovery', async () => {
     let complete!: (value: Response) => void
     const fetch = vi
       .fn()
@@ -259,7 +259,7 @@ describe('authentication screens', () => {
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Novo personagem' })
         .disabled,
-    ).toBe(true)
+    ).toBe(false)
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 })
