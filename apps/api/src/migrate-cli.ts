@@ -10,9 +10,7 @@ try {
   console.log('Database migrations applied')
 } catch (error) {
   const message = migrationFailure(error, pool ? 'migration' : 'configuration')
-  console.error(
-    process.env.GITHUB_ACTIONS === 'true' ? `::error::${message}` : message,
-  )
+  console.error(message)
   process.exitCode = 1
 } finally {
   await pool?.end()

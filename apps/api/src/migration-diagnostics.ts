@@ -3,13 +3,13 @@ const hints: Record<string, string> = {
   EAI_AGAIN:
     'DNS resolution failed. Check the PostgreSQL hostname and try again.',
   ENETUNREACH:
-    'The database network is unreachable. Check IPv6 access or use the Supabase Session pooler.',
+    'The database network is unreachable. Check the runtime network and database endpoint.',
   ECONNREFUSED:
     'Check the PostgreSQL endpoint, port, and whether the database is running.',
   ECONNRESET:
     'The PostgreSQL connection closed unexpectedly. Check the endpoint and database status.',
   ETIMEDOUT:
-    'Check network access to the PostgreSQL endpoint. Use the Supabase Session pooler on IPv4-only networks.',
+    'Check network access to the PostgreSQL endpoint. Verify that the endpoint supports the available IP protocol.',
   DEPTH_ZERO_SELF_SIGNED_CERT:
     'Configure the PostgreSQL CA in the runtime trust store.',
   SELF_SIGNED_CERT_IN_CHAIN:
@@ -21,13 +21,12 @@ const hints: Record<string, string> = {
   UNABLE_TO_GET_ISSUER_CERT_LOCALLY:
     'Configure the PostgreSQL CA in the runtime trust store.',
   ERR_TLS_CERT_ALTNAME_INVALID:
-    'Use the hostname shown by Supabase Connect so the TLS certificate matches.',
+    'Check that the configured hostname matches the PostgreSQL TLS certificate.',
   CERT_HAS_EXPIRED:
     'The PostgreSQL endpoint presented an expired TLS certificate.',
   '28P01':
     'Check the PostgreSQL username and password. Use the full username shown for the pooler.',
-  '28000':
-    'Check the PostgreSQL username and connection method shown in Supabase Connect.',
+  '28000': 'Check the PostgreSQL username and connection settings.',
   '3D000': 'Check the database name in the PostgreSQL connection URL.',
   '42P01': 'Check the configured schema and whether migrations completed.',
   '42501':
@@ -53,7 +52,7 @@ export function migrationFailure(
       return `${operation} failed (PostgreSQL SQLSTATE ${code}). Check the application schema and migration history.`
     }
     if (error.message === 'Connection terminated due to connection timeout') {
-      return `${operation} timed out while connecting. Check network access and use the Supabase Session pooler on IPv4-only networks.`
+      return `${operation} timed out while connecting. Check network access and endpoint compatibility with the available IP protocol.`
     }
   }
 
