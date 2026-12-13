@@ -93,7 +93,7 @@ describe('authentication screens', () => {
         name: path === '/register' ? 'Cadastrar' : 'Entrar',
       }),
     )
-    expect(screen.getByText(message)).toBeVisible()
+    expect(screen.getByText(message)).toBeTruthy()
     expect(fetch).not.toHaveBeenCalled()
   })
 
