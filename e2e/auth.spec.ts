@@ -36,9 +36,14 @@ test('registers, logs in, restores a session and logs out on mobile', async ({
   await page.getByRole('button', { name: 'Cadastrar' }).click()
   await expect(page).toHaveURL(/\/register$/)
   await capture(page, 'register-mobile')
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await capture(page, 'register-desktop')
-  await page.setViewportSize({ width: 375, height: 812 })
+  if (process.env.AUTH_SCREENSHOTS) {
+    await page.evaluate(async () => {
+      if (document.fullscreenElement) await document.exitFullscreen()
+    })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await capture(page, 'register-desktop')
+    await page.setViewportSize({ width: 375, height: 812 })
+  }
   await page.getByRole('button', { name: 'Cadastrar' }).click()
   await expect(page.getByText('Informe seu usuário.')).toBeVisible()
   await expect(page.getByLabel('Nome de usuário')).toBeFocused()
