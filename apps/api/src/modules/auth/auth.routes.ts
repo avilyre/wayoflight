@@ -4,6 +4,9 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import type { Pool } from 'pg'
 import { hashPassword, verifyPassword } from './password.js'
 
+const minPasswordLength = 6
+const maxPasswordLength = 16
+
 export interface AuthOptions {
   pool: Pool
   origins: string[]
@@ -117,8 +120,8 @@ export const authRoutes: FastifyPluginAsync<AuthOptions> = async (
     else if (!/^[a-zA-Z0-9_]+$/.test(rawUsername)) fields.username = 'format'
     const length = [...password].length
     if (!length) fields.password = 'required'
-    else if (length > 128) fields.password = 'maxLength'
-    else if (register && length < 15) fields.password = 'minLength'
+    else if (length > maxPasswordLength) fields.password = 'maxLength'
+    else if (length < minPasswordLength) fields.password = 'minLength'
     if (register && !input.passwordConfirmation)
       fields.passwordConfirmation = 'required'
     else if (register && input.passwordConfirmation !== password)

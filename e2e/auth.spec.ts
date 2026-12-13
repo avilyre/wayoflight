@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import process from 'node:process'
 import { expect, test, type Page } from '@playwright/test'
 
-const password = 'a long browser test password'
+const password = 'travel123'
 
 async function capture(page: Page, name: string) {
   if (process.env.AUTH_SCREENSHOTS) {
@@ -51,7 +51,7 @@ test('registers, logs in, restores a session and logs out on mobile', async ({
   await expect(page.getByText('Conta criada com sucesso.')).toBeVisible()
   await capture(page, 'registration-success')
   await page.getByLabel('Nome de usuário').fill(username)
-  await page.getByLabel('Senha', { exact: true }).fill('incorrect password')
+  await page.getByLabel('Senha', { exact: true }).fill('wrong123')
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByText('Usuário ou senha inválidos.')).toBeVisible()
   await expect(page.getByText('AUTH-01', { exact: true })).toBeVisible()
