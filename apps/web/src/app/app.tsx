@@ -6,6 +6,7 @@ import {
   type RouteObject,
 } from 'react-router'
 import { Toaster } from 'sonner'
+import { useFullscreen } from './use-fullscreen'
 import { MainMenuScreen } from '@/features/main-menu/main-menu-screen'
 import { AuthForm } from '@/features/auth/auth-form'
 import {
@@ -56,5 +57,6 @@ export const routes: RouteObject[] = [
 const router = createBrowserRouter(routes)
 
 export function App() {
+  useFullscreen()
   return <RouterProvider router={router} />
 }
