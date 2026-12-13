@@ -1,54 +1,59 @@
-# Deployment
+# Deployment on Render
 
-The unified image serves React and Fastify on the same origin. It requires a migrated PostgreSQL database. Local development uses Docker Compose and its PostgreSQL owner. Development deployments use the existing Fly.io app `wayoflight` and Supabase project `wayoflight-db`. The root `fly.toml` defines the Fly.io configuration. The app has two provisioned machines in `iad` in the `app` process group, with one shared CPU and 256 MB of memory each. Automatic stop allows both machines to stop when idle.
+The Docker image serves React and Fastify on one origin. It applies pending SQL migrations before it starts the API. GitHub Actions builds and tests the image against disposable PostgreSQL. The service uses the existing Supabase project `wayoflight-db` and the `wayoflight` schema.
 
-## Connect to Supabase
+## Prepare Supabase
 
-Open **Connect** in the existing `wayoflight-db` project and copy its PostgreSQL URI for the `postgres` user. Use the **Direct connection** on networks with IPv6 access. Use the **Session pooler** on IPv4-only networks, where Supabase shows the username as `postgres.<project-ref>`. Both endpoints reach the same database. Percent-encode special characters in the password, use `sslmode=verify-full`, and configure the provider's trusted CA if the selected endpoint requires it.
+Use the connection information in **Connect** for the existing project. Prefer **Session pooler** for IPv4 and use its full username. Use **Direct connection** when the service has connectivity to that endpoint. The migration and runtime rely on connections that preserve session state. Set `sslmode=verify-full` and use the exact hostname shown by Supabase. Percent-encode special characters in the password.
 
-Before deploying, verify the project and database with a read-only connection. Check whether the `wayoflight` schema and migration history already exist.
+Before the first deploy, verify the target database, existing schema, table owners, and migration history. Confirm a current backup or recovery point. Check both `public` and `wayoflight` if the database has been used with earlier configurations. If both schemas contain V2 data, reconcile them before publishing.
 
 ```sql
-SELECT current_database(), current_user, to_regnamespace('wayoflight');
+SELECT current_database(), current_user;
 SELECT to_regclass('wayoflight.schema_migrations');
+SELECT table_schema, table_name
+FROM information_schema.tables
+WHERE table_schema IN ('public', 'wayoflight')
+  AND table_name IN ('users', 'sessions', 'auth_attempts', 'schema_migrations');
 ```
 
-If the schema is already initialized, inspect the object owners and the migration history before changing permissions. The migration job reuses existing tables and history. If objects were installed under another owner, verify that `postgres` can manage them before deploying. If ownership must change, limit the change to the game schema and its four tables. Keep the schema out of the Supabase Data API's exposed schemas.
+The development credential needs access to the existing tables and the ability to run pending migrations in `wayoflight`. Prefer a dedicated role with privileges scoped to that schema. If a dedicated role needs ownership changes, review them first and keep them scoped to the V2 objects. Keep the schema outside the exposed schemas of the Supabase Data API.
 
-## Configure the development deployment
+## Create the Web Service
 
-GitHub Actions is the sole automatic publisher. Before merging the config change, check the Fly.io dashboard and turn off native GitHub auto-deploy if it is enabled. If the dashboard only offers disconnection, verify the GitHub Actions token works independently before disconnecting the publishing integration. Keep the app, machines, and secrets in place.
+After merging the deployment PR, create a new Web Service using these settings.
 
-The Fly.io dashboard can report a missing `fly.toml` when the selected branch lacks that file at its root. A temporary config generated during a workflow run is invisible to the dashboard. Verify that the dashboard references `development` when investigating this message.
+| Setting                               | Value                                            |
+| ------------------------------------- | ------------------------------------------------ |
+| Name                                  | `wayoflight`, if available                       |
+| Repository                            | `avilyre/wayoflight`                             |
+| Branch                                | `development`                                    |
+| Runtime                               | Docker                                           |
+| Region                                | Available region closest to the Supabase project |
+| Root Directory                        | Leave blank                                      |
+| Dockerfile Path                       | `./Dockerfile`                                   |
+| Docker Build Context                  | `.`                                              |
+| Docker Command and Pre-Deploy Command | Leave blank                                      |
+| Auto-Deploy                           | Off                                              |
+| Health Check Path                     | `/api/health/ready`                              |
+| Persistent Disk                       | None                                             |
 
-| Platform                         | Setting                         | Value                                    |
-| -------------------------------- | ------------------------------- | ---------------------------------------- |
-| GitHub Environment `development` | `FLY_API_TOKEN` secret          | App-scoped deploy token for `wayoflight` |
-| GitHub Environment `development` | `MIGRATION_DATABASE_URL` secret | TLS connection as `postgres`             |
-| Fly.io app `wayoflight`          | `DATABASE_URL` secret           | TLS connection as `postgres`             |
+Set the following in the service environment before publishing.
 
-Use the dashboards or a trusted terminal to enter credentials securely. Rotate any previously shared deploy token. Stage the Fly.io database secret before the merge. For example, after loading the URL securely into a shell variable, pass it through standard input with `printf 'DATABASE_URL=%s\n' "$DATABASE_URL" | fly secrets import --stage --app wayoflight`. Keep connection strings out of logs, chat, and Git. Configure `APP_ORIGIN` explicitly if you use a custom domain.
+| Variable              | Value                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`        | Verified TLS connection string for the existing Supabase database                               |
+| `APP_ORIGIN`          | Actual public HTTPS origin, without a trailing slash, such as `https://wayoflight.onrender.com` |
+| `NODE_EXTRA_CA_CERTS` | `/etc/secrets/supabase-ca.crt` if the endpoint needs an additional CA                           |
 
-### PostgreSQL CA for GitHub Actions
+For an additional CA, obtain the official PostgreSQL CA from the Supabase dashboard and add it on Render as a Secret File named `supabase-ca.crt`. Both Node processes use the same trust store settings. Keep credentials in the dashboard. Render provides `PORT`, and the image sets `NODE_ENV` and `WEB_ROOT`.
 
-If the migration step reports a TLS trust-chain error, download the PostgreSQL root certificate from the Supabase dashboard for the target project. In GitHub **Settings → Environments → development → Environment variables**, create `SUPABASE_CA_CERT` and paste the full PEM contents, including the `BEGIN CERTIFICATE` and `END CERTIFICATE` lines. A CA certificate is public. Keep the connection URL and password in `MIGRATION_DATABASE_URL`.
+## Publish and verify
 
-The workflow validates the PEM and adds it to Node's trust store for the migration step. Keep `sslmode=verify-full` and use the hostname from Supabase Connect. If Fly.io reports a trust-chain error after migrations pass, check the CA for the Fly.io endpoint separately.
+Once the GitHub check for the intended commit passes, deploy that commit from the Render dashboard. Check the build and startup logs. The container should report successful migrations before it starts listening. Use the service URL to run `node scripts/smoke.mjs https://YOUR-SERVICE.onrender.com`. Verify registration, login, session restoration, and logout with a disposable account over HTTPS. After a restart or second deploy, confirm the same account still works.
 
-## Migrations and health checks
+If startup fails, use the reported configuration, database, web assets, or port error to diagnose the issue. A failed migration exits before the API listens. A running API returns HTTP 503 with `HEALTH-01` when its database readiness check fails. Share the deployed commit and sanitized logs when requesting help.
 
-Add numbered SQL files under `apps/api/migrations`. Keep applied migrations immutable. Keep changes backward compatible with the currently deployed image.
+Keep applied SQL migrations immutable and compatible with the previous release. For rollback, choose a previously healthy Render deploy after checking compatibility with the applied migrations. A container rollback leaves the database history in place.
 
-Only a successful push to `development` can run remote migrations. The deploy job checks the GitHub and Fly.io secrets, installs the pinned dependencies, and runs `pnpm db:migrate` with the migration secret. The migrator creates the private `wayoflight` schema if needed and applies migrations inside it. The API uses the same schema on every connection. If an earlier deployment recorded a retired migration, its ledger entry is preserved. PostgreSQL serializes migrations using an advisory lock. A migration failure rolls back the transaction and stops the workflow before Fly.io deploys. Pull requests validate the versioned Fly configuration and test against an isolated PostgreSQL service. After a successful CI run on `development`, the deploy job runs `flyctl deploy --remote-only --config fly.toml` from the repository root.
-
-The API verifies the required tables before it listens. `GET /api/health/live` reports process health. `GET /api/health/ready` probes PostgreSQL and the required tables and returns HTTP 503 with `HEALTH-01` if the check fails. Fly.io uses readiness to check the deployment. The smoke script checks both endpoints and the browser routes.
-
-The workflow reports migration, deployment, and smoke-test results in separate steps. For a deploy failure, inspect the Fly build output, machine events, and app logs. For a smoke-test failure, inspect the health endpoints and application logs for the new release.
-
-After the first remote deploy, verify registration, login, session restoration, and logout over HTTPS with a disposable account. Confirm persistence across an application restart. The shared `postgres` credential has administrative privileges and is for the development project.
-
-## Rollback
-
-Before merging a deploy change, identify the last healthy image with `fly releases --app wayoflight --image`. Redeploy it with its matching Fly.io configuration and current primary region. Check the health endpoints supported by that revision, and verify the public page. The initial authentication migrations are additive and can remain applied during an application rollback.
-
-Use a separate Supabase project and separate secrets for any future production environment.
+After the Render service is verified, retire the old hosting resources and revoke the old Fly deploy token. Remove obsolete GitHub environment entries for the old deploy and migration workflows after verifying that they have no other consumers.

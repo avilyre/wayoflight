@@ -15,3 +15,5 @@
 - Validate deployment configuration in CI before merge. Keep automatic deploys behind successful validation.
 - Document the cause of a deploy failure before adding configuration. Keep infrastructure changes separate from gameplay changes.
 - Preserve applied migration history and TLS verification when changing deployment infrastructure.
+- Keep the Dockerfile as the hosted startup contract. Run migrations before starting the API and keep schema selection independent of hosting metadata.
+- Keep CI focused on validation. Document provider settings and required variables in the deployment guide.

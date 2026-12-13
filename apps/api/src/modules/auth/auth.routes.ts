@@ -8,7 +8,6 @@ export interface AuthOptions {
   pool: Pool
   origins: string[]
   secure?: boolean
-  flyProxy?: boolean
 }
 
 interface User {
@@ -37,7 +36,7 @@ function failure(
 
 export const authRoutes: FastifyPluginAsync<AuthOptions> = async (
   app,
-  { pool, origins, secure = false, flyProxy = false },
+  { pool, origins, secure = false },
 ) => {
   await app.register(cookie)
   const cookieName = secure ? '__Host-wayoflight-session' : 'wayoflight-session'
@@ -83,9 +82,7 @@ export const authRoutes: FastifyPluginAsync<AuthOptions> = async (
     reply: FastifyReply,
     operation: 'login' | 'register',
   ) {
-    const flyIp = request.headers['fly-client-ip']
-    const ip = flyProxy && typeof flyIp === 'string' ? flyIp : request.ip
-    const key = hash(`${operation}:${ip}`)
+    const key = hash(`${operation}:${request.ip}`)
     const limit = operation === 'register' ? 5 : 12
     // Remove expired entries as traffic arrives, with no background job to manage.
     await pool.query('DELETE FROM auth_attempts WHERE expires_at < now()')

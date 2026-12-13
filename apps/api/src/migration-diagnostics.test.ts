@@ -29,6 +29,16 @@ describe('migration diagnostics', () => {
     )
   })
 
+  it('identifies startup TLS failures without logging connection details', () => {
+    const error = Object.assign(new Error('sensitive connection details'), {
+      code: 'SELF_SIGNED_CERT_IN_CHAIN',
+    })
+    const message = migrationFailure(error, 'startup')
+    expect(message).toContain('Startup database check failed')
+    expect(message).toContain('SELF_SIGNED_CERT_IN_CHAIN')
+    expect(message).not.toContain('sensitive connection details')
+  })
+
   it('diagnoses connection timeouts', () => {
     const error = new Error('Connection terminated due to connection timeout')
     expect(migrationFailure(error, 'migration')).toContain('timed out')

@@ -242,6 +242,29 @@ describe('login and session', () => {
     expect(result.json()).toEqual({ error: { code: 'AUTH-02' } })
   })
 
+  it('tracks registration limits separately for clients behind the ingress', async () => {
+    const proxied = buildApp({
+      trustProxy: true,
+      auth: { pool: createPool(database, { schema }), origins: [origin] },
+    })
+    const request = (ip: string) =>
+      proxied.inject({
+        method: 'POST',
+        url: '/api/auth/register',
+        payload: {},
+        headers: { origin, 'x-forwarded-for': ip },
+      })
+    try {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        expect((await request('192.0.2.1')).statusCode).toBe(400)
+      }
+      expect((await request('192.0.2.1')).statusCode).toBe(429)
+      expect((await request('192.0.2.2')).statusCode).toBe(400)
+    } finally {
+      await proxied.close()
+    }
+  })
+
   it('uses a secure cookie, restores the session and invalidates it on logout', async () => {
     await register()
     const login = await post('login', { username: 'TRAVELER', password })
