@@ -1,6 +1,6 @@
 # Architecture
 
-The monorepo has two private pnpm workspaces. The web app owns browser UI and the design system. The API owns HTTP behavior, accounts, and sessions. It will own official gameplay outcomes and persistent game state.
+The monorepo has two private pnpm workspaces. The web app owns browser UI and the design system. The API manages accounts and sessions, validates character creation, and persists the official character state in PostgreSQL.
 
 The app composes features from shared primitives. Lint checks import boundaries and cycles. Fastify separates application construction, server startup, and domain routes. The unified production image serves the web build and API on the same origin. Vite proxies relative API requests during development.
 
@@ -14,7 +14,15 @@ PostgreSQL stores normalized users and hashes of opaque session tokens. The API 
 
 ## Character creation
 
-The protected routes `/character-creation` and `/character-creation/details` preview the single `male-01` model and collect a draft name in memory. The frontend maps the model ID to bundled body and portrait assets. PostgreSQL stores one character per account, including the case-preserving name, model ID, level, experience, strength, defense, speed, current and maximum HP, gold, and creation time. The API returns an empty inventory.
+The protected routes `/character-creation` and `/character-creation/details` preview the single `male-01` model and collect a draft name in memory. Going back to the preview preserves the draft. Returning to the menu or reloading discards it. Opening the details URL directly starts at the preview. The frontend maps the model ID to [body and portrait assets](design-system.md#character-artwork).
+
+### Starting state
+
+The API sets level 1, experience 0, gold 0, and 100 current and maximum HP. Strength, defense, and speed each start at 30. The creation screen reads these three values from `initialAttributes`. Only the name, model ID, and expected character ID come from the form.
+
+PostgreSQL stores one character per account, including the case-preserving name, model ID, level, experience, strength, defense, speed, current and maximum HP, gold, and creation time. The API supplies `inventory: []` when it builds the response. Inventory has no stored items in this release.
+
+### Character API
 
 All character endpoints require a session and send `Cache-Control: no-store`.
 
@@ -25,7 +33,9 @@ All character endpoints require a session and send `Cache-Control: no-store`.
 | `GET /api/characters/random-name` | Returns `{ name }`. Accepts `exclude` and allows 60 requests per ten minutes per account |
 | `POST /api/characters`            | Accepts `name`, `modelId`, and `replaceCharacterId`. Returns 201 with `{ character }`    |
 
-Names are globally unique across ASCII case and contain 3–20 ASCII letters. A suggestion checks the database at the time of the request. The unique index enforces availability at creation. The session supplies the owner and the server supplies all starting values. The API locks the account row and checks that the current character ID matches the submitted ID. A first creation requires a null ID. A confirmed replacement deletes the old character and inserts a fresh character in one transaction. Conflicts roll back the transaction.
+Names are globally unique across ASCII case and contain 3–20 ASCII letters. A suggestion checks the database at the time of the request. The unique index enforces availability at creation. The session supplies the owner and the server supplies all starting values. The API locks the account row and checks that the current character ID matches the submitted ID. A first creation requires a null ID. A confirmed replacement deletes the old character and inserts a fresh character in one transaction. The player may reuse their own name, including a change of capitalization. Choosing a different name releases the previous one at commit.
+
+Concurrent requests for one account serialize on the account lock. A stale confirmation returns `CHAR-04` and the client refreshes the current ID before another attempt. When two accounts claim the same name, the unique index rejects one write with `CHAR-02`. The transaction rolls back any deletion, preserving the previous character.
 
 | Code    | Status        | Meaning                                                 |
 | ------- | ------------- | ------------------------------------------------------- |
@@ -61,10 +71,10 @@ The frontend maps codes to short Brazilian Portuguese messages and shows the cod
 
 ## Web action controls
 
-Use the shared Button for menu actions. Solid is the primary variant and the default. Outline is for secondary actions. Reserve Ghost for quiet actions where the design calls for it. On the character menu, New Character uses Solid when the account has no character. With a character, the menu shows its summary and New Character uses Outline. Sign Out uses Outline in both states. Use PageLayout with PageHeader for internal pages that need a circular back button. The screen supplies the destination through a callback.
+Use the shared Button for menu actions. Solid is the primary variant and the default. Outline is for secondary actions. Reserve Ghost for quiet actions where the design calls for it. See [character controls](design-system.md#character-controls) for the menu variants. Use PageLayout with PageHeader for internal pages that need a circular back button. The screen supplies the destination through a callback.
 
 Use the Button loading state for pending requests. It displays a centered spinner, keeps the button dimensions stable, prevents activation, and respects reduced motion. Supply a short Brazilian Portuguese loading label for assistive technology. Disable the page header's back action during form submission.
 
 ## Database readiness
 
-`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks the database and required authentication tables. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
+`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, and `characters`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.

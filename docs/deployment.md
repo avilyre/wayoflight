@@ -14,7 +14,7 @@ SELECT to_regclass('wayoflight.schema_migrations');
 SELECT table_schema, table_name
 FROM information_schema.tables
 WHERE table_schema IN ('public', 'wayoflight')
-  AND table_name IN ('users', 'sessions', 'auth_attempts', 'schema_migrations');
+  AND table_name IN ('users', 'sessions', 'auth_attempts', 'characters', 'schema_migrations');
 ```
 
 The development credential needs access to the existing tables and the ability to run pending migrations in `wayoflight`. Prefer a dedicated role with privileges scoped to that schema. If a dedicated role needs ownership changes, review them first and keep them scoped to the V2 objects. Keep the schema outside the exposed schemas of the Supabase Data API.
@@ -50,7 +50,19 @@ For an additional CA, obtain the official PostgreSQL CA from the Supabase dashbo
 
 ## Publish and verify
 
-After the pull request passes CI, merge it and publish manually from the Render dashboard. Use a manual CI dispatch on `development` when you need to validate the exact merge commit before deployment. Check the build and startup logs. The container should report successful migrations before it starts listening. Use the service URL to run `node scripts/smoke.mjs https://YOUR-SERVICE.onrender.com`. Verify registration, login, session restoration, and logout with a disposable account over HTTPS. After a restart or second deploy, confirm the same account still works.
+After the pull request passes CI, merge it and publish manually from the Render dashboard. Use a manual CI dispatch on `development` when you need to validate the exact merge commit before deployment. Check the build and startup logs. The container should report successful migrations before it starts listening. Use the service URL to run `node scripts/smoke.mjs https://YOUR-SERVICE.onrender.com`. The migration `002-characters.sql` creates `wayoflight.characters` and its unique name index. After deployment, confirm that the following query returns one row with the expected table.
+
+```sql
+SELECT name, to_regclass('wayoflight.characters') AS character_table
+FROM wayoflight.schema_migrations
+WHERE name = '002-characters.sql';
+```
+
+Use a disposable account over HTTPS for these checks. Confirming replacement permanently deletes that account’s previous character and progress.
+
+1. Register, sign in, create a character, and reload. Verify that the session and character summary return.
+2. Start a replacement and cancel. Verify that the original character remains. Then confirm a replacement with a different name and check the updated summary.
+3. Sign out. After a restart or second deploy, sign in again and verify the replacement name and level.
 
 If startup fails, use the reported configuration, database, web assets, or port error to diagnose the issue. A failed migration exits before the API listens. A running API returns HTTP 503 with `HEALTH-01` when its database readiness check fails. Share the deployed commit and sanitized logs when requesting help.
 
