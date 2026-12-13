@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   redirect,
   useNavigate,
@@ -40,12 +40,20 @@ export async function requireSession({ request }: LoaderFunctionArgs) {
   }
 }
 
-export function SessionError() {
+function reportSessionError(error: unknown) {
+  showAuthError(error, 'AUTH-05')
+}
+
+export function SessionError({
+  report = reportSessionError,
+}: {
+  report?: (error: unknown) => void
+}) {
   const error = useRouteError()
   const { revalidate, state } = useRevalidator()
   useEffect(() => {
-    showAuthError(error, 'AUTH-05')
-  }, [error])
+    report(error)
+  }, [error, report])
   return (
     <AuthLayout>
       <Button
@@ -62,7 +70,7 @@ export function SessionError() {
   )
 }
 
-export function CharacterSelection() {
+export function CharacterSelection({ summary }: { summary?: ReactNode }) {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const submitting = useRef(false)
@@ -86,21 +94,13 @@ export function CharacterSelection() {
   return (
     <AuthLayout>
       <div className="flex w-full flex-col gap-3">
+        {summary}
         <Button
           type="button"
           className="w-full"
-          variant="solid"
+          variant={summary ? 'outline' : 'solid'}
           size="lg"
-          disabled
-        >
-          Continuar
-        </Button>
-        <Button
-          type="button"
-          className="w-full disabled:opacity-75"
-          variant="outline"
-          size="lg"
-          disabled
+          onClick={() => void navigate('/character-creation')}
         >
           Novo personagem
         </Button>

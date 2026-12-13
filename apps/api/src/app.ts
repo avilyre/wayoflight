@@ -41,6 +41,8 @@ export function buildApp({
       '/register',
       '/login',
       '/character-selection',
+      '/character-creation',
+      '/character-creation/details',
     ])
       app.get(path, (_request, reply) => {
         return reply

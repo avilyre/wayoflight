@@ -15,10 +15,26 @@ Run `docker compose up --build --wait` to start web, API, and PostgreSQL in Dock
 - `pnpm exec playwright install chromium` installs the browser. With a migrated local database and a built app, run `PORT=3100 WEB_ROOT=apps/web/dist node --env-file-if-exists=.env apps/api/dist/server.js` in one terminal and `pnpm test:e2e` in another. Set `PLAYWRIGHT_BASE_URL` to use another running instance.
 - `node scripts/smoke.mjs http://127.0.0.1:3100` checks the unified HTTP build and its direct routes.
 
+### Character validation
+
+The PostgreSQL integration suite covers starting values, session ownership, invalid input, name reuse and release, and rollback on a name conflict. It also exercises concurrent creation on one account and competing claims for a name across accounts.
+
+The Playwright character test covers preview framing at 320, 375, 430, and 1440 px, name validation and suggestions, navigation, persistence after reload, cancellation, and replacement. It reports fullscreen as unavailable for this test because Chromium cannot resize a fullscreen window. The dedicated fullscreen test exercises native entry and manual exit.
+
+With the built application running, set either or both output directories to capture screenshots. Use absolute paths to control where Playwright writes the PNGs.
+
+```sh
+AUTH_SCREENSHOTS=/tmp/wayoflight/auth CHARACTER_SCREENSHOTS=/tmp/wayoflight/characters pnpm test:e2e
+```
+
+`AUTH_SCREENSHOTS` captures authentication and the empty menu. `CHARACTER_SCREENSHOTS` captures the preview, details screen, and populated menu. Review the images before updating the affected files in `docs/review/auth/`.
+
+### CI and deployment checks
+
 CI runs on pull requests targeting `development` or `production`, pushes to `production`, and manual dispatches. It checks formatting, lint, types, and unit tests, then runs PostgreSQL integration tests. The Docker build compiles the application once in CI. The production container applies migrations to an empty database before the smoke and Playwright checks.
 
 For changes to startup, Docker, or persistence, also verify the following with a disposable database.
 
-- Create an account, stop and restart the production container against the same database, then run the smoke test and sign in with the same account.
+- Create an account and character, restart the production container against the same database, run the smoke test, and sign in again to verify the saved character.
 - Confirm graceful shutdown sends a zero exit code when the running server receives SIGTERM.
 - Start a fresh container with invalid database configuration. Confirm a safe startup error and a nonzero exit code before the API listens.

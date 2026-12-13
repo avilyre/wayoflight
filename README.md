@@ -1,6 +1,6 @@
 # Way of Light
 
-Way of Light is a mobile-first web RPG. Its player-facing name is **Caminho da Luz**. The current build includes public registration, login, and a protected character selection preview.
+Way of Light is a mobile-first web RPG. Its player-facing name is **Caminho da Luz**. Players can register, sign in, and create one character per account. The menu displays the saved character on subsequent visits. Players can replace it after confirming the permanent loss of its progress.
 
 ## Local setup
 

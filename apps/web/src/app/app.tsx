@@ -2,6 +2,9 @@ import {
   createBrowserRouter,
   Navigate,
   Outlet,
+  useLoaderData,
+  redirect,
+  type LoaderFunctionArgs,
   RouterProvider,
   type RouteObject,
 } from 'react-router'
@@ -14,6 +17,41 @@ import {
   requireSession,
   SessionError,
 } from '@/features/auth/character-selection'
+
+import { CharacterCreation } from '@/features/characters/character-creation'
+import { CharacterSummary } from '@/features/characters/character-visuals'
+import {
+  CharacterError,
+  getCharacter,
+  getCreationConfig,
+  showCharacterError,
+  type Character,
+} from '@/features/characters/character-api'
+
+function protectedCharacterLoader<T>(
+  load: (signal: AbortSignal) => Promise<T>,
+) {
+  return async (args: LoaderFunctionArgs) => {
+    const session = await requireSession(args)
+    if (session instanceof Response) return session
+    try {
+      return await load(args.request.signal)
+    } catch (error) {
+      if (error instanceof CharacterError && error.code === 'AUTH-06')
+        return redirect('/login')
+      throw error
+    }
+  }
+}
+
+function CharacterMenu() {
+  const { character } = useLoaderData() as { character: Character | null }
+  return (
+    <CharacterSelection
+      summary={character && <CharacterSummary character={character} />}
+    />
+  )
+}
 
 export const routes: RouteObject[] = [
   {
@@ -46,9 +84,16 @@ export const routes: RouteObject[] = [
       { path: 'login', element: <AuthForm key="login" /> },
       {
         path: 'character-selection',
-        loader: requireSession,
-        element: <CharacterSelection />,
-        errorElement: <SessionError />,
+        loader: protectedCharacterLoader(getCharacter),
+        element: <CharacterMenu />,
+        errorElement: <SessionError report={showCharacterError} />,
+      },
+      {
+        path: 'character-creation',
+        loader: protectedCharacterLoader(getCreationConfig),
+        element: <CharacterCreation />,
+        errorElement: <SessionError report={showCharacterError} />,
+        children: [{ path: 'details' }],
       },
     ],
   },

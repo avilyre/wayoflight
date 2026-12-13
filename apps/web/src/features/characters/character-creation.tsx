@@ -1,0 +1,288 @@
+import { Dices } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useLoaderData,
+  useLocation,
+  useNavigate,
+  useRevalidator,
+} from 'react-router'
+import { toast } from 'sonner'
+import { PageLayout } from '@/shared/layouts/page-layout'
+import { Button } from '@/shared/ui/button'
+import { ConfirmationModal } from '@/shared/ui/confirmation-modal'
+import { Input } from '@/shared/ui/input'
+import { PageHeader } from '@/shared/ui/page-header'
+import { Panel } from '@/shared/ui/panel'
+import {
+  CharacterError,
+  getCharacter,
+  saveCharacter,
+  showCharacterError,
+  suggestName,
+  type CreationConfig,
+} from './character-api'
+import { CharacterBody, CharacterPortrait } from './character-visuals'
+
+const firstStep = '/character-creation'
+const detailsStep = `${firstStep}/details`
+const menu = '/character-selection'
+
+function nameError(name: string) {
+  if (name.length < 3 || name.length > 20)
+    return 'O nome deve ter entre 3 e 20 letras.'
+  if (/[^A-Za-z]/.test(name)) return 'Use apenas letras sem acentos ou espaços.'
+  return ''
+}
+
+export function CharacterCreation() {
+  const config = useLoaderData() as CreationConfig
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { revalidate } = useRevalidator()
+  const [advanced, setAdvanced] = useState(false)
+  const [name, setName] = useState('')
+  const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [suggesting, setSuggesting] = useState(false)
+  const [recovering, setRecovering] = useState(false)
+  const [currentId, setCurrentId] = useState(config.currentCharacterId)
+  const input = useRef<HTMLInputElement>(null)
+  const activeSave = useRef(false)
+  const activeSuggestion = useRef(false)
+  const editVersion = useRef(0)
+  const lastSuggestion = useRef('')
+  const details = location.pathname === detailsStep && advanced
+
+  useEffect(() => {
+    if (!advanced && location.pathname === detailsStep)
+      void navigate(firstStep, { replace: true })
+  }, [advanced, location.pathname, navigate])
+
+  function updateName(value: string) {
+    editVersion.current++
+    setName(value)
+    setError('')
+  }
+
+  function handleError(cause: unknown, fallback: string) {
+    if (cause instanceof CharacterError && cause.code === 'AUTH-06')
+      void revalidate()
+    else showCharacterError(cause, fallback)
+  }
+
+  async function roll() {
+    if (activeSuggestion.current) return
+    activeSuggestion.current = true
+    setSuggesting(true)
+    const version = editVersion.current
+    try {
+      const suggestion = await suggestName(lastSuggestion.current || name)
+      if (version === editVersion.current) {
+        lastSuggestion.current = suggestion.name
+        updateName(suggestion.name)
+      }
+    } catch (cause) {
+      handleError(cause, 'CHAR-07')
+    } finally {
+      activeSuggestion.current = false
+      setSuggesting(false)
+    }
+  }
+
+  async function finish() {
+    toast.success('Personagem criado com sucesso!')
+    await navigate(menu, { replace: true })
+  }
+
+  async function refreshCurrent() {
+    try {
+      const { character } = await getCharacter()
+      setCurrentId(character?.id ?? null)
+      setRecovering(false)
+    } catch (cause) {
+      setRecovering(true)
+      handleError(cause, 'CHAR-05')
+    }
+  }
+
+  async function save() {
+    if (activeSave.current) return
+    activeSave.current = true
+    setSaving(true)
+    let focusName = false
+    try {
+      await saveCharacter(name, config.modelId, currentId)
+      await finish()
+    } catch (cause) {
+      setConfirming(false)
+      if (
+        cause instanceof CharacterError &&
+        (cause.code === 'CHAR-02' || cause.code === 'CHAR-01')
+      ) {
+        setError(
+          cause.code === 'CHAR-02'
+            ? 'Este nome já está em uso.'
+            : nameError(name),
+        )
+        focusName = true
+      } else {
+        handleError(cause, 'CHAR-06')
+        if (
+          cause instanceof CharacterError &&
+          ['CHAR-04', 'CHAR-10', 'CHAR-06'].includes(cause.code)
+        ) {
+          await refreshCurrent()
+        }
+      }
+    } finally {
+      activeSave.current = false
+      setSaving(false)
+      if (focusName) requestAnimationFrame(() => input.current?.focus())
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (activeSave.current || activeSuggestion.current) return
+    if (recovering) {
+      void refreshCurrent()
+      return
+    }
+    const invalid = nameError(name)
+    setError(invalid)
+    if (invalid) {
+      input.current?.focus()
+      return
+    }
+    if (currentId) setConfirming(true)
+    else void save()
+  }
+
+  return (
+    <PageLayout
+      title={details ? 'Nome e atributos' : 'Novo personagem'}
+      header={
+        <PageHeader
+          disabled={saving}
+          onBack={() => {
+            editVersion.current++
+            void navigate(details ? firstStep : menu)
+          }}
+        />
+      }
+      compact
+      visuallyHideTitle={details}
+    >
+      {details ? (
+        <form className="space-y-4" noValidate onSubmit={submit}>
+          <CharacterPortrait
+            modelId={config.modelId}
+            className="mx-auto size-32"
+          />
+          <div className="space-y-1">
+            <div className="flex items-center gap-3">
+              <Input
+                id="character-name"
+                ref={input}
+                aria-label="Nome do personagem"
+                placeholder="Nome do personagem"
+                className="min-w-0 rounded-full aria-invalid:border-[#e39083]"
+                value={name}
+                onChange={(event) => updateName(event.target.value)}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'character-name-error' : undefined}
+                disabled={saving || recovering}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-lg"
+                className="size-11"
+                aria-label="Gerar nome aleatório"
+                loading={suggesting}
+                loadingLabel="Gerando nome"
+                onClick={() => void roll()}
+                disabled={saving || recovering}
+              >
+                <Dices aria-hidden="true" />
+              </Button>
+            </div>
+            {error && (
+              <p
+                id="character-name-error"
+                role="alert"
+                className="text-sm text-red-300"
+              >
+                {error}
+              </p>
+            )}
+          </div>
+          <Panel variant="subtle">
+            <h2 className="mb-2 font-semibold">Atributos iniciais</h2>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              {(
+                [
+                  ['Força', config.initialAttributes.strength],
+                  ['Defesa', config.initialAttributes.defense],
+                  ['Velocidade', config.initialAttributes.speed],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-2">
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Panel>
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={suggesting}
+            loading={saving && !confirming}
+            loadingLabel="Criando personagem"
+          >
+            {recovering ? 'Atualizar personagem' : 'Criar personagem'}
+          </Button>
+        </form>
+      ) : (
+        <>
+          <Panel variant="subtle" className="rounded-[1.25rem]">
+            <CharacterBody modelId={config.modelId} />
+          </Panel>
+          <Button
+            type="button"
+            size="lg"
+            className="w-full"
+            onClick={() => {
+              setAdvanced(true)
+              void navigate(detailsStep)
+            }}
+          >
+            Avançar
+          </Button>
+        </>
+      )}
+      <ConfirmationModal
+        open={confirming}
+        title="Substituir personagem?"
+        confirmLabel="Substituir"
+        cancelLabel="Cancelar"
+        loading={saving}
+        loadingLabel="Substituindo personagem"
+        onConfirm={() => void save()}
+        onCancel={() => setConfirming(false)}
+      >
+        <p>
+          Você já possui um personagem. Ao criar um novo, o personagem atual e
+          todo o seu progresso serão apagados permanentemente. Esta ação não
+          poderá ser desfeita.
+        </p>
+      </ConfirmationModal>
+    </PageLayout>
+  )
+}
