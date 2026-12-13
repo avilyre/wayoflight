@@ -21,6 +21,10 @@ test('creates, restores, cancels, and replaces a character', async ({
   })
   expect(login.status()).toBe(200)
 
+  // Chromium cannot resize a fullscreen window. The fullscreen spec covers that behavior.
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+  })
   await page.goto('/character-selection')
   const openCreation = () =>
     page.getByRole('button', { name: 'Novo personagem' }).click()
