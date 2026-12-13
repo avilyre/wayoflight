@@ -172,6 +172,7 @@ export function CharacterCreation() {
         />
       }
       compact
+      visuallyHideTitle={details}
     >
       {details ? (
         <form className="space-y-4" noValidate onSubmit={submit}>
@@ -180,15 +181,17 @@ export function CharacterCreation() {
             className="mx-auto size-32"
           />
           <div className="space-y-1">
-            <label htmlFor="character-name">Nome do personagem</label>
             <div className="flex items-center gap-3">
               <Input
                 id="character-name"
                 ref={input}
-                className="min-w-0 rounded-full"
+                aria-label="Nome do personagem"
+                placeholder="Nome do personagem"
+                className="min-w-0 rounded-full aria-invalid:border-[#e39083]"
                 value={name}
                 onChange={(event) => updateName(event.target.value)}
                 autoComplete="off"
+                autoCapitalize="none"
                 spellCheck={false}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? 'character-name-error' : undefined}
@@ -248,7 +251,7 @@ export function CharacterCreation() {
         </form>
       ) : (
         <>
-          <Panel variant="subtle" className="flex justify-center">
+          <Panel variant="subtle">
             <CharacterBody modelId={config.modelId} />
           </Panel>
           <Button

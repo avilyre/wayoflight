@@ -6,11 +6,13 @@ export function PageLayout({
   title,
   header,
   compact = false,
+  visuallyHideTitle = false,
   children,
 }: {
   title: string
   header?: ReactNode
   compact?: boolean
+  visuallyHideTitle?: boolean
   children: ReactNode
 }) {
   return (
@@ -20,7 +22,11 @@ export function PageLayout({
         variant="transparent"
         className={`${compact ? 'mt-5 max-w-sm' : 'mt-16 max-w-xs'} flex w-full flex-col gap-3 pt-0`}
       >
-        <Text as="h1" variant="headline-md" className="text-left uppercase">
+        <Text
+          as="h1"
+          variant="headline-md"
+          className={visuallyHideTitle ? 'sr-only' : 'text-left uppercase'}
+        >
           {title}
         </Text>
         {children}

@@ -98,16 +98,7 @@ export function CharacterSelection({ summary }: { summary?: ReactNode }) {
         <Button
           type="button"
           className="w-full"
-          variant="solid"
-          size="lg"
-          disabled
-        >
-          Continuar
-        </Button>
-        <Button
-          type="button"
-          className="w-full"
-          variant="outline"
+          variant={summary ? 'outline' : 'solid'}
           size="lg"
           onClick={() => void navigate('/character-creation')}
         >

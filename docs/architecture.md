@@ -8,7 +8,7 @@ The application requests native fullscreen on the first supported user interacti
 
 ## Authentication
 
-React Router maps `/` to a redirect to `/welcome`, and provides `/register`, `/login`, and the protected `/character-selection` route. Its loader requests the current session before rendering. The character menu shows the current character and offers New Character and Sign Out. Continue stays disabled until gameplay is available.
+React Router maps `/` to a redirect to `/welcome`, and provides `/register`, `/login`, and the protected `/character-selection` route. Its loader requests the current session before rendering. The character menu shows the current character and offers New Character and Sign Out.
 
 PostgreSQL stores normalized users and hashes of opaque session tokens. The API stores passwords with Argon2id and sets a seven-day HttpOnly cookie at login. Cookie-authenticated writes require the configured browser origin. Rate limits are shared across instances through PostgreSQL and use the client IP resolved by Fastify through one trusted reverse proxy in hosted HTTPS deployments. Registration allows five attempts and login twelve per ten-minute window. Registration and login require passwords of 6 to 16 Unicode code points and accept any composition. Account responses expose an ID and username. The session endpoint returns 401 for missing or expired authentication, and logout removes the current session.
 
@@ -61,7 +61,7 @@ The frontend maps codes to short Brazilian Portuguese messages and shows the cod
 
 ## Web action controls
 
-Use the shared Button for menu actions. Solid is the primary variant and the default. Outline is for secondary actions. Reserve Ghost for quiet actions where the design calls for it. On the character menu, Continue uses Solid, while New Character and Sign Out use Outline. Use PageLayout with PageHeader for internal pages that need a circular back button. The screen supplies the destination through a callback.
+Use the shared Button for menu actions. Solid is the primary variant and the default. Outline is for secondary actions. Reserve Ghost for quiet actions where the design calls for it. On the character menu, New Character uses Solid when the account has no character. With a character, the menu shows its summary and New Character uses Outline. Sign Out uses Outline in both states. Use PageLayout with PageHeader for internal pages that need a circular back button. The screen supplies the destination through a callback.
 
 Use the Button loading state for pending requests. It displays a centered spinner, keeps the button dimensions stable, prevents activation, and respects reduced motion. Supply a short Brazilian Portuguese loading label for assistive technology. Disable the page header's back action during form submission.
 

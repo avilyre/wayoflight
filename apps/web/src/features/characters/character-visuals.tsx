@@ -12,11 +12,13 @@ export function CharacterBody({ modelId }: { modelId: string }) {
   const body = models[modelId]?.body
   return (
     body && (
-      <img
-        src={body}
-        alt="Personagem masculino de corpo inteiro"
-        className="h-[min(51svh,28rem)] w-auto max-w-full object-contain"
-      />
+      <div className="relative h-[min(51svh,28rem)] overflow-hidden">
+        <img
+          src={body}
+          alt="Personagem masculino"
+          className="absolute left-1/2 top-0 h-[190%] w-auto max-w-none -translate-x-1/2"
+        />
+      </div>
     )
   )
 }
@@ -45,13 +47,13 @@ export function CharacterPortrait({
 
 export function CharacterSummary({ character }: { character: Character }) {
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex w-full min-w-0 items-center gap-3 rounded-full border border-[var(--border)] p-1 pr-5">
       <CharacterPortrait modelId={character.modelId} className="size-16" />
       <div className="min-w-0">
         <p className="text-sm text-[var(--text-secondary)]">
           Nível {character.level}
         </p>
-        <p className="break-all text-lg font-semibold">{character.name}</p>
+        <p className="wrap-anywhere text-lg font-semibold">{character.name}</p>
       </div>
     </div>
   )

@@ -249,17 +249,12 @@ describe('authentication screens', () => {
     expect(retry.disabled).toBe(true)
     expect(retry.querySelector('[data-slot="spinner"]')).toBeTruthy()
     await act(async () => complete(Response.json({ user })))
-    await waitFor(() =>
-      expect(
-        screen.getByRole<HTMLButtonElement>('button', {
-          name: 'Continuar',
-        }).disabled,
-      ).toBe(true),
-    )
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Novo personagem' })
-        .disabled,
-    ).toBe(false)
+    const newCharacter = await screen.findByRole<HTMLButtonElement>('button', {
+      name: 'Novo personagem',
+    })
+    expect(newCharacter.disabled).toBe(false)
+    expect(newCharacter.dataset.variant).toBe('solid')
+    expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull()
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 })
