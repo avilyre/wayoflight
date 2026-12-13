@@ -11,9 +11,7 @@
 
 ## Infrastructure and deployment
 
-- Keep one versioned deployment configuration per environment at the provider's conventional path. Remove superseded configuration in the same PR.
-- Validate deployment configuration in CI before merge. Keep automatic deploys behind successful validation.
-- Document the cause of a deploy failure before adding configuration. Keep infrastructure changes separate from gameplay changes.
-- Preserve applied migration history and TLS verification when changing deployment infrastructure.
-- Keep the Dockerfile as the hosted startup contract. Run migrations before starting the API and keep schema selection independent of hosting metadata.
-- Keep CI focused on validation. Document provider settings and required variables in the deployment guide.
+- Keep the Dockerfile as the portable startup contract. Run migrations before the hosted API starts and preserve migration history and TLS verification.
+- Keep provider settings in the hosting dashboard and document the required environment variables.
+- Keep CI focused on validation with descriptive steps and no duplicate builds. Publish validated changes manually.
+- Remove obsolete configuration when replacing an implementation, keep documentation current, and diagnose deployment failures before adding workarounds.

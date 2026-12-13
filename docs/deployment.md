@@ -6,7 +6,7 @@ The Docker image serves React and Fastify on one origin. It applies pending SQL 
 
 Use the connection information in **Connect** for the existing project. Prefer **Session pooler** for IPv4 and use its full username. Use **Direct connection** when the service has connectivity to that endpoint. The migration and runtime rely on connections that preserve session state. Set `sslmode=verify-full` and use the exact hostname shown by Supabase. Percent-encode special characters in the password.
 
-Before the first deploy, verify the target database, existing schema, table owners, and migration history. Confirm a current backup or recovery point. Check both `public` and `wayoflight` if the database has been used with earlier configurations. If both schemas contain V2 data, reconcile them before publishing.
+Before the first deploy, verify the target database, existing schema, table owners, and migration history. Confirm a current backup or recovery point. Check both `public` and `wayoflight` if the database has been used with earlier configurations. If both schemas contain V2 data, reconcile them before publishing. The current Supabase Session Pooler deployment required an additional CA to pass TLS verification.
 
 ```sql
 SELECT current_database(), current_user;
@@ -38,7 +38,7 @@ After merging the deployment PR, create a new Web Service using these settings.
 | Health Check Path                     | `/api/health/ready`                              |
 | Persistent Disk                       | None                                             |
 
-Set the following in the service environment before publishing.
+Set the following in the service environment before publishing. The current Supabase Session Pooler deployment required an additional CA to pass TLS verification.
 
 | Variable              | Value                                                                                           |
 | --------------------- | ----------------------------------------------------------------------------------------------- |
@@ -50,10 +50,8 @@ For an additional CA, obtain the official PostgreSQL CA from the Supabase dashbo
 
 ## Publish and verify
 
-Once the GitHub check for the intended commit passes, deploy that commit from the Render dashboard. Check the build and startup logs. The container should report successful migrations before it starts listening. Use the service URL to run `node scripts/smoke.mjs https://YOUR-SERVICE.onrender.com`. Verify registration, login, session restoration, and logout with a disposable account over HTTPS. After a restart or second deploy, confirm the same account still works.
+After the pull request passes CI, merge it and publish manually from the Render dashboard. Use a manual CI dispatch on `development` when you need to validate the exact merge commit before deployment. Check the build and startup logs. The container should report successful migrations before it starts listening. Use the service URL to run `node scripts/smoke.mjs https://YOUR-SERVICE.onrender.com`. Verify registration, login, session restoration, and logout with a disposable account over HTTPS. After a restart or second deploy, confirm the same account still works.
 
 If startup fails, use the reported configuration, database, web assets, or port error to diagnose the issue. A failed migration exits before the API listens. A running API returns HTTP 503 with `HEALTH-01` when its database readiness check fails. Share the deployed commit and sanitized logs when requesting help.
 
 Keep applied SQL migrations immutable and compatible with the previous release. For rollback, choose a previously healthy Render deploy after checking compatibility with the applied migrations. A container rollback leaves the database history in place.
-
-After the Render service is verified, retire the old hosting resources and revoke the old Fly deploy token. Remove obsolete GitHub environment entries for the old deploy and migration workflows after verifying that they have no other consumers.

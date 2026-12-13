@@ -6,7 +6,7 @@ The reference is [Onmaway development at 6da8226](https://github.com/avilyre/onm
 | ------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | Monorepo      | npm workspaces include web, API, contracts, and game data                           | Rewrite the foundation with pnpm and two apps                  |
 | Web bootstrap | Multiple gameplay and persistence providers wrap the application                    | Start with a small entry point and defer feature state         |
-| Entry UI      | The main menu, login, and registration are separate legacy views                    | Adapt the main menu with inactive buttons                      |
+| Entry UI      | The main menu, login, and registration are separate legacy views                    | Provide a public menu and account flows                        |
 | Visual system | Global CSS combines reusable tokens and feature animations                          | Migrate tokens and basic styles. Defer specialized effects     |
 | Primitives    | Shared UI uses Radix, CVA, clsx, and tailwind-merge                                 | Adapt six base components and extract the class utility        |
 | Gameplay      | The browser contains gameplay calculation and save logic                            | Rebuild incrementally around backend-owned state               |
@@ -15,4 +15,8 @@ The reference is [Onmaway development at 6da8226](https://github.com/avilyre/onm
 | Delivery      | The legacy Docker image bundles web and API and runs database migration at startup  | Run V2 migrations before starting the API in the unified image |
 | Telegram      | Legacy web configuration includes Telegram integration                              | Use credential-based authentication in a subsequent phase      |
 
-Next, audit the legacy account and session flow before adding credential-based authentication. Evaluate the data model and migration requirements before introducing a database. Migrate gameplay slice by slice with server validation and persistence tests. Keep legacy hosting and player data intact throughout this work.
+## V2 progress
+
+The pnpm monorepo, unified Docker image, PostgreSQL migrations, registration, login, and sessions are implemented. The Render deployment was validated with the existing Supabase database before merge. The protected character selection screen is a preview. Character creation, persistence, and gameplay remain to be migrated.
+
+Migrate gameplay slice by slice with server validation and persistence tests. Keep legacy hosting and player data intact during this work.
