@@ -7,6 +7,7 @@ interface ConfirmationModalProps {
   children: ReactNode
   confirmLabel: string
   cancelLabel: string
+  danger?: boolean
   loading?: boolean
   loadingLabel?: string
   onConfirm: () => void
@@ -19,6 +20,7 @@ export function ConfirmationModal({
   children,
   confirmLabel,
   cancelLabel,
+  danger,
   loading,
   loadingLabel,
   onConfirm,
@@ -80,6 +82,11 @@ export function ConfirmationModal({
           <Button
             type="button"
             variant="solid"
+            className={
+              danger
+                ? '[--button-background:var(--danger)] [--button-foreground:var(--text-primary)]'
+                : undefined
+            }
             onClick={onConfirm}
             loading={loading}
             loadingLabel={loadingLabel}

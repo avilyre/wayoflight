@@ -29,6 +29,46 @@ const interfaceImages = [
 ] as const
 
 export const gameImages = {
+  equipments: [
+    'adventure_bow',
+    'adventure_cloak',
+    'adventure_sword',
+    'compound_bow',
+    'leather_armor',
+    'long_sword',
+    'master_cloak',
+    'steel_armor',
+    'steel_axe',
+    'steel_spear',
+    'steel_sword',
+    'stone_axe',
+    'stone_spear',
+  ],
+  materials: [
+    'bone',
+    'book',
+    'cloth',
+    'drop_slime',
+    'drop_water',
+    'flax',
+    'fur',
+    'gold_ore',
+    'health_potion',
+    'honey',
+    'iron_ore',
+    'leaf',
+    'leather',
+    'magic-book',
+    'magic-stone',
+    'plant-fiber',
+    'rope',
+    'scroll',
+    'stone',
+    'white-flower',
+    'wood_sticky',
+    'wood_trunk',
+  ],
+  tools: ['axe', 'canteen', 'pickaxe'],
   interface: interfaceImages,
   characters: ['male-01/body', 'male-01/portrait'],
 } as const
@@ -49,4 +89,18 @@ export function getCharacterImage(modelId: string, view: 'body' | 'portrait') {
     (asset) => asset === `${modelId}/${view}`,
   )
   return name && getGameImage('characters', name)
+}
+
+export function getItemImage(key: string) {
+  const [category, name, extra] = key.split('/')
+  if (extra !== undefined || !name) return
+  if (
+    category !== 'equipments' &&
+    category !== 'materials' &&
+    category !== 'tools' &&
+    category !== 'interface'
+  )
+    return
+  if (gameImages[category].some((image) => image === name))
+    return `/assets/${category}/${name}.webp`
 }

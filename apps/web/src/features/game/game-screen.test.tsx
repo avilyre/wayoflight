@@ -30,6 +30,11 @@ afterEach(() => {
 })
 
 const player = {
+  id: 'player',
+  baseAttributes: { strength: 21, defense: 17, speed: 19 },
+  equipment: { weapon: null, armor: null },
+  inventoryCapacity: 10,
+  inventoryRevision: 0,
   name: 'Fenwin',
   modelId: 'male-01',
   level: 3,
@@ -70,6 +75,8 @@ it('renders official status and opens a read-only inventory with focus restorati
   render(
     <GameScreen
       player={player}
+      mutateInventory={vi.fn()}
+      recoverInventory={vi.fn()}
       onMenu={vi.fn()}
       onLogout={vi.fn()}
       logoutBusy={false}
@@ -137,6 +144,8 @@ it('exposes both settings actions and blocks dismissal during logout', () => {
   const view = (logoutBusy: boolean) => (
     <GameScreen
       player={player}
+      mutateInventory={vi.fn()}
+      recoverInventory={vi.fn()}
       onMenu={onMenu}
       onLogout={onLogout}
       logoutBusy={logoutBusy}

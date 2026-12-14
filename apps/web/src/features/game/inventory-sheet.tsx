@@ -1,5 +1,9 @@
 import { Shield, Sword } from 'lucide-react'
-import { getCharacterImage, getGameImage } from '@/shared/lib/game-images'
+import {
+  getCharacterImage,
+  getGameImage,
+  getItemImage,
+} from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { CharacterPortrait } from '@/shared/ui/character-portrait'
 import { ItemSlot } from '@/shared/ui/item-slot'
@@ -11,11 +15,30 @@ import { ResourceBar, previewExperience } from './resource-bar'
 import { GoldAmount, PlayerLevel } from './player-status-display'
 import type { PlayerStatus } from './player-navbar'
 
-export interface InventoryCharacter extends PlayerStatus {
-  strength: number
-  defense: number
-  speed: number
-  inventory: readonly []
+import type {
+  Character,
+  GearSlot,
+  InventoryEntry,
+} from '@/shared/lib/character'
+
+export function InventoryItemSlot({
+  entry,
+  onSelect,
+}: {
+  entry: InventoryEntry
+  onSelect: (id: string) => void
+}) {
+  const image = getItemImage(entry.image)
+  return (
+    <ItemSlot
+      label={entry.name}
+      quantity={entry.quantity}
+      stackable={entry.stackable}
+      onClick={() => onSelect(entry.id)}
+    >
+      {image && <img src={image} alt="" />}
+    </ItemSlot>
+  )
 }
 
 const number = new Intl.NumberFormat('pt-BR')
@@ -54,7 +77,7 @@ function CharacterArtwork({
   )
 }
 
-function CharacterOverview({ player }: { player: InventoryCharacter }) {
+function CharacterOverview({ player }: { player: Character }) {
   return (
     <section
       aria-label="Visão geral do personagem"
@@ -108,23 +131,38 @@ function CharacterOverview({ player }: { player: InventoryCharacter }) {
   )
 }
 
-function EquipmentSlots() {
+function EquipmentSlots({
+  player,
+  onSelect,
+}: {
+  player: Character
+  onSelect: (id: string) => void
+}) {
+  const slots = [
+    ['weapon', 'Arma', Sword],
+    ['armor', 'Armadura', Shield],
+  ] as const satisfies readonly (readonly [GearSlot, string, typeof Sword])[]
+
   return (
     <Panel className="space-y-3 p-3">
       <Text as="h3" id="equipment-title" variant="label-mono" tone="primary">
         Equipamentos
       </Text>
       <SlotGrid labelledBy="equipment-title">
-        <li>
-          <ItemSlot label="Arma, espaço vazio">
-            <Sword />
-          </ItemSlot>
-        </li>
-        <li>
-          <ItemSlot label="Armadura, espaço vazio">
-            <Shield />
-          </ItemSlot>
-        </li>
+        {slots.map(([slot, label, Icon]) => {
+          const entry = player.equipment[slot]
+          return (
+            <li key={slot}>
+              {entry ? (
+                <InventoryItemSlot entry={entry} onSelect={onSelect} />
+              ) : (
+                <ItemSlot label={`${label}, espaço vazio`}>
+                  <Icon />
+                </ItemSlot>
+              )}
+            </li>
+          )
+        })}
         {[3, 4, 5].map((position) => (
           <li key={position}>
             <ItemSlot
@@ -142,10 +180,12 @@ export function InventorySheet({
   open,
   player,
   onClose,
+  onSelect,
 }: {
   open: boolean
-  player: InventoryCharacter
+  player: Character
   onClose: () => void
+  onSelect: (id: string) => void
 }) {
   return (
     <BottomSheet
@@ -164,7 +204,7 @@ export function InventorySheet({
     >
       <div className="mx-auto max-w-4xl space-y-4 p-3 sm:p-5">
         <CharacterOverview player={player} />
-        <EquipmentSlots />
+        <EquipmentSlots player={player} onSelect={onSelect} />
         <Panel className="space-y-3 p-3">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
             <Text
@@ -175,14 +215,27 @@ export function InventorySheet({
             >
               Itens
             </Text>
-            <Text variant="body-sm">{player.inventory.length} itens</Text>
+            <Text variant="body-sm">
+              {player.inventory.length}{' '}
+              {player.inventory.length === 1 ? 'item' : 'itens'}
+            </Text>
           </div>
           <SlotGrid labelledBy="inventory-items-title">
-            {Array.from({ length: 10 }, (_, index) => (
-              <li key={index}>
-                <ItemSlot label={`Espaço de item ${index + 1} vazio`} />
+            {player.inventory.map((entry) => (
+              <li key={entry.id}>
+                <InventoryItemSlot entry={entry} onSelect={onSelect} />
               </li>
             ))}
+            {Array.from(
+              { length: player.inventoryCapacity - player.inventory.length },
+              (_, index) => (
+                <li key={index}>
+                  <ItemSlot
+                    label={`Espaço de item ${player.inventory.length + index + 1} vazio`}
+                  />
+                </li>
+              ),
+            )}
           </SlotGrid>
         </Panel>
       </div>

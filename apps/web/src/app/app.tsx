@@ -25,6 +25,8 @@ import { CharacterCreation } from '@/features/characters/character-creation'
 import { CharacterSummary } from '@/features/characters/character-visuals'
 import {
   CharacterError,
+  characterErrorFeedback,
+  updateInventory,
   getCharacter,
   getCreationConfig,
   showCharacterError,
@@ -75,7 +77,30 @@ function GameRoute() {
   const { busy, error, logout } = useLogout({ inlineError: true })
   return (
     <GameScreen
+      key={character.id}
       player={character}
+      mutateInventory={updateInventory}
+      recoverInventory={async (error) => {
+        const feedback = characterErrorFeedback(error, 'INV-09')
+        showCharacterError(error, 'INV-09')
+        if (feedback.code === 'AUTH-06') {
+          void navigate('/login', { replace: true })
+        } else if (['INV-03', 'INV-09', 'CHAR-10'].includes(feedback.code)) {
+          try {
+            const current = await getCharacter()
+            if (current.character?.id !== character.id)
+              void navigate('/character-selection', { replace: true })
+            return { feedback, ...current }
+          } catch (refreshError) {
+            if (
+              refreshError instanceof CharacterError &&
+              refreshError.code === 'AUTH-06'
+            )
+              void navigate('/login', { replace: true })
+          }
+        }
+        return { feedback }
+      }}
       onMenu={() => void navigate('/character-selection')}
       onLogout={() => void logout()}
       logoutBusy={busy}

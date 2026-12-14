@@ -1,19 +1,7 @@
 import { toast } from 'sonner'
 
-export interface Character {
-  id: string
-  name: string
-  modelId: string
-  level: number
-  experience: number
-  gold: number
-  currentHp: number
-  maxHp: number
-  strength: number
-  defense: number
-  speed: number
-  inventory: readonly []
-}
+import type { Character, ItemAction } from '@/shared/lib/character'
+export type { Character } from '@/shared/lib/character'
 
 export interface CreationConfig {
   modelId: string
@@ -29,6 +17,15 @@ const messages: Record<string, string> = {
   'CHAR-06': 'Não foi possível criar o personagem.',
   'CHAR-07': 'Não foi possível sugerir um nome. Tente novamente.',
   'CHAR-08': 'Muitas tentativas. Aguarde alguns minutos.',
+  'INV-01': 'Solicitação de inventário inválida.',
+  'INV-02': 'Este item não está disponível.',
+  'INV-03': 'O inventário mudou. Confira os itens e tente novamente.',
+  'INV-04': 'A quantidade disponível é insuficiente.',
+  'INV-05': 'Ação indisponível para este item.',
+  'INV-06': 'Sua vida já está cheia.',
+  'INV-07': 'Desequipe o item antes de descartá-lo.',
+  'INV-08': 'A mochila está cheia.',
+  'INV-09': 'Não foi possível atualizar o inventário.',
   'CHAR-10': 'Não foi possível conectar ao servidor.',
 }
 
@@ -38,12 +35,20 @@ export class CharacterError extends Error {
   }
 }
 
-export function showCharacterError(error: unknown, fallback = 'CHAR-05') {
+export function characterErrorFeedback(error: unknown, fallback = 'CHAR-05') {
   const code =
     error instanceof CharacterError && messages[error.code]
       ? error.code
       : fallback
-  toast.error(messages[code], { description: code, id: code })
+  return {
+    code,
+    message: messages[code] ?? 'Não foi possível concluir a solicitação.',
+  }
+}
+
+export function showCharacterError(error: unknown, fallback = 'CHAR-05') {
+  const { code, message } = characterErrorFeedback(error, fallback)
+  toast.error(message, { description: code, id: code })
 }
 
 async function characterRequest<T>(
@@ -96,3 +101,22 @@ export const saveCharacter = (
     modelId,
     replaceCharacterId,
   })
+
+export function updateInventory(
+  action: ItemAction,
+  character: Character,
+  entryId: string,
+  quantity?: number,
+) {
+  return characterRequest<{ character: Character }>(
+    `/me/inventory/${action}`,
+    'INV-09',
+    undefined,
+    {
+      characterId: character.id,
+      revision: character.inventoryRevision,
+      entryId,
+      ...(action === 'discard' && { quantity }),
+    },
+  )
+}
