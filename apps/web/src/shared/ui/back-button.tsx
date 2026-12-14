@@ -1,15 +1,19 @@
+import type { Ref } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { Button } from './button'
 
 export function BackButton({
   onBack,
   disabled,
+  ref,
 }: {
   onBack: () => void
   disabled?: boolean
+  ref?: Ref<HTMLButtonElement>
 }) {
   return (
     <Button
+      ref={ref}
       variant="outline"
       size="icon-lg"
       aria-label="Voltar"

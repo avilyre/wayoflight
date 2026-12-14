@@ -11,6 +11,9 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
   })
   await page.goto('/game')
   await expect(page).toHaveURL(/\/login$/)
+  const authBack = page.getByRole('button', { name: 'Voltar' })
+  await expect(authBack).toHaveCSS('width', '40px')
+  const chevronPath = await authBack.locator('svg path').getAttribute('d')
 
   const suffix = randomBytes(6).toString('hex')
   const origin = new URL(test.info().project.use.baseURL!).origin
@@ -71,6 +74,12 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
     '4px',
   )
 
+  const portrait = navbar.locator('img[src$="/portrait.webp"]')
+  await expect(portrait).toHaveCSS('width', '40px')
+  await expect(portrait).toHaveCSS('scale', '1.25')
+  await expect(portrait.locator('..')).toHaveCSS('overflow', 'hidden')
+  await expect(portrait.locator('../..')).toHaveCSS('width', '48px')
+
   const writes: string[] = []
   page.on('request', (request) => {
     if (
@@ -94,6 +103,10 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
     await expect(inventory).toHaveCSS('width', '48px')
     await expect(inventory).toHaveCSS('height', '48px')
     await expect(settings).toHaveCSS('width', '48px')
+    for (const action of [inventory, settings]) {
+      await expect(action.locator('img')).toHaveCSS('width', '32px')
+      await expect(action.locator('img')).toHaveCSS('height', '32px')
+    }
     expect(
       await inventory.evaluate((element) =>
         parseFloat(getComputedStyle(element).borderTopLeftRadius),
@@ -115,14 +128,50 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
         )
         .toBeGreaterThan(0)
     }
-    if (review && width === 375)
+    if (review && width === 375) {
       await page.screenshot({ path: resolve(review, 'navbar-mobile.png') })
+      await navbar.screenshot({ path: resolve(review, 'navbar-detail.png') })
+    }
     await inventory.focus()
     await page.keyboard.press('Enter')
     await expect(sheet).toBeVisible()
     await expect(sheet).toHaveCSS('border-bottom-left-radius', '24px')
     await expect(sheet.getByRole('button', { name: 'Voltar' })).toBeFocused()
-    await expect(sheet.getByText('Inventário vazio')).toHaveCount(1)
+    const back = sheet.getByRole('button', { name: 'Voltar' })
+    await expect(back).toHaveCSS('width', '40px')
+    await expect(back.locator('svg')).toHaveCSS('width', '20px')
+    await expect(back.locator('svg path')).toHaveAttribute('d', chevronPath!)
+    await expect(back.locator('img')).toHaveCount(0)
+
+    const items = sheet.getByRole('list', { name: 'Itens', exact: true })
+    const equipment = sheet.getByRole('list', { name: 'Equipamentos' })
+    await expect(items.getByRole('listitem')).toHaveCount(10)
+    await expect(equipment.getByRole('listitem')).toHaveCount(5)
+    const coordinates = (element: HTMLElement | SVGElement) =>
+      Array.from(element.children, (slot) => {
+        const { x, y, width, height } = slot.getBoundingClientRect()
+        return { x, y, width, height }
+      })
+    const itemSlots = await items.evaluate(coordinates)
+    const equipmentSlots = await equipment.evaluate(coordinates)
+    expect(itemSlots[0]!.width).toBeLessThanOrEqual(64)
+    expect(itemSlots[0]!.width).toBeCloseTo(itemSlots[0]!.height, 1)
+    expect(
+      itemSlots[5]!.y - itemSlots[0]!.y - itemSlots[0]!.height,
+    ).toBeCloseTo(8, 1)
+    for (let index = 0; index < 5; index++) {
+      expect(itemSlots[index]!.x).toBeCloseTo(equipmentSlots[index]!.x)
+      expect(itemSlots[index]!.x).toBeCloseTo(itemSlots[index + 5]!.x)
+      expect(itemSlots[index]!.y).toBeCloseTo(itemSlots[0]!.y)
+      expect(equipmentSlots[index]!.y).toBeCloseTo(equipmentSlots[0]!.y)
+      if (index > 0)
+        expect(
+          itemSlots[index]!.x -
+            itemSlots[index - 1]!.x -
+            itemSlots[index - 1]!.width,
+        ).toBeCloseTo(8, 1)
+    }
+    await expect(sheet.getByText('Inventário vazio')).toHaveCount(0)
     await expect(
       sheet.getByRole('img', { name: /corpo inteiro/ }),
     ).toBeVisible()
@@ -133,18 +182,17 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
           .evaluate((image: HTMLImageElement) => image.naturalWidth),
       )
       .toBeGreaterThan(0)
-    if (review && [375, 1440, 844].includes(width))
+    if (width === 844 || (review && width === 320)) {
+      const lastItem = items.getByRole('listitem').last()
+      await lastItem.scrollIntoViewIfNeeded()
+      await expect(lastItem).toBeInViewport()
+      await expect(back).toBeInViewport()
+    }
+    if (review && [320, 375, 1440, 844].includes(width))
       await page.screenshot({
         path: resolve(review, `inventory-${width}.png`),
         animations: 'disabled',
       })
-    if (width === 844) {
-      await sheet.getByText('Inventário vazio').scrollIntoViewIfNeeded()
-      await expect(sheet.getByText('Inventário vazio')).toBeInViewport()
-      await expect(
-        sheet.getByRole('button', { name: 'Voltar' }),
-      ).toBeInViewport()
-    }
     if (width === 320) await page.mouse.click(4, 4)
     else if (width === 375) await page.keyboard.press('Escape')
     else await sheet.getByRole('button', { name: 'Voltar' }).click()
@@ -156,6 +204,13 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
   await page.setViewportSize({ width: 375, height: 812 })
   await settings.click()
   const options = page.getByRole('dialog', { name: 'Configurações' })
+  const settingsBack = options.getByRole('button', { name: 'Voltar' })
+  await expect(settingsBack).toHaveCSS('width', '40px')
+  await expect(settingsBack.locator('svg path')).toHaveAttribute(
+    'd',
+    chevronPath!,
+  )
+  await expect(settingsBack.locator('img')).toHaveCount(0)
   if (review)
     await page.screenshot({
       path: resolve(review, 'settings-mobile.png'),

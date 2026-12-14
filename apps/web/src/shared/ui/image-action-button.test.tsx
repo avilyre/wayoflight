@@ -20,7 +20,7 @@ it('renders a named native button with a decorative image and honors disabled', 
   expect(button.classList.contains('size-12')).toBe(true)
   expect(button.classList.contains('rounded-full')).toBe(true)
   expect(button.querySelector('img')?.getAttribute('alt')).toBe('')
-  expect(button.querySelector('img')?.classList.contains('size-11')).toBe(true)
+  expect(button.querySelector('img')?.classList.contains('size-8')).toBe(true)
   fireEvent.click(button)
   expect(click).toHaveBeenCalledOnce()
   rerender(
@@ -33,7 +33,7 @@ it('renders a named native button with a decorative image and honors disabled', 
     />,
   )
   expect(button.classList.contains('size-11')).toBe(true)
-  expect(button.querySelector('img')?.classList.contains('size-9')).toBe(true)
+  expect(button.querySelector('img')?.classList.contains('size-7')).toBe(true)
   fireEvent.click(button)
   expect(click).toHaveBeenCalledOnce()
 })

@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib/cn'
 const buttonSize = cva('', {
   variants: { size: { medium: 'size-11', large: 'size-12' } },
 })
-const imageSize = { medium: 'size-9', large: 'size-11' } as const
+const imageSize = { medium: 'size-7', large: 'size-8' } as const
 
 interface ImageActionButtonProps extends Omit<
   ComponentPropsWithoutRef<'button'>,

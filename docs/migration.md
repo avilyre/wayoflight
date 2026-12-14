@@ -25,4 +25,4 @@ Migrate gameplay slice by slice with server validation and persistence tests. Ke
 
 The protected game screen reuses the Onmaway interface artwork at commit `6da8226`. The local catalog contains 27 WebP icons and uses the WebP version of the chest. The legacy `trasure.webp` filename is normalized to `treasure.webp`.
 
-The navbar and inventory display official character data from the existing API. The inventory presents the empty state and visual equipment slots. Settings provide a return to character selection and account logout.
+The navbar and inventory display official character data from the existing API. The inventory displays ten empty item slots and five equipment slots, including three locked spaces. Settings provide a return to character selection and account logout.

@@ -84,14 +84,24 @@ it('renders official status and opens a read-only inventory with focus restorati
   fireEvent.click(trigger)
   const dialog = screen.getByRole('dialog', { name: 'Inventário' })
   expect(screen.getAllByRole('dialog')).toHaveLength(1)
-  expect(within(dialog).getByText('Inventário vazio')).toBeTruthy()
+  expect(within(dialog).queryByText('Inventário vazio')).toBeNull()
   expect(within(dialog).getByText('0 itens')).toBeTruthy()
   expect(within(dialog).getByText('21')).toBeTruthy()
-  expect(within(dialog).getAllByRole('listitem')).toHaveLength(4)
+  const equipment = within(dialog).getByRole('list', { name: 'Equipamentos' })
+  const items = within(dialog).getByRole('list', { name: 'Itens' })
+  expect(within(equipment).getAllByRole('listitem')).toHaveLength(5)
+  expect(
+    within(equipment).getAllByText(/equipamento \d bloqueado/),
+  ).toHaveLength(3)
+  expect(within(equipment).getByText('Arma, espaço vazio')).toBeTruthy()
+  expect(within(equipment).getByText('Armadura, espaço vazio')).toBeTruthy()
+  expect(within(equipment).queryByText(/Ferramenta/)).toBeNull()
+  expect(within(items).getAllByRole('listitem')).toHaveLength(10)
   expect(within(dialog).getAllByRole('button')).toHaveLength(1)
-  expect(document.activeElement).toBe(
-    within(dialog).getByRole('button', { name: 'Voltar' }),
-  )
+  const back = within(dialog).getByRole('button', { name: 'Voltar' })
+  expect(document.activeElement).toBe(back)
+  expect(back.querySelector('svg')).toBeTruthy()
+  expect(back.querySelector('img')).toBeNull()
   fireEvent(dialog, new Event('cancel', { cancelable: true }))
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(document.activeElement).toBe(trigger)
@@ -123,7 +133,12 @@ it('exposes both settings actions and blocks dismissal during logout', () => {
   expect(onMenu).toHaveBeenCalledOnce()
   expect(onLogout).toHaveBeenCalledOnce()
   expect(within(dialog).getByRole('alert').textContent).toContain('AUTH-07')
+  const back = within(dialog).getByRole<HTMLButtonElement>('button', {
+    name: 'Voltar',
+  })
+  expect(back.querySelector('svg')).toBeTruthy()
   rerender(view(true))
+  expect(back.disabled).toBe(true)
   fireEvent(dialog, new Event('cancel', { cancelable: true }))
   fireEvent.pointerDown(dialog)
   fireEvent.click(dialog)

@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { getGameImage } from '@/shared/lib/game-images'
 import { cn } from '@/shared/lib/cn'
-import { Button } from './button'
+import { BackButton } from './back-button'
 import { Text } from './text'
 
 interface BottomSheetProps {
@@ -90,20 +89,7 @@ export function BottomSheet({
           {children}
         </div>
         <footer className="shrink-0 border-t border-[var(--border)] px-4 py-3">
-          <Button
-            ref={back}
-            variant="outline"
-            size="icon-lg"
-            aria-label="Voltar"
-            disabled={dismissDisabled}
-            onClick={onClose}
-          >
-            <img
-              src={getGameImage('interface', 'arrow-left')}
-              alt=""
-              className="size-6"
-            />
-          </Button>
+          <BackButton ref={back} onBack={onClose} disabled={dismissDisabled} />
         </footer>
       </div>
     </dialog>

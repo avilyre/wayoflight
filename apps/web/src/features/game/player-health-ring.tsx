@@ -29,11 +29,13 @@ export function PlayerHealthRing({
 
   return (
     <div className="relative size-12 shrink-0">
-      <CharacterPortrait
-        modelId={modelId}
-        name={name}
-        className="absolute inset-[var(--health-ring-width)] size-[calc(100%-var(--health-ring-width)*2)] border-0"
-      />
+      <div className="absolute inset-[var(--health-ring-width)] overflow-hidden rounded-full">
+        <CharacterPortrait
+          modelId={modelId}
+          name={name}
+          className="size-full border-0 [&:is(img)]:scale-125"
+        />
+      </div>
       <svg
         aria-hidden="true"
         viewBox="0 0 48 48"

@@ -45,7 +45,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       .filter((name) => name.endsWith('.tsx') && !name.endsWith('.test.tsx'))
       .map((name) => new URL(name, feature)),
     ...[
+      'back-button.tsx',
       'bottom-sheet.tsx',
+      'item-slot.tsx',
+      'slot-grid.tsx',
       'image-action-button.tsx',
       'character-portrait.tsx',
     ].map((name) => new URL(name, shared)),

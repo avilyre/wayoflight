@@ -1,7 +1,9 @@
-import { Axe, CircleHelp, Shield, Sword } from 'lucide-react'
+import { Shield, Sword } from 'lucide-react'
 import { getCharacterImage, getGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { CharacterPortrait } from '@/shared/ui/character-portrait'
+import { ItemSlot } from '@/shared/ui/item-slot'
+import { SlotGrid } from '@/shared/ui/slot-grid'
 import { Panel } from '@/shared/ui/panel'
 import { Text } from '@/shared/ui/text'
 import { useState } from 'react'
@@ -122,47 +124,32 @@ function CharacterOverview({ player }: { player: InventoryCharacter }) {
   )
 }
 
-const equipment = [
-  { label: 'Arma', Icon: Sword },
-  { label: 'Armadura', Icon: Shield },
-  { label: 'Ferramenta', Icon: Axe },
-] as const
-
 function EquipmentSlots() {
   return (
     <Panel className="space-y-3 p-3">
       <Text as="h3" id="equipment-title" variant="label-mono" tone="primary">
         Equipamentos
       </Text>
-      <ul aria-labelledby="equipment-title" className="grid grid-cols-4 gap-2">
-        {equipment.map(({ label, Icon }) => (
-          <li
-            key={label}
-            className="flex min-w-0 flex-col items-center gap-1 text-center text-xs"
-          >
-            <span className="grid aspect-square w-full max-w-16 place-items-center rounded-[var(--rounded-md)] border border-[var(--border)] bg-[var(--surface-slot)]">
-              <Icon
-                aria-hidden="true"
-                className="size-6 text-[var(--text-secondary)]"
-              />
-            </span>
-            <span className="wrap-anywhere">
-              {label}
-              <span className="sr-only"> vazio</span>
-            </span>
+      <SlotGrid labelledBy="equipment-title">
+        <li>
+          <ItemSlot label="Arma, espaço vazio">
+            <Sword />
+          </ItemSlot>
+        </li>
+        <li>
+          <ItemSlot label="Armadura, espaço vazio">
+            <Shield />
+          </ItemSlot>
+        </li>
+        {[3, 4, 5].map((position) => (
+          <li key={position}>
+            <ItemSlot
+              label={`Espaço de equipamento ${position} bloqueado`}
+              locked
+            />
           </li>
         ))}
-        <li className="flex min-w-0 flex-col items-center gap-1 text-center text-xs">
-          <span className="grid aspect-square w-full max-w-16 place-items-center rounded-[var(--rounded-md)] border border-[var(--border)] bg-[var(--surface-recessed)]">
-            <img
-              src={getGameImage('interface', 'padlock')}
-              alt=""
-              className="size-7"
-            />
-          </span>
-          <span className="wrap-anywhere">Bloqueado</span>
-        </li>
-      </ul>
+      </SlotGrid>
     </Panel>
   )
 }
@@ -194,17 +181,25 @@ export function InventorySheet({
       <div className="mx-auto max-w-4xl space-y-4 p-3 sm:p-5">
         <CharacterOverview player={player} />
         <EquipmentSlots />
-        <Panel className="p-3">
+        <Panel className="space-y-3 p-3">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
-            <Text as="h3" variant="label-mono" tone="primary">
+            <Text
+              as="h3"
+              id="inventory-items-title"
+              variant="label-mono"
+              tone="primary"
+            >
               Itens
             </Text>
             <Text variant="body-sm">{player.inventory.length} itens</Text>
           </div>
-          <div className="flex flex-col items-center gap-2 py-6 text-[var(--text-secondary)]">
-            <CircleHelp aria-hidden="true" className="size-6" />
-            <p>Inventário vazio</p>
-          </div>
+          <SlotGrid labelledBy="inventory-items-title">
+            {Array.from({ length: 10 }, (_, index) => (
+              <li key={index}>
+                <ItemSlot label={`Espaço de item ${index + 1} vazio`} />
+              </li>
+            ))}
+          </SlotGrid>
         </Panel>
       </div>
     </BottomSheet>
