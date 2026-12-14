@@ -2,6 +2,7 @@ import { getGameImage } from '@/shared/lib/game-images'
 import { ImageActionButton } from '@/shared/ui/image-action-button'
 import { CharacterPortrait } from '@/shared/ui/character-portrait'
 import { Separator } from '@/shared/ui/separator'
+import { GoldAmount, PlayerLevel } from './player-status-display'
 import { ResourceBar, previewExperience } from './resource-bar'
 
 export interface PlayerStatus {
@@ -12,23 +13,6 @@ export interface PlayerStatus {
   maxHp: number
   gold: number
   experience: number
-}
-
-function GoldAmount({ gold }: { gold: number }) {
-  return (
-    <span
-      className="flex shrink-0 items-center gap-0.5 text-xs tabular-nums"
-      title={`Ouro ${gold}`}
-    >
-      <img
-        src={getGameImage('interface', 'coins')}
-        alt=""
-        className="size-4 shrink-0"
-      />
-      <span className="sr-only">Ouro {gold}</span>
-      <span aria-hidden="true">{gold}</span>
-    </span>
-  )
 }
 
 export function PlayerNavbar({
@@ -58,16 +42,14 @@ export function PlayerNavbar({
             className="flex min-w-0 items-center gap-1 text-sm font-semibold"
             title={`Nível ${player.level} · ${player.name}`}
           >
-            <span className="shrink-0 whitespace-nowrap text-[var(--text-secondary)]">
-              Nv. {player.level}
-            </span>
+            <PlayerLevel level={player.level} />
             <span className="min-w-0 truncate">{player.name}</span>
           </p>
           <Separator
             orientation="vertical"
             className="self-center data-[orientation=vertical]:h-3"
           />
-          <GoldAmount gold={player.gold} />
+          <GoldAmount gold={String(player.gold)} />
         </div>
         <div className="grid grid-cols-2 gap-1">
           <ResourceBar

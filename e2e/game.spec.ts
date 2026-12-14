@@ -187,21 +187,27 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
         1,
       )
     }
-    const coin = sheet.getByRole('img', { name: 'Ouro' })
+    const inventoryLevel = sheet.getByText('Nv. 1', { exact: true })
+    const gold = sheet.getByTitle('Ouro 0')
+    const coin = gold.locator('img')
+    const amount = gold.getByText('0', { exact: true })
     await expect(coin).toHaveCSS('width', '16px')
     await expect(coin).toHaveAttribute(
       'src',
       (await navbar.getByTitle('Ouro 0').locator('img').getAttribute('src'))!,
     )
-    const goldRow = coin.locator('..')
-    await expect(goldRow).toHaveText('0')
+    const levelBox = (await inventoryLevel.boundingBox())!
     const coinBox = (await coin.boundingBox())!
-    const amount = (await goldRow
-      .getByText('0', { exact: true })
-      .boundingBox())!
-    expect(coinBox.x).toBeCloseTo(inventoryXpBox.x, 1)
-    expect(amount.x + amount.width).toBeCloseTo(
-      inventoryXpBox.x + inventoryXpBox.width,
+    const amountBox = (await amount.boundingBox())!
+    expect(levelBox.x).toBeCloseTo(inventoryHealthBox.x, 1)
+    expect(levelBox.y + levelBox.height / 2).toBeCloseTo(
+      coinBox.y + coinBox.height / 2,
+      1,
+    )
+    expect(coinBox.y + coinBox.height).toBeLessThan(inventoryHealthBox.y)
+    expect(amountBox.x - coinBox.x - coinBox.width).toBeCloseTo(2, 1)
+    expect(amountBox.x + amountBox.width).toBeCloseTo(
+      inventoryHealthBox.x + inventoryHealthBox.width,
       1,
     )
     const items = sheet.getByRole('list', { name: 'Itens', exact: true })
@@ -298,8 +304,21 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
         '123456789/999999999',
       )
       await expect(
-        sheet.getByRole('img', { name: 'Ouro' }).locator('..'),
-      ).toHaveText('987.654.321')
+        sheet
+          .getByTitle('Ouro 987.654.321')
+          .getByText('987.654.321', { exact: true }),
+      ).toBeVisible()
+      const goldBox = (await sheet
+        .getByTitle('Ouro 987.654.321')
+        .boundingBox())!
+      const trackBox = (await sheet
+        .getByRole('progressbar', { name: 'Vida' })
+        .boundingBox())!
+      expect(goldBox.x).toBeGreaterThanOrEqual(trackBox.x)
+      expect(goldBox.x + goldBox.width).toBeCloseTo(
+        trackBox.x + trackBox.width,
+        1,
+      )
       await sheet.getByRole('button', { name: 'Voltar' }).click()
     }
     const level = navbar.getByText('Nv. 1', { exact: true })

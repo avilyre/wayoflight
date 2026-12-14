@@ -8,6 +8,7 @@ import { Panel } from '@/shared/ui/panel'
 import { Text } from '@/shared/ui/text'
 import { useState } from 'react'
 import { ResourceBar, previewExperience } from './resource-bar'
+import { GoldAmount, PlayerLevel } from './player-status-display'
 import type { PlayerStatus } from './player-navbar'
 
 export interface InventoryCharacter extends PlayerStatus {
@@ -66,9 +67,11 @@ function CharacterOverview({ player }: { player: InventoryCharacter }) {
             Status
           </Text>
           <div className="space-y-1 text-sm">
-            <div className="flex flex-wrap justify-between gap-x-2">
-              <span>Nível</span>
-              <span>{player.level}</span>
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <PlayerLevel level={player.level} />
+              <div className="ml-auto">
+                <GoldAmount gold={number.format(player.gold)} />
+              </div>
             </div>
             <ResourceBar
               resource="health"
@@ -76,16 +79,6 @@ function CharacterOverview({ player }: { player: InventoryCharacter }) {
               max={player.maxHp}
             />
             <ResourceBar resource="experience" {...previewExperience} />
-            <div className="flex items-center justify-between gap-x-2">
-              <img
-                src={getGameImage('interface', 'coins')}
-                alt="Ouro"
-                className="size-4 shrink-0"
-              />
-              <span className="text-right wrap-anywhere">
-                {number.format(player.gold)}
-              </span>
-            </div>
           </div>
         </Panel>
         <Panel className="space-y-2 p-3">

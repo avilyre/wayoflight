@@ -26,7 +26,7 @@ The empty menu highlights New Character with Solid. Once a character exists, the
 
 ## Player controls
 
-The fixed player bar uses a rounded surface with a 12 px viewport inset, a 512 px maximum width, and space for mobile safe areas. The player bar shows health and XP in two 16 px tracks. The inventory stacks the same resource bars vertically, with the value centered inside each bar. Its gold row pairs the coin icon with the formatted balance. XP displays a temporary 50/100 for visual review. Health colors use the success, warning, and danger tokens. Color thresholds describe the display and do not change player state.
+The fixed player bar uses a rounded surface with a 12 px viewport inset, a 512 px maximum width, and space for mobile safe areas. The player bar shows health and XP in two 16 px tracks. The inventory stacks the same resource bars vertically, with the value centered inside each bar. Above the inventory bars, the player level sits on the left and the coin icon and formatted balance sit together on the right. XP displays a temporary 50/100 for visual review. Health colors use the success, warning, and danger tokens. Color thresholds describe the display and do not change player state.
 
 Use `ImageActionButton` for round image controls with a required accessible label. The large variant is 48 px with a 32 px image. The medium variant is 44 px with a 28 px image. The player bar swaps from medium to large at 375 px. Both use the shared Button, muted surface, and standard border and focus tokens.
 
