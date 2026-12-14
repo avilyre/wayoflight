@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 test('guards the game and supports inventory, menu navigation, and logout', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.addInitScript(() => {
     Object.defineProperty(document, 'fullscreenEnabled', { value: false })
   })
@@ -163,14 +164,46 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
 
     const inventoryHealth = sheet.getByRole('progressbar', { name: 'Vida' })
     const inventoryXp = sheet.getByRole('progressbar', { name: 'Experiência' })
-    await expect(inventoryHealth).toHaveCSS('height', '8px')
-    await expect(inventoryXp).toHaveCSS('height', '8px')
-    await expect(inventoryXp).toHaveText('')
-    await expect(inventoryXp.locator('span')).toHaveAttribute(
+    await expect(inventoryHealth).toHaveText('100/100')
+    await expect(inventoryXp).toHaveText('50/100')
+    await expect(inventoryXp.locator('span').first()).toHaveAttribute(
       'style',
       /width: 50%/,
     )
-    await expect(sheet.getByText('50/100')).toBeVisible()
+    const inventoryHealthBox = (await inventoryHealth.boundingBox())!
+    const inventoryXpBox = (await inventoryXp.boundingBox())!
+    expect(inventoryHealthBox.height).toBe(16)
+    expect(inventoryXpBox.height).toBe(16)
+    expect(inventoryXpBox.x).toBeCloseTo(inventoryHealthBox.x, 1)
+    expect(inventoryXpBox.width).toBeCloseTo(inventoryHealthBox.width, 1)
+    expect(
+      inventoryXpBox.y - inventoryHealthBox.y - inventoryHealthBox.height,
+    ).toBeCloseTo(4, 1)
+    for (const bar of [inventoryHealth, inventoryXp]) {
+      const track = (await bar.boundingBox())!
+      const value = (await bar.locator('span').last().boundingBox())!
+      expect(value.x + value.width / 2).toBeCloseTo(
+        track.x + track.width / 2,
+        1,
+      )
+    }
+    const coin = sheet.getByRole('img', { name: 'Ouro' })
+    await expect(coin).toHaveCSS('width', '16px')
+    await expect(coin).toHaveAttribute(
+      'src',
+      (await navbar.getByTitle('Ouro 0').locator('img').getAttribute('src'))!,
+    )
+    const goldRow = coin.locator('..')
+    await expect(goldRow).toHaveText('0')
+    const coinBox = (await coin.boundingBox())!
+    const amount = (await goldRow
+      .getByText('0', { exact: true })
+      .boundingBox())!
+    expect(coinBox.x).toBeCloseTo(inventoryXpBox.x, 1)
+    expect(amount.x + amount.width).toBeCloseTo(
+      inventoryXpBox.x + inventoryXpBox.width,
+      1,
+    )
     const items = sheet.getByRole('list', { name: 'Itens', exact: true })
     const equipment = sheet.getByRole('list', { name: 'Equipamentos' })
     await expect(items.getByRole('listitem')).toHaveCount(10)
@@ -210,17 +243,21 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
           .evaluate((image: HTMLImageElement) => image.naturalWidth),
       )
       .toBeGreaterThan(0)
-    if (width === 844 || (review && width === 320)) {
+    if (width === 844) {
       const lastItem = items.getByRole('listitem').last()
       await lastItem.scrollIntoViewIfNeeded()
       await expect(lastItem).toBeInViewport()
       await expect(back).toBeInViewport()
     }
-    if (review && [320, 375, 1440, 844].includes(width))
+    if (review && [320, 375, 1440, 844].includes(width)) {
+      await sheet
+        .getByRole('heading', { name: 'Status' })
+        .scrollIntoViewIfNeeded()
       await page.screenshot({
         path: resolve(review, `inventory-${width}.png`),
         animations: 'disabled',
       })
+    }
     if (width === 320) await page.mouse.click(4, 4)
     else if (width === 375) await page.keyboard.press('Escape')
     else await sheet.getByRole('button', { name: 'Voltar' }).click()
@@ -256,6 +293,14 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
       expect(
         (await gold.boundingBox())!.x + (await gold.boundingBox())!.width,
       ).toBeLessThanOrEqual((await inventory.boundingBox())!.x)
+      await inventory.click()
+      await expect(sheet.getByRole('progressbar', { name: 'Vida' })).toHaveText(
+        '123456789/999999999',
+      )
+      await expect(
+        sheet.getByRole('img', { name: 'Ouro' }).locator('..'),
+      ).toHaveText('987.654.321')
+      await sheet.getByRole('button', { name: 'Voltar' }).click()
     }
     const level = navbar.getByText('Nv. 1', { exact: true })
     await expect(level).toBeVisible()

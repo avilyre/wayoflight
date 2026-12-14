@@ -74,9 +74,8 @@ export function PlayerNavbar({
             resource="health"
             value={player.currentHp}
             max={player.maxHp}
-            showValue
           />
-          <ResourceBar resource="experience" {...previewExperience} showValue />
+          <ResourceBar resource="experience" {...previewExperience} />
         </div>
       </div>
       <div className="flex shrink-0 gap-2">

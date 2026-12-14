@@ -65,42 +65,28 @@ function CharacterOverview({ player }: { player: InventoryCharacter }) {
           <Text as="h3" variant="label-mono" tone="primary">
             Status
           </Text>
-          <dl className="space-y-1 text-sm">
+          <div className="space-y-1 text-sm">
             <div className="flex flex-wrap justify-between gap-x-2">
-              <dt>Nível</dt>
-              <dd>{player.level}</dd>
+              <span>Nível</span>
+              <span>{player.level}</span>
             </div>
-            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1">
-              <dt className="row-start-1">Vida</dt>
-              <dd className="contents">
-                <div className="row-start-1 text-right">
-                  {player.currentHp}/{player.maxHp}
-                </div>
-                <div className="col-span-2">
-                  <ResourceBar
-                    resource="health"
-                    value={player.currentHp}
-                    max={player.maxHp}
-                  />
-                </div>
-              </dd>
+            <ResourceBar
+              resource="health"
+              value={player.currentHp}
+              max={player.maxHp}
+            />
+            <ResourceBar resource="experience" {...previewExperience} />
+            <div className="flex items-center justify-between gap-x-2">
+              <img
+                src={getGameImage('interface', 'coins')}
+                alt="Ouro"
+                className="size-4 shrink-0"
+              />
+              <span className="text-right wrap-anywhere">
+                {number.format(player.gold)}
+              </span>
             </div>
-            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1">
-              <dt className="row-start-1">XP</dt>
-              <dd className="contents">
-                <div className="row-start-1 text-right">
-                  {previewExperience.value}/{previewExperience.max}
-                </div>
-                <div className="col-span-2">
-                  <ResourceBar resource="experience" {...previewExperience} />
-                </div>
-              </dd>
-            </div>
-            <div className="flex flex-wrap justify-between gap-x-2">
-              <dt>Ouro</dt>
-              <dd>{number.format(player.gold)}</dd>
-            </div>
-          </dl>
+          </div>
         </Panel>
         <Panel className="space-y-2 p-3">
           <Text as="h3" variant="label-mono" tone="primary">

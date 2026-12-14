@@ -96,13 +96,15 @@ it('renders official status and opens a read-only inventory with focus restorati
     name: 'Experiência',
   })
   expect(inventoryXp.getAttribute('aria-valuetext')).toBe('50 de 100')
-  expect(inventoryXp.textContent).toBe('')
-  expect(within(dialog).getByText('50/100')).toBeTruthy()
-  expect(
-    within(dialog)
-      .getByRole('progressbar', { name: 'Vida' })
-      .getAttribute('aria-valuenow'),
-  ).toBe('25')
+  expect(inventoryXp.textContent).toBe('50/100')
+  const inventoryHealth = within(dialog).getByRole('progressbar', {
+    name: 'Vida',
+  })
+  expect(inventoryHealth.getAttribute('aria-valuenow')).toBe('25')
+  expect(inventoryHealth.textContent).toBe('25/100')
+  expect(within(dialog).queryByText(/^(Vida|XP|Ouro)$/)).toBeNull()
+  const goldIcon = within(dialog).getByRole('img', { name: 'Ouro' })
+  expect(goldIcon.parentElement?.textContent).toBe('104')
   expect(within(dialog).queryByText('Inventário vazio')).toBeNull()
   expect(within(dialog).getByText('0 itens')).toBeTruthy()
   expect(within(dialog).getByText('21')).toBeTruthy()

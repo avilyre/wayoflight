@@ -1,5 +1,3 @@
-import { cn } from '@/shared/lib/cn'
-
 export const previewExperience = { value: 50, max: 100 } as const
 
 export function healthIndicator(currentHp: number, maxHp: number) {
@@ -20,15 +18,9 @@ interface ResourceBarProps {
   resource: 'health' | 'experience'
   value: number
   max: number
-  showValue?: boolean
 }
 
-export function ResourceBar({
-  resource,
-  value,
-  max,
-  showValue = false,
-}: ResourceBarProps) {
+export function ResourceBar({ resource, value, max }: ResourceBarProps) {
   const hasMax = Number.isFinite(max) && max > 0
   const current = Number.isFinite(value) ? Math.max(0, value) : 0
   const { percent, color } = healthIndicator(current, max)
@@ -44,10 +36,7 @@ export function ResourceBar({
         hasMax ? `${current} de ${max}` : `${current}, máximo indisponível`
       }
       title={`${label}: ${current}/${hasMax ? max : '—'}`}
-      className={cn(
-        'relative min-w-0 overflow-hidden rounded-full bg-[var(--surface-recessed)]',
-        showValue ? 'grid min-h-4 place-items-center' : 'h-2',
-      )}
+      className="relative grid min-h-4 min-w-0 place-items-center overflow-hidden rounded-full bg-[var(--surface-recessed)]"
     >
       <span
         aria-hidden="true"
@@ -57,15 +46,13 @@ export function ResourceBar({
           backgroundColor: resource === 'health' ? color : 'var(--experience)',
         }}
       />
-      {showValue && (
-        <span
-          aria-hidden="true"
-          className="relative max-w-full px-px py-px text-center text-[0.625rem] leading-none font-bold wrap-anywhere text-[var(--text-primary)] tabular-nums [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--surface-recessed)]"
-        >
-          {current}/<wbr />
-          {hasMax ? max : '—'}
-        </span>
-      )}
+      <span
+        aria-hidden="true"
+        className="relative max-w-full px-px py-px text-center text-[0.625rem] leading-none font-bold wrap-anywhere text-[var(--text-primary)] tabular-nums [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--surface-recessed)]"
+      >
+        {current}/<wbr />
+        {hasMax ? max : '—'}
+      </span>
     </div>
   )
 }
