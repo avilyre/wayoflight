@@ -3,7 +3,15 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { buildApp } from '../../app.js'
 import { createPool } from '../../database.js'
 import { migrate } from '../../migrate.js'
@@ -24,7 +32,9 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => {
-  await pool.query('TRUNCATE users, sessions, auth_attempts, characters')
+  await pool.query(
+    'TRUNCATE users, sessions, auth_attempts, characters, character_items',
+  )
 })
 
 afterAll(async () => {
@@ -45,6 +55,7 @@ describe('database deployment', () => {
     )
     expect(tables.map(({ tablename }) => tablename)).toEqual([
       'auth_attempts',
+      'character_items',
       'characters',
       'schema_migrations',
       'sessions',
@@ -68,6 +79,7 @@ describe('database deployment', () => {
         { name: '001-auth.sql' },
         { name: '002-characters.sql' },
         { name: '002-retired-test.sql' },
+        { name: '003-inventory.sql' },
       ])
     } finally {
       await pool.query(
@@ -398,10 +410,18 @@ describe('character creation', () => {
       strength: 30,
       defense: 30,
       speed: 30,
-      currentHp: 100,
+      currentHp: 5,
       maxHp: 100,
       gold: 0,
-      inventory: [],
+      inventory: [
+        expect.objectContaining({ itemId: 'weapon_simple_sword', quantity: 1 }),
+        expect.objectContaining({ itemId: 'armor_simple', quantity: 1 }),
+        expect.objectContaining({ itemId: 'cons_health_potion', quantity: 5 }),
+      ],
+      baseAttributes: { strength: 30, defense: 30, speed: 30 },
+      equipment: { weapon: null, armor: null },
+      inventoryCapacity: 10,
+      inventoryRevision: 0,
       createdAt: expect.any(String),
     })
     expect((await read(cookie)).json()).toEqual({ character })
@@ -410,6 +430,153 @@ describe('character creation', () => {
     expect(suggested.json().name).toMatch(/^[A-Za-z]{3,20}$/)
     expect(['eldrin', 'tarin']).not.toContain(
       suggested.json().name.toLowerCase(),
+    )
+  })
+
+  it.each(['production', 'preview', 'development'])(
+    'controls the kit in %s',
+    async (environment) => {
+      const cookie = await signIn('traveler')
+      vi.stubEnv('NODE_ENV', environment)
+      try {
+        const response = await create(cookie, 'Eldrin')
+        expect(response.statusCode).toBe(201)
+        expect(response.json().character.currentHp).toBe(5)
+        expect(response.json().character.inventory).toHaveLength(
+          environment === 'development' ? 3 : 0,
+        )
+      } finally {
+        vi.unstubAllEnvs()
+      }
+    },
+  )
+
+  it('serializes inventory commands and preserves the official character across requests', async () => {
+    const cookie = await signIn('traveler')
+    const otherCookie = await signIn('pilgrim')
+    const { character } = (await create(cookie, 'Eldrin')).json()
+    const other = (await create(otherCookie, 'Tarin')).json().character
+    const [sword, , potion] = character.inventory
+    function command(
+      action: string,
+      entryId: string,
+      revision: number,
+      extra = {},
+      session = cookie,
+    ) {
+      return app.inject({
+        method: 'POST',
+        url: `/api/characters/me/inventory/${action}`,
+        headers: { origin, cookie: session },
+        payload: { characterId: character.id, entryId, revision, ...extra },
+      })
+    }
+    async function rejects(
+      result: ReturnType<typeof command>,
+      status: number,
+      code: string,
+    ) {
+      const response = await result
+      expect(response.statusCode).toBe(status)
+      expect(response.json()).toEqual({ error: { code } })
+    }
+    await rejects(command('equip', sword.id, 0, {}, ''), 401, 'AUTH-06')
+    await rejects(command('equip', sword.id, 0, {}, otherCookie), 409, 'INV-03')
+    await rejects(command('equip', other.inventory[0].id, 0), 404, 'INV-02')
+    await rejects(
+      command('equip', sword.id, 0, { strength: 99 }),
+      400,
+      'INV-01',
+    )
+    await rejects(command('equip', potion.id, 0), 409, 'INV-05')
+    const equipped = await command('equip', sword.id, 0)
+    expect(equipped.statusCode).toBe(200)
+    expect(equipped.json().character).toMatchObject({
+      strength: 33,
+      inventoryRevision: 1,
+    })
+    await rejects(
+      command('discard', sword.id, 1, { quantity: 1 }),
+      409,
+      'INV-07',
+    )
+    const uses = await Promise.all([
+      command('use', potion.id, 1),
+      command('use', potion.id, 1),
+    ])
+    expect(uses.map((response) => response.statusCode).sort()).toEqual([
+      200, 409,
+    ])
+    expect(
+      uses.find((response) => response.statusCode === 409)?.json(),
+    ).toEqual({ error: { code: 'INV-03' } })
+    await rejects(
+      command('discard', potion.id, 2, { quantity: 5 }),
+      409,
+      'INV-04',
+    )
+    const current = (await read(cookie)).json().character
+    expect(current).toMatchObject({
+      currentHp: 35,
+      inventoryRevision: 2,
+      strength: 33,
+    })
+    expect(current.inventory).toContainEqual(
+      expect.objectContaining({ id: potion.id, quantity: 4 }),
+    )
+    const replacement = await create(cookie, 'Kaelor', character.id)
+    expect(replacement.statusCode).toBe(201)
+    expect(
+      (
+        await pool.query(
+          'SELECT id FROM character_items WHERE character_id = $1',
+          [character.id],
+        )
+      ).rowCount,
+    ).toBe(0)
+  })
+
+  it('swaps gear in a full backpack and blocks consuming at maximum HP', async () => {
+    const cookie = await signIn('traveler')
+    const { character } = (await create(cookie, 'Eldrin')).json()
+    const [sword, , potion] = character.inventory
+    function command(action: string, entryId: string, revision: number) {
+      return app.inject({
+        method: 'POST',
+        url: `/api/characters/me/inventory/${action}`,
+        headers: { origin, cookie },
+        payload: { characterId: character.id, entryId, revision },
+      })
+    }
+    expect((await command('equip', sword.id, 0)).statusCode).toBe(200)
+    const { rows } = await pool.query<{ id: string }>(
+      `INSERT INTO character_items (id, character_id, item_id, quantity)
+       SELECT gen_random_uuid(), $1, 'weapon_simple_sword', 1
+       FROM generate_series(1, 8) RETURNING id`,
+      [character.id],
+    )
+    const blocked = await command('unequip', sword.id, 1)
+    expect(blocked.statusCode).toBe(409)
+    expect(blocked.json()).toEqual({ error: { code: 'INV-08' } })
+    const replacement = rows[0]!.id
+    const swap = await command('equip', replacement, 1)
+    expect(swap.statusCode).toBe(200)
+    const swapped = swap.json().character
+    expect(swapped.inventory).toHaveLength(10)
+    expect(swapped.equipment.weapon.id).toBe(replacement)
+    expect(swapped.inventory).toContainEqual(
+      expect.objectContaining({ id: sword.id }),
+    )
+    expect((await read(cookie)).json().character).toEqual(swapped)
+    for (let revision = 2; revision < 6; revision++)
+      expect((await command('use', potion.id, revision)).statusCode).toBe(200)
+    const full = await command('use', potion.id, 6)
+    expect(full.statusCode).toBe(409)
+    expect(full.json()).toEqual({ error: { code: 'INV-06' } })
+    const state = (await read(cookie)).json().character
+    expect(state).toMatchObject({ currentHp: 100, inventoryRevision: 6 })
+    expect(state.inventory).toContainEqual(
+      expect.objectContaining({ id: potion.id, quantity: 1 }),
     )
   })
 
