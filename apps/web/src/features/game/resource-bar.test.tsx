@@ -21,3 +21,17 @@ it('handles an unavailable maximum and ignores non-finite values', () => {
   expect(bar.textContent).toBe('0/—')
   expect((bar.firstElementChild as HTMLElement).style.width).toBe('0%')
 })
+
+it('keeps every digit when health values are large', () => {
+  render(
+    <ResourceBar
+      resource="health"
+      value={123456789}
+      max={999999999}
+      showValue
+    />,
+  )
+  expect(screen.getByRole('progressbar', { name: 'Vida' }).textContent).toBe(
+    '123456789/999999999',
+  )
+})

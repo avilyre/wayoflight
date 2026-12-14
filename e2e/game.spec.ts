@@ -247,6 +247,16 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
     )
     await page.reload()
     await expect(health).toHaveAttribute('aria-valuenow', String(hp))
+    await expect(health).toHaveText(`${hp}/${hp > 100 ? 999999999 : 100}`)
+    if (hp > 100) {
+      const gold = navbar
+        .getByTitle('Ouro 987654321')
+        .locator('[aria-hidden=true]')
+      await expect(gold).toHaveText('987654321')
+      expect(
+        (await gold.boundingBox())!.x + (await gold.boundingBox())!.width,
+      ).toBeLessThanOrEqual((await inventory.boundingBox())!.x)
+    }
     const level = navbar.getByText('Nv. 1', { exact: true })
     await expect(level).toBeVisible()
     expect(

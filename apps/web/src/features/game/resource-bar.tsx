@@ -2,11 +2,6 @@ import { cn } from '@/shared/lib/cn'
 
 export const previewExperience = { value: 50, max: 100 } as const
 
-const compactNumber = new Intl.NumberFormat('pt-BR', {
-  notation: 'compact',
-  maximumFractionDigits: 0,
-})
-
 export function healthIndicator(currentHp: number, maxHp: number) {
   const percent =
     Number.isFinite(currentHp) && Number.isFinite(maxHp) && maxHp > 0
@@ -38,7 +33,6 @@ export function ResourceBar({
   const current = Number.isFinite(value) ? Math.max(0, value) : 0
   const { percent, color } = healthIndicator(current, max)
   const label = resource === 'health' ? 'Vida' : 'Experiência'
-  const display = `${compactNumber.format(current)}/${hasMax ? compactNumber.format(max) : '—'}`
   return (
     <div
       role="progressbar"
@@ -52,7 +46,7 @@ export function ResourceBar({
       title={`${label}: ${current}/${hasMax ? max : '—'}`}
       className={cn(
         'relative min-w-0 overflow-hidden rounded-full bg-[var(--surface-recessed)]',
-        showValue ? 'h-4' : 'h-2',
+        showValue ? 'grid min-h-4 place-items-center' : 'h-2',
       )}
     >
       <span
@@ -66,9 +60,10 @@ export function ResourceBar({
       {showValue && (
         <span
           aria-hidden="true"
-          className="relative grid h-full place-items-center whitespace-nowrap text-[0.625rem] leading-none font-bold text-[var(--text-primary)] tabular-nums [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--surface-recessed)]"
+          className="relative max-w-full px-px py-px text-center text-[0.625rem] leading-none font-bold wrap-anywhere text-[var(--text-primary)] tabular-nums [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--surface-recessed)]"
         >
-          {display}
+          {current}/<wbr />
+          {hasMax ? max : '—'}
         </span>
       )}
     </div>

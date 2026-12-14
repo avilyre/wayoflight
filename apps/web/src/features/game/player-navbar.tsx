@@ -14,25 +14,19 @@ export interface PlayerStatus {
   experience: number
 }
 
-const compactNumber = new Intl.NumberFormat('pt-BR', {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-})
-const fullNumber = new Intl.NumberFormat('pt-BR')
-
 function GoldAmount({ gold }: { gold: number }) {
   return (
     <span
       className="flex shrink-0 items-center gap-0.5 text-xs tabular-nums"
-      title={`Ouro ${fullNumber.format(gold)}`}
+      title={`Ouro ${gold}`}
     >
       <img
         src={getGameImage('interface', 'coins')}
         alt=""
         className="size-4 shrink-0"
       />
-      <span className="sr-only">Ouro {fullNumber.format(gold)}</span>
-      <span aria-hidden="true">{compactNumber.format(gold)}</span>
+      <span className="sr-only">Ouro {gold}</span>
+      <span aria-hidden="true">{gold}</span>
     </span>
   )
 }
