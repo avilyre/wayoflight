@@ -14,7 +14,7 @@
     "dev:api": "pnpm --filter @wayoflight/api dev",
     "build": "pnpm -r build",
     "start": "node apps/api/dist/server.js",
-    "lint": "eslint . && node scripts/check-imports.mjs",
+    "lint": "eslint . && node scripts/check-imports.mjs && node scripts/check-game-styles.mjs && node --test scripts/check-game-styles.test.mjs",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

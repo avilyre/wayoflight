@@ -20,3 +20,9 @@ The reference is [Onmaway development at 6da8226](https://github.com/avilyre/onm
 The pnpm monorepo, unified Docker image, PostgreSQL migrations, registration, login, and sessions are implemented. The Render deployment was validated with the existing Supabase database before merge. The protected character menu displays the persisted character. Character creation and replacement use server-controlled defaults. Gameplay remains to be implemented.
 
 Migrate gameplay slice by slice with server validation and persistence tests. Keep legacy hosting and player data intact during this work.
+
+## Player navbar and inventory
+
+The protected game screen reuses the Onmaway interface artwork at commit `6da8226`. The local catalog contains 27 WebP icons and uses the WebP version of the chest. The legacy `trasure.webp` filename is normalized to `treasure.webp`.
+
+The navbar and inventory display character data from the existing API. Their XP bars use a temporary 50/100 value for visual review while the next-level threshold is unavailable. The inventory displays ten empty item slots and five equipment slots, including three locked spaces. Settings provide a return to character selection and account logout.

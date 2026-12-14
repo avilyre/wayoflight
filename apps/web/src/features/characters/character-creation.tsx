@@ -21,7 +21,8 @@ import {
   suggestName,
   type CreationConfig,
 } from './character-api'
-import { CharacterBody, CharacterPortrait } from './character-visuals'
+import { CharacterBody } from './character-visuals'
+import { CharacterPortrait } from '@/shared/ui/character-portrait'
 
 const firstStep = '/character-creation'
 const detailsStep = `${firstStep}/details`
@@ -92,7 +93,7 @@ export function CharacterCreation() {
 
   async function finish() {
     toast.success('Personagem criado com sucesso!')
-    await navigate(menu, { replace: true })
+    await navigate('/game', { replace: true })
   }
 
   async function refreshCurrent() {

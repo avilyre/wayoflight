@@ -3,11 +3,14 @@ import {
   Navigate,
   Outlet,
   useLoaderData,
+  useNavigate,
   redirect,
   type LoaderFunctionArgs,
   RouterProvider,
   type RouteObject,
 } from 'react-router'
+import { useLogout } from '@/features/auth/use-logout'
+import { GameScreen } from '@/features/game/game-screen'
 import { Toaster } from 'sonner'
 import { useFullscreen } from './use-fullscreen'
 import { MainMenuScreen } from '@/features/main-menu/main-menu-screen'
@@ -45,10 +48,38 @@ function protectedCharacterLoader<T>(
 }
 
 function CharacterMenu() {
+  const navigate = useNavigate()
   const { character } = useLoaderData() as { character: Character | null }
   return (
     <CharacterSelection
-      summary={character && <CharacterSummary character={character} />}
+      summary={
+        character && (
+          <CharacterSummary
+            character={character}
+            onPlay={() => void navigate('/game')}
+          />
+        )
+      }
+    />
+  )
+}
+
+const loadGame = protectedCharacterLoader(async (signal) => {
+  const { character } = await getCharacter(signal)
+  return character ?? redirect('/character-selection')
+})
+
+function GameRoute() {
+  const character = useLoaderData() as Character
+  const navigate = useNavigate()
+  const { busy, error, logout } = useLogout({ inlineError: true })
+  return (
+    <GameScreen
+      player={character}
+      onMenu={() => void navigate('/character-selection')}
+      onLogout={() => void logout()}
+      logoutBusy={busy}
+      logoutError={error}
     />
   )
 }
@@ -86,6 +117,12 @@ export const routes: RouteObject[] = [
         path: 'character-selection',
         loader: protectedCharacterLoader(getCharacter),
         element: <CharacterMenu />,
+        errorElement: <SessionError report={showCharacterError} />,
+      },
+      {
+        path: 'game',
+        loader: loadGame,
+        element: <GameRoute />,
         errorElement: <SessionError report={showCharacterError} />,
       },
       {

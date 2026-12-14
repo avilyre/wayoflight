@@ -38,3 +38,7 @@ For changes to startup, Docker, or persistence, also verify the following with a
 - Create an account and character, restart the production container against the same database, run the smoke test, and sign in again to verify the saved character.
 - Confirm graceful shutdown sends a zero exit code when the running server receives SIGTERM.
 - Start a fresh container with invalid database configuration. Confirm a safe startup error and a nonzero exit code before the API listens.
+
+### Game screen validation
+
+The Playwright game test checks the protected route, entry from character selection, reload, responsive player controls, inventory dismissal and focus, read-only inventory access, and the logout failure and retry flow. Set `GAME_SCREENSHOTS` to an absolute directory to capture the navbar, inventory, and settings during the test.

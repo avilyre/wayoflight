@@ -88,6 +88,7 @@
   /* Shadows */
   --shadow-soft: 0 4px 12px rgba(10, 7, 5, 0.28);
   --shadow-panel: 0 8px 24px rgba(10, 7, 5, 0.38);
+  --shadow-ornament: 0 0 28px var(--gold-effect);
   --shadow-elevated: 0 12px 32px rgba(10, 7, 5, 0.48);
 
   /* Fonts */
@@ -115,6 +116,7 @@
   --rounded-md: 6px;
   --rounded-lg: 8px;
   --rounded-xl: 12px;
+  --rounded-2xl: 24px;
 
   /* Layout */
   --spacing-base: 8px;

@@ -41,6 +41,7 @@ export function buildApp({
       '/register',
       '/login',
       '/character-selection',
+      '/game',
       '/character-creation',
       '/character-creation/details',
     ])

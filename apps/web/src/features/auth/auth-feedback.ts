@@ -14,8 +14,13 @@ const messages: Record<string, string> = {
   'AUTH-10': 'Solicitação não autorizada.',
 }
 
-export function showAuthError(error: unknown, fallback: string) {
+export function getAuthFeedback(error: unknown, fallback: string) {
   const code =
     error instanceof AuthError && messages[error.code] ? error.code : fallback
-  toast.error(messages[code], { description: code, id: code })
+  return { message: messages[code] ?? messages['AUTH-05']!, code }
+}
+
+export function showAuthError(error: unknown, fallback: string) {
+  const { message, code } = getAuthFeedback(error, fallback)
+  toast.error(message, { description: code, id: code })
 }
