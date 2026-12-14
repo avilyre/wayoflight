@@ -1,0 +1,206 @@
+import { randomBytes } from 'node:crypto'
+import { resolve } from 'node:path'
+import process from 'node:process'
+import { expect, test } from '@playwright/test'
+
+test('equips, consumes and permanently discards items with server persistence', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+  })
+  await page.setViewportSize({ width: 320, height: 800 })
+  const origin = new URL(test.info().project.use.baseURL!).origin
+  const suffix = randomBytes(6).toString('hex')
+  const credentials = { username: `bag_${suffix}`, password: 'travel123' }
+  const headers = { origin }
+  expect(
+    (
+      await page.request.post('/api/auth/register', {
+        headers,
+        data: { ...credentials, passwordConfirmation: credentials.password },
+      })
+    ).status(),
+  ).toBe(201)
+  expect(
+    (
+      await page.request.post('/api/auth/login', { headers, data: credentials })
+    ).status(),
+  ).toBe(200)
+  const name =
+    'Bag' + suffix.replace(/\d/g, (digit) => 'ABCDEFGHIJ'[Number(digit)]!)
+  expect(
+    (
+      await page.request.post('/api/characters', {
+        headers,
+        data: { name, modelId: 'male-01', replaceCharacterId: null },
+      })
+    ).status(),
+  ).toBe(201)
+
+  async function capture(name: string) {
+    const directory = process.env.INVENTORY_REVIEW_DIR
+    if (directory)
+      await page.screenshot({
+        path: resolve(directory, `${name}.png`),
+        animations: 'disabled',
+      })
+  }
+
+  await page.goto('/game')
+  const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
+  const open = navbar.getByRole('button', { name: 'Inventário' })
+  const bag = page.getByRole('dialog', { name: 'Inventário' })
+  const items = bag.getByRole('list', { name: 'Itens', exact: true })
+  const gear = bag.getByRole('list', { name: 'Equipamentos' })
+  await expect(navbar.getByRole('progressbar', { name: 'Vida' })).toHaveText(
+    '5/100',
+  )
+  await open.click()
+  await expect(bag.getByText('3 itens')).toBeVisible()
+  await expect(items.getByRole('listitem')).toHaveCount(10)
+  await expect(items.getByRole('button')).toHaveCount(3)
+  const potions = items.getByRole('button', { name: /Poção de Vida/ })
+  const count = potions.getByText('x5')
+  await expect(count).toBeVisible()
+  await expect(count).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  const slotBounds = (await potions.boundingBox())!
+  const countBounds = (await count.boundingBox())!
+  expect(countBounds.y + countBounds.height).toBeLessThanOrEqual(
+    slotBounds.y + slotBounds.height,
+  )
+  await capture('01-inventario-inicial-320')
+
+  const sword = page.getByRole('dialog', { name: 'Espada Simples' })
+  await items.getByRole('button', { name: 'Espada Simples' }).click()
+  await expect(sword.getByText('30 → 33')).toBeVisible()
+  const swordFooter = sword.locator('footer')
+  const back = swordFooter.getByRole('button', { name: 'Voltar' })
+  const equip = swordFooter.getByRole('button', { name: 'Equipar' })
+  const discard = swordFooter.getByRole('button', { name: 'Descartar' })
+  await expect(equip).toHaveAttribute('data-variant', 'solid')
+  await expect(discard).toHaveAttribute('data-variant', 'outline')
+  expect((await back.boundingBox())!.x).toBeLessThan(
+    (await discard.boundingBox())!.x,
+  )
+  expect((await discard.boundingBox())!.x).toBeLessThan(
+    (await equip.boundingBox())!.x,
+  )
+  await capture('02-detalhe-espada-320')
+  await equip.click()
+  await expect(bag.getByText('2 itens')).toBeVisible()
+
+  await items.getByRole('button', { name: 'Armadura Simples' }).click()
+  const armor = page.getByRole('dialog', { name: 'Armadura Simples' })
+  await expect(armor.getByText('30 → 33')).toBeVisible()
+  await capture('03-detalhe-armadura-320')
+  await armor.getByRole('button', { name: 'Equipar' }).click()
+  await expect(bag.getByText('1 item')).toBeVisible()
+  await capture('04-equipamentos-320')
+  await page.reload()
+  await open.click()
+  await gear.getByRole('button', { name: 'Espada Simples' }).click()
+  await expect(sword.getByText('33 → 30')).toBeVisible()
+  await expect(sword.getByRole('button', { name: 'Descartar' })).toHaveCount(0)
+  await capture('05-espada-equipada-320')
+  await sword.getByRole('button', { name: 'Desequipar' }).click()
+
+  await potions.click()
+  const potion = page.getByRole('dialog', { name: 'Poção de Vida' })
+  const selection = potion.getByLabel('Quantidade selecionada')
+  await expect(selection).toHaveText('1')
+  const increase = potion.getByRole('button', { name: 'Aumentar quantidade' })
+  await increase.click()
+  await increase.click()
+  const use = potion.getByRole('button', { name: 'Consumir' })
+  await expect(use).toHaveAttribute('data-variant', 'solid')
+  await use.click()
+  await expect(potion.getByText('35/100')).toBeVisible()
+  await expect(potion.getByText('4 disponíveis')).toBeVisible()
+  await expect(selection).toHaveText('3')
+  await capture('06-pocao-apos-consumo-320')
+  await use.click()
+  await expect(potion.getByText('65/100')).toBeVisible()
+  await potion.getByRole('button', { name: 'Diminuir quantidade' }).click()
+  const discardPotion = potion.getByRole('button', { name: 'Descartar' })
+  let writeRequests = 0
+  page.on('request', (request) => {
+    if (request.url().endsWith('/inventory/discard')) writeRequests++
+  })
+  await discardPotion.click()
+  const confirm = page.getByRole('dialog', { name: 'Descartar itens?' })
+  const cancel = confirm.getByRole('button', { name: 'Cancelar' })
+  await expect(cancel).toBeFocused()
+  await expect(confirm.getByText('Poção de Vida · 2 unidades')).toBeVisible()
+  await capture('07-confirmacao-descarte-320')
+  await page.keyboard.press('Escape')
+  await expect(discardPotion).toBeFocused()
+  expect(writeRequests).toBe(0)
+  await discardPotion.click()
+  await confirm.getByRole('button', { name: 'Descartar' }).click()
+  await expect(potion.getByText('1 disponível')).toBeVisible()
+  await expect(selection).toHaveText('1')
+  await expect(potions.getByText(/x\d/)).toHaveCount(0)
+  await use.click()
+  await expect(potion).toHaveCount(0)
+  await expect(potions).toHaveCount(0)
+  await expect(bag.getByRole('progressbar', { name: 'Vida' })).toHaveText(
+    '95/100',
+  )
+  expect(writeRequests).toBe(1)
+  await expect(bag.getByRole('button', { name: 'Voltar' })).toBeFocused()
+
+  for (const width of [375, 430, 844, 1440]) {
+    await page.setViewportSize({ width, height: width === 844 ? 390 : 850 })
+    await items.getByRole('button', { name: 'Espada Simples' }).click()
+    await expect(
+      swordFooter.getByRole('button', { name: 'Equipar' }),
+    ).toBeInViewport()
+    await capture(`08-footer-${width}`)
+    await swordFooter.getByRole('button', { name: 'Voltar' }).click()
+  }
+
+  await page.setViewportSize({ width: 375, height: 812 })
+  await items.getByRole('button', { name: 'Espada Simples' }).click()
+  await sword.getByRole('button', { name: 'Descartar' }).click()
+  const single = page.getByRole('dialog', { name: 'Descartar item?' })
+  await expect(single.getByText('Espada Simples · 1 unidade')).toBeVisible()
+  await capture('09-descarte-equipamento-375')
+
+  const gate = Promise.withResolvers<void>()
+  await page.route(
+    '**/inventory/discard',
+    async (route) => {
+      await gate.promise
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  await single.getByRole('button', { name: 'Descartar' }).click()
+  try {
+    await expect(
+      single.getByRole('button', { name: 'Descartando' }),
+    ).toBeDisabled()
+    await expect(
+      single.getByRole('button', { name: 'Cancelar' }),
+    ).toBeDisabled()
+    await capture('10-descarte-em-andamento-375')
+  } finally {
+    gate.resolve()
+  }
+  await expect(bag.getByText('0 itens')).toBeVisible()
+  await page.reload()
+  await open.click()
+  await expect(bag.getByText('0 itens')).toBeVisible()
+
+  const response = await page.request.get('/api/characters/me')
+  expect(response.status()).toBe(200)
+  expect((await response.json()).character).toMatchObject({
+    currentHp: 95,
+    strength: 30,
+    defense: 33,
+    inventoryRevision: 8,
+    inventory: [],
+  })
+})

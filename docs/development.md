@@ -12,7 +12,7 @@ Run `docker compose up --build --wait` to start web, API, and PostgreSQL in Dock
 
 - `pnpm check` checks formatting, lint, module boundaries, type checking, unit tests, and builds.
 - `TEST_DATABASE_URL=<test-connection> pnpm test:integration` exercises Fastify with PostgreSQL. It creates and removes a unique test schema. Use a disposable database whose role can create schemas.
-- `pnpm exec playwright install chromium` installs the browser. With a migrated local database and a built app, run `PORT=3100 WEB_ROOT=apps/web/dist node --env-file-if-exists=.env apps/api/dist/server.js` in one terminal and `pnpm test:e2e` in another. Set `PLAYWRIGHT_BASE_URL` to use another running instance.
+- `pnpm exec playwright install chromium` installs the browser. With a migrated local database and a built app, run `NODE_ENV=test PORT=3100 WEB_ROOT=apps/web/dist node --env-file-if-exists=.env apps/api/dist/server.js` in one terminal and `pnpm test:e2e` in another. Set `PLAYWRIGHT_BASE_URL` to use another running instance.
 - `node scripts/smoke.mjs http://127.0.0.1:3100` checks the unified HTTP build and its direct routes.
 
 ### Character validation
@@ -42,3 +42,11 @@ For changes to startup, Docker, or persistence, also verify the following with a
 ### Game screen validation
 
 The Playwright game test checks the protected route, entry from character selection, reload, responsive player controls, inventory dismissal and focus, read-only inventory access, and the logout failure and retry flow. Set `GAME_SCREENSHOTS` to an absolute directory to capture the navbar, inventory, and settings during the test.
+
+### Inventory validation
+
+The local API development command enables the starter kit. Use `NODE_ENV=test` for the built E2E server. CI smoke-tests the production image, then uses the same image with a separate database and the test environment for Playwright.
+
+Create a new character and open the inventory to verify 5/100 HP, three occupied backpack slots and the potion counter `x5`. Equip and remove the sword and armor and reload to verify persistence. Consume one potion and verify 35 HP and four remaining. Use Cancelar to verify that discard leaves the stack intact. Confirm a partial discard and verify the remaining quantity. Four uses from full stock should reach 100 HP and leave a potion in the backpack.
+
+Set `INVENTORY_REVIEW_DIR` to an absolute output directory for browser screenshots. The reviewed captures live in [docs/review/inventory](review/inventory).

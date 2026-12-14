@@ -26,3 +26,9 @@ Migrate gameplay slice by slice with server validation and persistence tests. Ke
 The protected game screen reuses the Onmaway interface artwork at commit `6da8226`. The local catalog contains 27 WebP icons and uses the WebP version of the chest. The legacy `trasure.webp` filename is normalized to `treasure.webp`.
 
 The navbar and inventory display character data from the existing API. Their XP bars use a temporary 50/100 value for visual review while the next-level threshold is unavailable. The inventory displays ten empty item slots and five equipment slots, including three locked spaces. Settings provide a return to character selection and account logout.
+
+## Inventory rules and item artwork
+
+Migration 003 adds persistent item ownership, authoritative equipment and potion actions, and inventory revisions. The browser renders backpack and equipment entries from the character response. The Onmaway inventory detail informed the footer layout. The Way of Light components and visual tokens provide its presentation.
+
+The first playable definitions are Espada Simples, Armadura Simples and Poção de Vida. Item artwork comes from Onmaway commit `6da822615dfd36e8b9b323e2a16e6187f5dc93f4`. The import includes all 38 WebP files in the equipment, materials and tools directories and reuses the two existing interface images referenced by items. The three additional files found during the directory audit are `steel_sword.webp`, `stone_spear.webp` and `scroll.webp`. Archived PNG sources in the legacy backup directory stay with the source artwork.
