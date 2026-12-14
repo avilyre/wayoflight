@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import {
   redirect,
   useNavigate,
@@ -10,20 +10,8 @@ import { Button } from '@/shared/ui/button'
 import { AuthError, authRequest, type User } from './auth-api'
 import { showAuthError } from './auth-feedback'
 import { AuthLayout } from './auth-layout'
-
-const sessionMarker = 'wayoflight-had-session'
-
-// This tab-local hint controls the expiry message. The server still verifies every session.
-function markSession(active: boolean) {
-  try {
-    const hadSession = sessionStorage.getItem(sessionMarker) === 'yes'
-    if (active) sessionStorage.setItem(sessionMarker, 'yes')
-    else sessionStorage.removeItem(sessionMarker)
-    return hadSession
-  } catch {
-    return false
-  }
-}
+import { markSession } from './session-marker'
+import { useLogout } from './use-logout'
 
 export async function requireSession({ request }: LoaderFunctionArgs) {
   try {
@@ -72,24 +60,7 @@ export function SessionError({
 
 export function CharacterSelection({ summary }: { summary?: ReactNode }) {
   const navigate = useNavigate()
-  const [busy, setBusy] = useState(false)
-  const submitting = useRef(false)
-
-  async function logout() {
-    if (submitting.current) return
-    submitting.current = true
-    setBusy(true)
-    try {
-      await authRequest<void>('logout', undefined, {})
-      markSession(false)
-      await navigate('/login', { replace: true })
-    } catch (error) {
-      showAuthError(error, 'AUTH-07')
-    } finally {
-      submitting.current = false
-      setBusy(false)
-    }
-  }
+  const { busy, logout } = useLogout()
 
   return (
     <AuthLayout>

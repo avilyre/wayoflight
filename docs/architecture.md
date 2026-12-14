@@ -50,6 +50,10 @@ Concurrent requests for one account serialize on the account lock. A stale confi
 | CHAR-09 | 400, 413, 415 | Invalid request payload                                 |
 | CHAR-10 | Client        | Network failure                                         |
 
+## Game screen
+
+The protected `/game` route opens from the character card and after successful creation or replacement. Its loader uses the existing session guard and reads `GET /api/characters/me`. A missing character redirects to the selection screen. React owns only the active sheet and reads character values from the API. Settings share the existing account logout flow with character selection.
+
 ## API error codes
 
 Each new or changed API operation must define stable codes for errors it exposes. Use `<DOMAIN>-<NUMBER>` and return a JSON object shaped as `{ "error": { "code": "AUTH-01" } }` with the correct HTTP status. Field validation can also include `error.fields`, a map from field name to a stable reason. Keep published codes stable, document them by domain, and test both the status and code. Log the same code with the request ID. Keep credentials, session tokens, cookies, and database details out of public errors and logs.

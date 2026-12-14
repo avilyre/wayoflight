@@ -1,0 +1,75 @@
+.bottom-sheet {
+  --sheet-top: max(0.75rem, env(safe-area-inset-top));
+  --sheet-right: max(0.75rem, env(safe-area-inset-right));
+  --sheet-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  --sheet-left: max(0.75rem, env(safe-area-inset-left));
+  --sheet-height: min(
+    94dvh,
+    calc(100dvh - var(--sheet-top) - var(--sheet-bottom))
+  );
+
+  position: fixed;
+  inset: auto var(--sheet-right) var(--sheet-bottom) var(--sheet-left);
+  width: calc(100% - var(--sheet-left) - var(--sheet-right));
+  max-width: 32rem;
+  max-height: var(--sheet-height);
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--rounded-2xl);
+}
+
+.bottom-sheet-expanded {
+  height: var(--sheet-height);
+  max-width: 64rem;
+}
+
+.bottom-sheet::backdrop {
+  background: var(--background-overlay);
+  backdrop-filter: blur(4px);
+}
+
+html:has(.bottom-sheet[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bottom-sheet {
+    opacity: 0;
+    transform: translateY(0.75rem);
+    transition:
+      opacity 200ms,
+      transform 200ms,
+      display 200ms allow-discrete,
+      overlay 200ms allow-discrete;
+  }
+
+  .bottom-sheet[open] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @starting-style {
+    .bottom-sheet[open] {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+
+  .bottom-sheet::backdrop {
+    opacity: 0;
+    transition:
+      opacity 200ms,
+      display 200ms allow-discrete,
+      overlay 200ms allow-discrete;
+  }
+
+  .bottom-sheet[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .bottom-sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}

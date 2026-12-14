@@ -5,6 +5,14 @@ export interface Character {
   name: string
   modelId: string
   level: number
+  experience: number
+  gold: number
+  currentHp: number
+  maxHp: number
+  strength: number
+  defense: number
+  speed: number
+  inventory: readonly []
 }
 
 export interface CreationConfig {

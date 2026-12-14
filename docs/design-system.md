@@ -23,3 +23,13 @@ The empty menu highlights New Character with Solid. Once a character exists, the
 ## Confirmation dialog
 
 `ConfirmationModal` takes an open state, title, content, action labels, and confirm and cancel callbacks. Its centered native dialog has two right-aligned actions, Outline cancel followed by Solid confirm. Focus starts on cancel and returns to the trigger when it remains mounted. Escape and backdrop clicks cancel. While confirmation is pending, pass `loading` and a localized `loadingLabel` to show progress and block dismissal and repeated submissions.
+
+## Player controls
+
+The fixed player bar uses a rounded surface with a 12 px viewport inset, a 512 px maximum width, and space for mobile safe areas. The health indicator uses a 4 px ring and visible current and maximum HP. Health colors use the success, warning, and danger tokens. Color thresholds describe the display and do not change player state.
+
+Use `ImageActionButton` for round image controls with a required accessible label. The large variant is 48 px with a 44 px image. The medium variant is 44 px with a 36 px image. Both use the shared Button, muted surface, and standard border and focus tokens.
+
+`BottomSheet` uses a native modal dialog. It keeps the header and Voltar action visible while content scrolls, and restores focus to the trigger after dismissal. It floats above the safe area with a 12 px minimum inset and the shared 24 px radius. Use the content size for settings and the expanded size for inventory.
+
+Use `getGameImage(category, name)` for game artwork. Its typed catalog covers interface WebP icons and character body and portrait artwork. Game style lint checks the new surfaces for hard-coded colors, radii, border widths, and shadows.

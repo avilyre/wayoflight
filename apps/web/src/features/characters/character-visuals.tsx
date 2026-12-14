@@ -1,15 +1,10 @@
-import { cn } from '@/shared/lib/cn'
+import { getCharacterImage } from '@/shared/lib/game-images'
+import { Button } from '@/shared/ui/button'
+import { CharacterPortrait } from '@/shared/ui/character-portrait'
 import type { Character } from './character-api'
 
-const models: Record<string, { body: string; portrait: string }> = {
-  'male-01': {
-    body: '/assets/characters/male-01/body.webp',
-    portrait: '/assets/characters/male-01/portrait.webp',
-  },
-}
-
 export function CharacterBody({ modelId }: { modelId: string }) {
-  const body = models[modelId]?.body
+  const body = getCharacterImage(modelId, 'body')
   return (
     body && (
       <div className="relative h-[min(51svh,28rem)] overflow-hidden [mask-image:linear-gradient(to_top,transparent,#000_2.5rem)]">
@@ -23,38 +18,29 @@ export function CharacterBody({ modelId }: { modelId: string }) {
   )
 }
 
-export function CharacterPortrait({
-  modelId,
-  className,
+export function CharacterSummary({
+  character,
+  onPlay,
 }: {
-  modelId: string
-  className?: string
+  character: Character
+  onPlay: () => void
 }) {
-  const portrait = models[modelId]?.portrait
   return (
-    portrait && (
-      <img
-        src={portrait}
-        alt=""
-        className={cn(
-          'shrink-0 rounded-full border border-[var(--border)] bg-[var(--panel-background)] object-cover',
-          className,
-        )}
-      />
-    )
-  )
-}
-
-export function CharacterSummary({ character }: { character: Character }) {
-  return (
-    <div className="flex w-full min-w-0 items-center gap-3 rounded-full border border-[var(--border)] p-1 pr-5">
+    <Button
+      variant="outline"
+      onClick={onPlay}
+      aria-label={`Jogar com ${character.name}`}
+      className="h-auto w-full min-w-0 justify-start gap-3 p-1 pr-5 text-left whitespace-normal hover:bg-[var(--panel-muted)]"
+    >
       <CharacterPortrait modelId={character.modelId} className="size-16" />
-      <div className="min-w-0">
-        <p className="text-sm text-[var(--text-secondary)]">
+      <span className="min-w-0">
+        <span className="block text-sm text-[var(--text-secondary)]">
           Nível {character.level}
-        </p>
-        <p className="wrap-anywhere text-lg font-semibold">{character.name}</p>
-      </div>
-    </div>
+        </span>
+        <span className="block wrap-anywhere text-lg font-semibold">
+          {character.name}
+        </span>
+      </span>
+    </Button>
   )
 }

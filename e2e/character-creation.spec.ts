@@ -90,8 +90,14 @@ test('creates, restores, cancels, and replaces a character', async ({
   await advance()
   await expect(name).toHaveValue(chosen)
   await create()
+  await expect(page).toHaveURL(/game$/)
+  await expect(page.getByRole('banner')).toContainText(chosen)
+  await page.getByRole('button', { name: 'Configurações' }).click()
+  await page.getByRole('button', { name: 'Menu principal' }).click()
   await expect(page).toHaveURL(/character-selection$/)
-  await expect(page.getByText(chosen, { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: `Jogar com ${chosen}` }),
+  ).toBeVisible()
   const before = (await (await page.request.get('/api/characters/me')).json())
     .character
   await page.reload()
@@ -126,6 +132,10 @@ test('creates, restores, cancels, and replaces a character', async ({
   await expect(modal).toBeHidden()
   await create()
   await modal.getByRole('button', { name: 'Substituir' }).click()
+  await expect(page).toHaveURL(/game$/)
+  await expect(page.getByRole('banner')).toContainText(wideName)
+  await page.getByRole('button', { name: 'Configurações' }).click()
+  await page.getByRole('button', { name: 'Menu principal' }).click()
   await expect(page).toHaveURL(/character-selection$/)
   expect(
     (await (await page.request.get('/api/characters/me')).json()).character.id,
@@ -137,7 +147,7 @@ test('creates, restores, cancels, and replaces a character', async ({
     'data-variant',
     'outline',
   )
-  const summary = page.getByText(wideName, { exact: true }).locator('../..')
+  const summary = page.getByRole('button', { name: `Jogar com ${wideName}` })
   await page.setViewportSize({ width: 320, height: 640 })
   await expect(summary).toHaveCSS('padding-left', '4px')
   expect(

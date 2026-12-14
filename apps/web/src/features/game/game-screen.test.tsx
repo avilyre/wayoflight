@@ -1,0 +1,139 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { GameScreen } from './game-screen'
+import { healthIndicator } from './player-health-ring'
+
+beforeEach(() => {
+  vi.stubGlobal('HTMLDialogElement', window.HTMLDialogElement)
+  for (const [name, open] of [
+    ['showModal', true],
+    ['close', false],
+  ] as const) {
+    Object.defineProperty(HTMLDialogElement.prototype, name, {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = open
+      },
+    })
+  }
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const player = {
+  name: 'Fenwin',
+  modelId: 'male-01',
+  level: 3,
+  currentHp: 25,
+  maxHp: 100,
+  gold: 104,
+  experience: 32,
+  strength: 21,
+  defense: 17,
+  speed: 19,
+  inventory: [] as const,
+}
+
+it.each([
+  [100, 100, 100, 'success'],
+  [75, 100, 75, 'success'],
+  [51, 100, 51, 'success'],
+  [50, 100, 50, 'warning'],
+  [26, 100, 26, 'warning'],
+  [25, 100, 25, 'danger'],
+  [1, 100, 1, 'danger'],
+  [0, 100, 0, 'danger'],
+  [150, 100, 100, 'success'],
+  [-10, 100, 0, 'danger'],
+  [0, 0, 0, 'danger'],
+  [NaN, 100, 0, 'danger'],
+])(
+  'maps %s HP of %s to the visual range and token',
+  (hp, max, percent, token) => {
+    expect(healthIndicator(hp, max)).toEqual({
+      percent,
+      color: `var(--${token})`,
+    })
+  },
+)
+
+it('renders official status and opens a read-only inventory with focus restoration', () => {
+  render(
+    <GameScreen
+      player={player}
+      onMenu={vi.fn()}
+      onLogout={vi.fn()}
+      logoutBusy={false}
+    />,
+  )
+  const navbar = screen.getByRole('banner')
+  expect(navbar.textContent).toContain('25/100')
+  expect(within(navbar).getByText('Ouro 104')).toBeTruthy()
+  expect(within(navbar).getByText('XP 32')).toBeTruthy()
+  const trigger = within(navbar).getByRole('button', { name: 'Inventário' })
+  trigger.focus()
+  fireEvent.click(trigger)
+  const dialog = screen.getByRole('dialog', { name: 'Inventário' })
+  expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  expect(within(dialog).getByText('Inventário vazio')).toBeTruthy()
+  expect(within(dialog).getByText('0 itens')).toBeTruthy()
+  expect(within(dialog).getByText('21')).toBeTruthy()
+  expect(within(dialog).getAllByRole('listitem')).toHaveLength(4)
+  expect(within(dialog).getAllByRole('button')).toHaveLength(1)
+  expect(document.activeElement).toBe(
+    within(dialog).getByRole('button', { name: 'Voltar' }),
+  )
+  fireEvent(dialog, new Event('cancel', { cancelable: true }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.activeElement).toBe(trigger)
+})
+
+it('exposes both settings actions and blocks dismissal during logout', () => {
+  const onMenu = vi.fn()
+  const onLogout = vi.fn()
+  const view = (logoutBusy: boolean) => (
+    <GameScreen
+      player={player}
+      onMenu={onMenu}
+      onLogout={onLogout}
+      logoutBusy={logoutBusy}
+      logoutError={
+        logoutBusy
+          ? undefined
+          : { message: 'Não foi possível sair.', code: 'AUTH-07' }
+      }
+    />
+  )
+  const { rerender } = render(view(false))
+  fireEvent.click(screen.getByRole('button', { name: 'Configurações' }))
+  const dialog = screen.getByRole('dialog', { name: 'Configurações' })
+  fireEvent.click(
+    within(dialog).getByRole('button', { name: 'Menu principal' }),
+  )
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Sair' }))
+  expect(onMenu).toHaveBeenCalledOnce()
+  expect(onLogout).toHaveBeenCalledOnce()
+  expect(within(dialog).getByRole('alert').textContent).toContain('AUTH-07')
+  rerender(view(true))
+  fireEvent(dialog, new Event('cancel', { cancelable: true }))
+  fireEvent.pointerDown(dialog)
+  fireEvent.click(dialog)
+  expect(dialog).toBe(screen.getByRole('dialog', { name: 'Configurações' }))
+  expect(
+    within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Saindo' })
+      .disabled,
+  ).toBe(true)
+  rerender(view(false))
+  fireEvent.pointerDown(dialog)
+  fireEvent.click(dialog)
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
