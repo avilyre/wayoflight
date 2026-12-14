@@ -69,16 +69,25 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
   const settings = navbar.getByRole('button', { name: 'Configurações' })
   await expect(navbar).toContainText(characterName)
   await expect(navbar).toHaveCSS('position', 'fixed')
-  await expect(navbar.locator('circle').first()).toHaveCSS(
-    'stroke-width',
-    '4px',
-  )
-
+  await expect(navbar.locator('circle')).toHaveCount(0)
   const portrait = navbar.locator('img[src$="/portrait.webp"]')
-  await expect(portrait).toHaveCSS('width', '40px')
   await expect(portrait).toHaveCSS('scale', '1.25')
+  await expect(portrait.locator('..')).toHaveCSS('width', '48px')
+  await expect(portrait.locator('..')).toHaveCSS('border-top-width', '1px')
   await expect(portrait.locator('..')).toHaveCSS('overflow', 'hidden')
-  await expect(portrait.locator('../..')).toHaveCSS('width', '48px')
+  const health = navbar.getByRole('progressbar', { name: 'Vida' })
+  const xp = navbar.getByRole('progressbar', { name: 'Experiência' })
+  await expect(health).toHaveText('100/100')
+  await expect(xp).toHaveText('50/100')
+  await expect(xp.locator('span').first()).toHaveAttribute(
+    'style',
+    /width: 50%/,
+  )
+  const divider = navbar.locator('[data-slot="separator"]')
+  await expect(divider).toHaveAttribute('data-orientation', 'vertical')
+  await expect(divider.locator('xpath=following-sibling::*[1]')).toContainText(
+    'Ouro 0',
+  )
 
   const writes: string[] = []
   page.on('request', (request) => {
@@ -100,13 +109,20 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
     [844, 390],
   ]) {
     await page.setViewportSize({ width, height })
-    await expect(inventory).toHaveCSS('width', '48px')
-    await expect(inventory).toHaveCSS('height', '48px')
-    await expect(settings).toHaveCSS('width', '48px')
+    const buttonSize = width < 375 ? '44px' : '48px'
+    const iconSize = width < 375 ? '28px' : '32px'
     for (const action of [inventory, settings]) {
-      await expect(action.locator('img')).toHaveCSS('width', '32px')
-      await expect(action.locator('img')).toHaveCSS('height', '32px')
+      await expect(action).toHaveCSS('width', buttonSize)
+      await expect(action).toHaveCSS('height', buttonSize)
+      await expect(action.locator('img')).toHaveCSS('width', iconSize)
+      await expect(action.locator('img')).toHaveCSS('height', iconSize)
     }
+    const healthBox = (await health.boundingBox())!
+    const xpBox = (await xp.boundingBox())!
+    expect(healthBox.y).toBe(xpBox.y)
+    expect(healthBox.width).toBeCloseTo(xpBox.width, 1)
+    expect(healthBox.height).toBe(16)
+    expect(xpBox.x - healthBox.x - healthBox.width).toBeCloseTo(4, 1)
     expect(
       await inventory.evaluate((element) =>
         parseFloat(getComputedStyle(element).borderTopLeftRadius),
@@ -128,6 +144,8 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
         )
         .toBeGreaterThan(0)
     }
+    if (review && [320, 375, 430, 844, 1440].includes(width))
+      await navbar.screenshot({ path: resolve(review, `navbar-${width}.png`) })
     if (review && width === 375) {
       await page.screenshot({ path: resolve(review, 'navbar-mobile.png') })
       await navbar.screenshot({ path: resolve(review, 'navbar-detail.png') })
@@ -143,6 +161,16 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
     await expect(back.locator('svg path')).toHaveAttribute('d', chevronPath!)
     await expect(back.locator('img')).toHaveCount(0)
 
+    const inventoryHealth = sheet.getByRole('progressbar', { name: 'Vida' })
+    const inventoryXp = sheet.getByRole('progressbar', { name: 'Experiência' })
+    await expect(inventoryHealth).toHaveCSS('height', '8px')
+    await expect(inventoryXp).toHaveCSS('height', '8px')
+    await expect(inventoryXp).toHaveText('')
+    await expect(inventoryXp.locator('span')).toHaveAttribute(
+      'style',
+      /width: 50%/,
+    )
+    await expect(sheet.getByText('50/100')).toBeVisible()
     const items = sheet.getByRole('list', { name: 'Itens', exact: true })
     const equipment = sheet.getByRole('list', { name: 'Equipamentos' })
     await expect(items.getByRole('listitem')).toHaveCount(10)
@@ -200,6 +228,40 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
     await expect(inventory).toBeFocused()
   }
   expect(writes).toEqual([])
+
+  await page.setViewportSize({ width: 320, height: 640 })
+  for (const hp of [75, 25, 0, 123456789]) {
+    await page.route(
+      '**/api/characters/me',
+      async (route) => {
+        const response = await route.fetch()
+        const data = await response.json()
+        data.character.currentHp = hp
+        if (hp > 100) {
+          data.character.maxHp = 999999999
+          data.character.gold = 987654321
+        }
+        await route.fulfill({ response, json: data })
+      },
+      { times: 1 },
+    )
+    await page.reload()
+    await expect(health).toHaveAttribute('aria-valuenow', String(hp))
+    const level = navbar.getByText('Nv. 1', { exact: true })
+    await expect(level).toBeVisible()
+    expect(
+      await level.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true)
+    await expect(xp).toHaveText('50/100')
+    const value = health.locator('span').last()
+    expect(
+      await value.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true)
+    if (review)
+      await navbar.screenshot({
+        path: resolve(review, `navbar-health-${hp}.png`),
+      })
+  }
 
   await page.setViewportSize({ width: 375, height: 812 })
   await settings.click()

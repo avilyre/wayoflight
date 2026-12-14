@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { GameScreen } from './game-screen'
-import { healthIndicator } from './player-health-ring'
+import { healthIndicator } from './resource-bar'
 
 beforeEach(() => {
   vi.stubGlobal('HTMLDialogElement', window.HTMLDialogElement)
@@ -78,12 +78,31 @@ it('renders official status and opens a read-only inventory with focus restorati
   const navbar = screen.getByRole('banner')
   expect(navbar.textContent).toContain('25/100')
   expect(within(navbar).getByText('Ouro 104')).toBeTruthy()
-  expect(within(navbar).getByText('XP 32')).toBeTruthy()
+  expect(
+    within(navbar)
+      .getByRole('progressbar', { name: 'Vida' })
+      .getAttribute('aria-valuenow'),
+  ).toBe('25')
+  expect(
+    within(navbar).getByRole('progressbar', { name: 'Experiência' })
+      .textContent,
+  ).toBe('50/100')
   const trigger = within(navbar).getByRole('button', { name: 'Inventário' })
   trigger.focus()
   fireEvent.click(trigger)
   const dialog = screen.getByRole('dialog', { name: 'Inventário' })
   expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  const inventoryXp = within(dialog).getByRole('progressbar', {
+    name: 'Experiência',
+  })
+  expect(inventoryXp.getAttribute('aria-valuetext')).toBe('50 de 100')
+  expect(inventoryXp.textContent).toBe('')
+  expect(within(dialog).getByText('50/100')).toBeTruthy()
+  expect(
+    within(dialog)
+      .getByRole('progressbar', { name: 'Vida' })
+      .getAttribute('aria-valuenow'),
+  ).toBe('25')
   expect(within(dialog).queryByText('Inventário vazio')).toBeNull()
   expect(within(dialog).getByText('0 itens')).toBeTruthy()
   expect(within(dialog).getByText('21')).toBeTruthy()

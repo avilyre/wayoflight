@@ -26,9 +26,9 @@ The empty menu highlights New Character with Solid. Once a character exists, the
 
 ## Player controls
 
-The fixed player bar uses a rounded surface with a 12 px viewport inset, a 512 px maximum width, and space for mobile safe areas. The health indicator uses a 4 px ring and visible current and maximum HP. Health colors use the success, warning, and danger tokens. Color thresholds describe the display and do not change player state.
+The fixed player bar uses a rounded surface with a 12 px viewport inset, a 512 px maximum width, and space for mobile safe areas. The player bar shows health and XP in two 16 px tracks. The same resource bars appear as 8 px tracks beneath their labels in the inventory. XP displays a temporary 50/100 for visual review. Health colors use the success, warning, and danger tokens. Color thresholds describe the display and do not change player state.
 
-Use `ImageActionButton` for round image controls with a required accessible label. The large variant is 48 px with a 32 px image. The medium variant is 44 px with a 28 px image. Both use the shared Button, muted surface, and standard border and focus tokens.
+Use `ImageActionButton` for round image controls with a required accessible label. The large variant is 48 px with a 32 px image. The medium variant is 44 px with a 28 px image. The player bar swaps from medium to large at 375 px. Both use the shared Button, muted surface, and standard border and focus tokens.
 
 `BottomSheet` uses a native modal dialog. It keeps the header and Voltar action visible while content scrolls, and restores focus to the trigger after dismissal. It floats above the safe area with a 12 px minimum inset and the shared 24 px radius. Use the content size for settings and the expanded size for inventory.
 

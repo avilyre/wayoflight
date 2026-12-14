@@ -4,9 +4,19 @@ import { Button } from './button'
 import { cn } from '@/shared/lib/cn'
 
 const buttonSize = cva('', {
-  variants: { size: { medium: 'size-11', large: 'size-12' } },
+  variants: {
+    size: {
+      medium: 'size-11',
+      large: 'size-12',
+      responsive: 'size-11 min-[375px]:size-12',
+    },
+  },
 })
-const imageSize = { medium: 'size-7', large: 'size-8' } as const
+const imageSize = {
+  medium: 'size-7',
+  large: 'size-8',
+  responsive: 'size-7 min-[375px]:size-8',
+} as const
 
 interface ImageActionButtonProps extends Omit<
   ComponentPropsWithoutRef<'button'>,
@@ -14,7 +24,7 @@ interface ImageActionButtonProps extends Omit<
 > {
   image: string
   label: string
-  size?: 'medium' | 'large'
+  size?: 'medium' | 'large' | 'responsive'
 }
 
 export function ImageActionButton({

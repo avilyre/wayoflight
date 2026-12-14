@@ -7,7 +7,7 @@ import { SlotGrid } from '@/shared/ui/slot-grid'
 import { Panel } from '@/shared/ui/panel'
 import { Text } from '@/shared/ui/text'
 import { useState } from 'react'
-import { healthIndicator } from './player-health-ring'
+import { ResourceBar, previewExperience } from './resource-bar'
 import type { PlayerStatus } from './player-navbar'
 
 export interface InventoryCharacter extends PlayerStatus {
@@ -54,8 +54,6 @@ function CharacterArtwork({
 }
 
 function CharacterOverview({ player }: { player: InventoryCharacter }) {
-  const { percent, color } = healthIndicator(player.currentHp, player.maxHp)
-
   return (
     <section
       aria-label="Visão geral do personagem"
@@ -72,24 +70,31 @@ function CharacterOverview({ player }: { player: InventoryCharacter }) {
               <dt>Nível</dt>
               <dd>{player.level}</dd>
             </div>
-            <div className="flex flex-wrap justify-between gap-x-2">
-              <dt>Vida</dt>
-              <dd>
-                {player.currentHp}/{player.maxHp}
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1">
+              <dt className="row-start-1">Vida</dt>
+              <dd className="contents">
+                <div className="row-start-1 text-right">
+                  {player.currentHp}/{player.maxHp}
+                </div>
+                <div className="col-span-2">
+                  <ResourceBar
+                    resource="health"
+                    value={player.currentHp}
+                    max={player.maxHp}
+                  />
+                </div>
               </dd>
             </div>
-            <div
-              aria-hidden="true"
-              className="h-2 overflow-hidden rounded-full bg-[var(--surface-recessed)]"
-            >
-              <div
-                className="h-full rounded-full"
-                style={{ width: `${percent}%`, backgroundColor: color }}
-              />
-            </div>
-            <div className="flex flex-wrap justify-between gap-x-2">
-              <dt>XP</dt>
-              <dd>{number.format(player.experience)}</dd>
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1">
+              <dt className="row-start-1">XP</dt>
+              <dd className="contents">
+                <div className="row-start-1 text-right">
+                  {previewExperience.value}/{previewExperience.max}
+                </div>
+                <div className="col-span-2">
+                  <ResourceBar resource="experience" {...previewExperience} />
+                </div>
+              </dd>
             </div>
             <div className="flex flex-wrap justify-between gap-x-2">
               <dt>Ouro</dt>

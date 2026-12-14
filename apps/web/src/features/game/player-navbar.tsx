@@ -1,6 +1,8 @@
 import { getGameImage } from '@/shared/lib/game-images'
 import { ImageActionButton } from '@/shared/ui/image-action-button'
-import { PlayerHealthRing } from './player-health-ring'
+import { CharacterPortrait } from '@/shared/ui/character-portrait'
+import { Separator } from '@/shared/ui/separator'
+import { ResourceBar, previewExperience } from './resource-bar'
 
 export interface PlayerStatus {
   name: string
@@ -18,37 +20,20 @@ const compactNumber = new Intl.NumberFormat('pt-BR', {
 })
 const fullNumber = new Intl.NumberFormat('pt-BR')
 
-function PlayerResources({
-  gold,
-  experience,
-}: Pick<PlayerStatus, 'gold' | 'experience'>) {
+function GoldAmount({ gold }: { gold: number }) {
   return (
-    <div className="flex min-w-0 gap-2 text-xs tabular-nums">
-      {(
-        [
-          { icon: 'coins', label: 'Ouro', value: gold },
-          { icon: 'star', label: 'XP', value: experience },
-        ] as const
-      ).map(({ icon, label, value }) => (
-        <span
-          key={icon}
-          className="flex min-w-0 items-center gap-0.5"
-          title={`${label} ${fullNumber.format(value)}`}
-        >
-          <img
-            src={getGameImage('interface', icon)}
-            alt=""
-            className="size-4 shrink-0"
-          />
-          <span className="sr-only">
-            {label} {fullNumber.format(value)}
-          </span>
-          <span aria-hidden="true" className="truncate">
-            {compactNumber.format(value)}
-          </span>
-        </span>
-      ))}
-    </div>
+    <span
+      className="flex shrink-0 items-center gap-0.5 text-xs tabular-nums"
+      title={`Ouro ${fullNumber.format(gold)}`}
+    >
+      <img
+        src={getGameImage('interface', 'coins')}
+        alt=""
+        className="size-4 shrink-0"
+      />
+      <span className="sr-only">Ouro {fullNumber.format(gold)}</span>
+      <span aria-hidden="true">{compactNumber.format(gold)}</span>
+    </span>
   )
 }
 
@@ -66,31 +51,52 @@ export function PlayerNavbar({
       aria-label="Painel do jogador"
       className="fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] mx-auto flex max-w-lg items-center justify-between gap-2 rounded-full border border-[var(--border)] bg-[var(--panel-background)] p-2 shadow-[var(--shadow-soft)]"
     >
-      <div className="flex min-w-0 items-center gap-2 pl-1">
-        <PlayerHealthRing {...player} />
-        <div className="min-w-0">
+      <div className="size-12 shrink-0 overflow-hidden rounded-full border border-[var(--border)]">
+        <CharacterPortrait
+          modelId={player.modelId}
+          name={player.name}
+          className="size-full border-0 [&:is(img)]:scale-125"
+        />
+      </div>
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex h-5 min-w-0 items-center gap-1.5">
           <p
-            className="truncate text-sm font-semibold"
+            className="flex min-w-0 items-center gap-1 text-sm font-semibold"
             title={`Nível ${player.level} · ${player.name}`}
           >
-            <span className="whitespace-nowrap text-[var(--text-secondary)]">
+            <span className="shrink-0 whitespace-nowrap text-[var(--text-secondary)]">
               Nv. {player.level}
-            </span>{' '}
-            {player.name}
+            </span>
+            <span className="min-w-0 truncate">{player.name}</span>
           </p>
-          <PlayerResources {...player} />
+          <Separator
+            orientation="vertical"
+            className="self-center data-[orientation=vertical]:h-3"
+          />
+          <GoldAmount gold={player.gold} />
+        </div>
+        <div className="grid grid-cols-2 gap-1">
+          <ResourceBar
+            resource="health"
+            value={player.currentHp}
+            max={player.maxHp}
+            showValue
+          />
+          <ResourceBar resource="experience" {...previewExperience} showValue />
         </div>
       </div>
       <div className="flex shrink-0 gap-2">
         <ImageActionButton
           image={getGameImage('interface', 'backpack')}
           label="Inventário"
+          size="responsive"
           aria-haspopup="dialog"
           onClick={onInventory}
         />
         <ImageActionButton
           image={getGameImage('interface', 'settings')}
           label="Configurações"
+          size="responsive"
           aria-haspopup="dialog"
           onClick={onSettings}
         />
