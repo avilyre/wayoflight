@@ -6,6 +6,7 @@ import { Button } from './button'
 interface ItemSlotProps {
   label: string
   children?: ReactNode
+  placeholder?: boolean
   locked?: boolean
   quantity?: number
   stackable?: boolean
@@ -17,6 +18,7 @@ interface ItemSlotProps {
 export function ItemSlot({
   label,
   children,
+  placeholder = false,
   locked = false,
   quantity = 1,
   stackable = false,
@@ -45,8 +47,12 @@ export function ItemSlot({
     <span
       aria-hidden="true"
       className={cn(
-        'grid place-items-center text-[var(--text-secondary)] [&>img]:size-full [&>img]:object-contain [&>svg]:size-full',
-        locked ? 'size-3/5' : 'size-3/4',
+        'grid place-items-center [&>img]:size-full [&>img]:object-contain [&>svg]:size-full',
+        locked && 'size-3/5',
+        !locked &&
+          (placeholder
+            ? 'size-[65%] text-[var(--text-tertiary)]'
+            : 'size-3/4 text-[var(--text-secondary)]'),
       )}
     >
       {locked ? (

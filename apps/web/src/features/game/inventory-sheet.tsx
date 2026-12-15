@@ -156,7 +156,7 @@ function EquipmentSlots({
               {entry ? (
                 <InventoryItemSlot entry={entry} onSelect={onSelect} />
               ) : (
-                <ItemSlot label={`${label}, espaço vazio`}>
+                <ItemSlot label={`${label}, espaço vazio`} placeholder>
                   <Icon />
                 </ItemSlot>
               )}

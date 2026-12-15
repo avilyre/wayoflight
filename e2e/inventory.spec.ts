@@ -76,8 +76,9 @@ test('equips, consumes and permanently discards items with server persistence', 
   await expect(placeholders).toHaveCount(2)
   for (const placeholder of await placeholders.all()) {
     const bounds = (await placeholder.boundingBox())!
-    expect(bounds.width).toBeCloseTo(artwork.width, 1)
-    expect(bounds.height).toBeCloseTo(artwork.height, 1)
+    expect(bounds.width / (slotBounds.width - 2)).toBeCloseTo(0.65, 2)
+    expect(bounds.height).toBeCloseTo(bounds.width, 1)
+    await expect(placeholder).toHaveCSS('color', 'rgb(150, 121, 95)')
   }
   await capture('01-inventario-inicial-320')
 
