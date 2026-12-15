@@ -48,11 +48,10 @@ export function ItemSlot({
       aria-hidden="true"
       className={cn(
         'grid place-items-center [&>img]:size-full [&>img]:object-contain [&>svg]:size-full',
-        locked && 'size-3/5',
-        !locked &&
-          (placeholder
-            ? 'size-[65%] text-[var(--text-tertiary)]'
-            : 'size-3/4 text-[var(--text-secondary)]'),
+        locked || placeholder ? 'size-3/5' : 'size-3/4',
+        placeholder
+          ? 'text-[var(--text-tertiary)]'
+          : 'text-[var(--text-secondary)]',
       )}
     >
       {locked ? (
