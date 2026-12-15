@@ -71,8 +71,14 @@ test('equips, consumes and permanently discards items with server persistence', 
     slotBounds.y + slotBounds.height,
   )
   const artwork = (await potions.locator('img').boundingBox())!
-  expect(artwork.width / slotBounds.width).toBeGreaterThan(0.74)
-  expect(artwork.width).toBeLessThan(slotBounds.width)
+  expect(artwork.width / (slotBounds.width - 2)).toBeCloseTo(0.75, 2)
+  const placeholders = gear.locator('svg')
+  await expect(placeholders).toHaveCount(2)
+  for (const placeholder of await placeholders.all()) {
+    const bounds = (await placeholder.boundingBox())!
+    expect(bounds.width).toBeCloseTo(artwork.width, 1)
+    expect(bounds.height).toBeCloseTo(artwork.height, 1)
+  }
   await capture('01-inventario-inicial-320')
 
   const sword = page.getByRole('dialog', { name: 'Espada Simples' })

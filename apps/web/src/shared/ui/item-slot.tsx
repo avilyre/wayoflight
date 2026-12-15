@@ -45,8 +45,8 @@ export function ItemSlot({
     <span
       aria-hidden="true"
       className={cn(
-        'grid size-3/5 place-items-center text-[var(--text-secondary)] [&>img]:size-full [&>img]:object-contain [&>svg]:size-full [&>svg]:max-w-6',
-        !locked && 'has-[>img]:size-4/5',
+        'grid place-items-center text-[var(--text-secondary)] [&>img]:size-full [&>img]:object-contain [&>svg]:size-full',
+        locked ? 'size-3/5' : 'size-3/4',
       )}
     >
       {locked ? (
