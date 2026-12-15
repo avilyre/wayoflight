@@ -87,7 +87,7 @@ export function removeItem(entries: Entry[], entry: Entry, quantity: number) {
   )
 }
 
-export function moveEquipment(
+export function projectEquipment(
   entries: Entry[],
   entry: Entry,
   action: 'equip' | 'unequip',
@@ -98,8 +98,6 @@ export function moveEquipment(
     (action === 'equip') === Boolean(entry.equippedSlot)
   )
     throw new InventoryError('INV-05')
-  if (action === 'unequip' && backpack(entries).length >= inventoryCapacity)
-    throw new InventoryError('INV-08')
   return entries.map((candidate) => {
     if (candidate.id === entry.id)
       return { ...candidate, equippedSlot: action === 'equip' ? type : null }
@@ -117,8 +115,12 @@ export function applyInventoryAction(
 ): InventoryState {
   const entry = state.entries.find((entry) => entry.id === id)
   if (!entry) throw new InventoryError('INV-02')
-  if (action === 'equip' || action === 'unequip')
-    return { ...state, entries: moveEquipment(state.entries, entry, action) }
+  if (action === 'equip' || action === 'unequip') {
+    const entries = projectEquipment(state.entries, entry, action)
+    if (action === 'unequip' && backpack(entries).length > inventoryCapacity)
+      throw new InventoryError('INV-08')
+    return { ...state, entries }
+  }
   if (action === 'discard')
     return { ...state, entries: removeItem(state.entries, entry, quantity) }
 

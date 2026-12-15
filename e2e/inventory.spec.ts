@@ -70,11 +70,37 @@ test('equips, consumes and permanently discards items with server persistence', 
   expect(countBounds.y + countBounds.height).toBeLessThanOrEqual(
     slotBounds.y + slotBounds.height,
   )
+  const artwork = (await potions.locator('img').boundingBox())!
+  expect(artwork.width / slotBounds.width).toBeGreaterThan(0.74)
+  expect(artwork.width).toBeLessThan(slotBounds.width)
   await capture('01-inventario-inicial-320')
 
   const sword = page.getByRole('dialog', { name: 'Espada Simples' })
   await items.getByRole('button', { name: 'Espada Simples' }).click()
-  await expect(sword.getByText('30 → 33')).toBeVisible()
+  await expect(sword.getByRole('term')).toHaveText([
+    'Vida',
+    'Força',
+    'Velocidade',
+    'Defesa',
+  ])
+  const raised = sword.getByText('33 (+3)', { exact: true })
+  await expect(raised).toHaveCSS('color', 'rgb(117, 154, 40)')
+  const comparison = raised.locator('..')
+  await expect(comparison.getByText('30', { exact: true })).toHaveCSS(
+    'color',
+    'rgb(150, 121, 95)',
+  )
+  await expect(comparison.locator('svg')).toHaveCSS(
+    'color',
+    'rgb(150, 121, 95)',
+  )
+  await expect(sword.getByText('30 (0)', { exact: true }).first()).toHaveCSS(
+    'color',
+    'rgb(150, 121, 95)',
+  )
+  await expect(
+    sword.getByRole('heading', { name: /Bônus|Ao equipar|Ao desequipar/ }),
+  ).toHaveCount(0)
   const swordFooter = sword.locator('footer')
   const back = swordFooter.getByRole('button', { name: 'Voltar' })
   const equip = swordFooter.getByRole('button', { name: 'Equipar' })
@@ -93,7 +119,7 @@ test('equips, consumes and permanently discards items with server persistence', 
 
   await items.getByRole('button', { name: 'Armadura Simples' }).click()
   const armor = page.getByRole('dialog', { name: 'Armadura Simples' })
-  await expect(armor.getByText('30 → 33')).toBeVisible()
+  await expect(armor.getByText('33 (+3)', { exact: true })).toBeVisible()
   await capture('03-detalhe-armadura-320')
   await armor.getByRole('button', { name: 'Equipar' }).click()
   await expect(bag.getByText('1 item')).toBeVisible()
@@ -101,7 +127,10 @@ test('equips, consumes and permanently discards items with server persistence', 
   await page.reload()
   await open.click()
   await gear.getByRole('button', { name: 'Espada Simples' }).click()
-  await expect(sword.getByText('33 → 30')).toBeVisible()
+  await expect(sword.getByText('30 (-3)', { exact: true })).toHaveCSS(
+    'color',
+    'rgb(146, 47, 43)',
+  )
   await expect(sword.getByRole('button', { name: 'Descartar' })).toHaveCount(0)
   await capture('05-espada-equipada-320')
   await sword.getByRole('button', { name: 'Desequipar' }).click()
@@ -109,20 +138,44 @@ test('equips, consumes and permanently discards items with server persistence', 
   await potions.click()
   const potion = page.getByRole('dialog', { name: 'Poção de Vida' })
   const selection = potion.getByLabel('Quantidade selecionada')
-  await expect(selection).toHaveText('1')
-  const increase = potion.getByRole('button', { name: 'Aumentar quantidade' })
-  await increase.click()
-  await increase.click()
+  const slider = potion.getByRole('slider', {
+    name: 'Quantidade para descarte',
+  })
+  const mutations: string[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/inventory/'))
+      mutations.push(request.url())
+  })
+  await expect(selection).toHaveText('1x')
+  await expect(potion.getByText('35/100 (+30)', { exact: true })).toHaveCSS(
+    'color',
+    'rgb(117, 154, 40)',
+  )
+  await capture('11-pocao-slider-inicial-320')
+  const track = (await slider.boundingBox())!
+  await page.mouse.move(track.x + 8, track.y + track.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(track.x + track.width / 2, track.y + track.height / 2, {
+    steps: 8,
+  })
+  await page.mouse.up()
+  await expect(slider).toHaveValue('3')
+  await expect(selection).toHaveText('3x')
+  expect(mutations).toHaveLength(0)
+  await capture('12-pocao-slider-tres-320')
+  await slider.press('End')
+  await expect(slider).toHaveValue('5')
   const use = potion.getByRole('button', { name: 'Consumir' })
   await expect(use).toHaveAttribute('data-variant', 'solid')
   await use.click()
   await expect(potion.getByText('35/100')).toBeVisible()
-  await expect(potion.getByText('4 disponíveis')).toBeVisible()
-  await expect(selection).toHaveText('3')
+  await expect(potion.getByText('Disponível: 4')).toBeVisible()
+  await expect(selection).toHaveText('4x')
   await capture('06-pocao-apos-consumo-320')
   await use.click()
   await expect(potion.getByText('65/100')).toBeVisible()
-  await potion.getByRole('button', { name: 'Diminuir quantidade' }).click()
+  await slider.press('ArrowLeft')
+  await expect(slider).toHaveValue('2')
   const discardPotion = potion.getByRole('button', { name: 'Descartar' })
   let writeRequests = 0
   page.on('request', (request) => {
@@ -137,10 +190,13 @@ test('equips, consumes and permanently discards items with server persistence', 
   await page.keyboard.press('Escape')
   await expect(discardPotion).toBeFocused()
   expect(writeRequests).toBe(0)
+  await expect(slider).toHaveValue('2')
   await discardPotion.click()
   await confirm.getByRole('button', { name: 'Descartar' }).click()
-  await expect(potion.getByText('1 disponível')).toBeVisible()
-  await expect(selection).toHaveText('1')
+  await expect(potion.getByText('Disponível: 1')).toBeVisible()
+  await expect(selection).toHaveText('1x')
+  await expect(slider).toBeDisabled()
+  await expect(potion.getByText('Após o uso')).toHaveCount(0)
   await expect(potions.getByText(/x\d/)).toHaveCount(0)
   await use.click()
   await expect(potion).toHaveCount(0)
@@ -157,6 +213,12 @@ test('equips, consumes and permanently discards items with server persistence', 
     await expect(
       swordFooter.getByRole('button', { name: 'Equipar' }),
     ).toBeInViewport()
+    await expect(sword.getByText('33 (+3)', { exact: true })).toBeVisible()
+    const dimensions = await sword.evaluate((dialog) => [
+      dialog.scrollWidth,
+      dialog.clientWidth,
+    ])
+    expect(dimensions[0]!).toBeLessThanOrEqual(dimensions[1]!)
     await capture(`08-footer-${width}`)
     await swordFooter.getByRole('button', { name: 'Voltar' }).click()
   }
@@ -196,11 +258,46 @@ test('equips, consumes and permanently discards items with server persistence', 
 
   const response = await page.request.get('/api/characters/me')
   expect(response.status()).toBe(200)
-  expect((await response.json()).character).toMatchObject({
+  const { character } = await response.json()
+  expect(character).toMatchObject({
     currentHp: 95,
     strength: 30,
     defense: 33,
     inventoryRevision: 8,
     inventory: [],
   })
+
+  expect(
+    (
+      await page.request.post('/api/characters', {
+        headers,
+        data: {
+          name: name + 'B',
+          modelId: 'male-01',
+          replaceCharacterId: character.id,
+        },
+      })
+    ).status(),
+  ).toBe(201)
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.reload()
+  await open.click()
+  await potions.click()
+  for (const hp of ['35/100', '65/100', '95/100']) {
+    await use.click()
+    await expect(potion.getByText(hp, { exact: true })).toBeVisible()
+  }
+  await expect(potion.getByText('100/100 (+5)', { exact: true })).toHaveCSS(
+    'color',
+    'rgb(117, 154, 40)',
+  )
+  await capture('13-pocao-cura-parcial-320')
+  await use.click()
+  await expect(potion.getByText('100/100 (0)', { exact: true })).toHaveCSS(
+    'color',
+    'rgb(150, 121, 95)',
+  )
+  await expect(use).toBeDisabled()
+  await expect(slider).toBeDisabled()
+  await expect(potion.getByText('Disponível: 1')).toBeVisible()
 })

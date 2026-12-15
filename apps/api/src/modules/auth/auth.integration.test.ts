@@ -555,6 +555,12 @@ describe('character creation', () => {
        FROM generate_series(1, 8) RETURNING id`,
       [character.id],
     )
+    const fullBackpack = (await read(cookie)).json().character
+    expect(fullBackpack.equipment.weapon.projectedAttributes).toEqual({
+      strength: 30,
+      speed: 30,
+      defense: 30,
+    })
     const blocked = await command('unequip', sword.id, 1)
     expect(blocked.statusCode).toBe(409)
     expect(blocked.json()).toEqual({ error: { code: 'INV-08' } })

@@ -4,7 +4,7 @@ import {
   backpack,
   effectiveAttributes,
   inventoryCapacity,
-  moveEquipment,
+  projectEquipment,
   type Entry,
 } from './inventory-engine.js'
 
@@ -12,14 +12,12 @@ export function presentInventory(base: Attributes, entries: Entry[]) {
   function present(entry: Entry) {
     const definition = itemDefinition(entry.itemId)
     const action = entry.equippedSlot ? 'unequip' : 'equip'
-    const canMove =
-      action === 'equip' || backpack(entries).length < inventoryCapacity
     return {
       ...entry,
       ...definition,
       projectedAttributes:
-        definition.type !== 'consumable' && canMove
-          ? effectiveAttributes(base, moveEquipment(entries, entry, action))
+        definition.type !== 'consumable'
+          ? effectiveAttributes(base, projectEquipment(entries, entry, action))
           : null,
     }
   }
