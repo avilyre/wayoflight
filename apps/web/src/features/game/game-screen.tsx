@@ -1,3 +1,4 @@
+import { LevelUpOverlay } from './level-up-overlay'
 import { useState } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
@@ -26,10 +27,16 @@ export function GameScreen({
   logoutError?: { message: string; code: string }
 }) {
   const [activeSheet, setActiveSheet] = useState<Sheet | null>(null)
-  const { player, entry, selectItem, act, pending, error } = useInventory(
-    initialPlayer,
-    { mutateInventory, recoverInventory },
-  )
+  const {
+    player,
+    entry,
+    selectItem,
+    act,
+    pending,
+    error,
+    levelUp,
+    dismissLevelUp,
+  } = useInventory(initialPlayer, { mutateInventory, recoverInventory })
   const close = () => setActiveSheet(null)
 
   return (
@@ -59,6 +66,7 @@ export function GameScreen({
           error={error}
         />
       )}
+      {levelUp && <LevelUpOverlay {...levelUp} onClose={dismissLevelUp} />}
       <BottomSheet
         open={activeSheet === 'settings'}
         title="Configurações"

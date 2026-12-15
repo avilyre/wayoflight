@@ -1,3 +1,9 @@
+import {
+  baseStatsForLevel,
+  experienceForNextLevel,
+  remainingExperience,
+  type Progression,
+} from './character-progression.js'
 import { randomUUID } from 'node:crypto'
 import { starterKit } from '../inventory/item-catalog.js'
 import { addItem, type Entry } from '../inventory/inventory-engine.js'
@@ -6,8 +12,8 @@ import { presentInventory } from '../inventory/inventory-presenter.js'
 import type { Pool, PoolClient } from 'pg'
 
 export const modelId = 'male-01'
-const initialHealth = { currentHp: 5, maxHp: 100 }
-export const initialAttributes = { strength: 30, defense: 30, speed: 30 }
+const { maxHp: initialMaxHp, ...initialAttributes } = baseStatsForLevel(1)
+export { initialAttributes }
 export function isCharacterName(value: unknown): value is string {
   return (
     typeof value === 'string' &&
@@ -41,7 +47,12 @@ export function presentCharacter(character: CharacterRow, entries: Entry[]) {
   const { strength, defense, speed } = character
   return {
     ...character,
-    ...presentInventory({ strength, defense, speed }, entries),
+    experienceForNextLevel: experienceForNextLevel(character.level),
+    ...presentInventory(
+      { strength, defense, speed },
+      entries,
+      remainingExperience(character),
+    ),
   }
 }
 
@@ -73,12 +84,22 @@ export async function currentCharacter(
 export async function updateCharacterInventory(
   client: PoolClient,
   id: string,
-  currentHp: number,
+  state: Progression,
 ) {
   const updated = await client.query<CharacterRow>(
-    `UPDATE characters SET current_hp = $2, inventory_revision = inventory_revision + 1
+    `UPDATE characters SET current_hp = $2, inventory_revision = inventory_revision + 1,
+       level = $3, experience = $4, max_hp = $5, strength = $6, defense = $7, speed = $8
      WHERE id = $1 RETURNING ${columns}`,
-    [id, currentHp],
+    [
+      id,
+      state.currentHp,
+      state.level,
+      state.experience,
+      state.maxHp,
+      state.strength,
+      state.defense,
+      state.speed,
+    ],
   )
   return updated.rows[0]!
 }
@@ -118,8 +139,8 @@ export async function createCharacter(
         strength,
         defense,
         speed,
-        initialHealth.currentHp,
-        initialHealth.maxHp,
+        initialMaxHp,
+        initialMaxHp,
       ],
     )
     const character = result.rows[0]

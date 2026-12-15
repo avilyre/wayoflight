@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { access } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import process from 'node:process'
+import { createPool } from '../apps/api/src/database'
 import { expect, test as base, type Page } from '@playwright/test'
 
 const test = base.extend<{ inventorySession: string }>({
@@ -39,7 +40,7 @@ const test = base.extend<{ inventorySession: string }>({
   },
 })
 
-test.beforeEach(async ({ page, baseURL }) => {
+test.beforeEach(async ({ page, baseURL }, info) => {
   const headers = { origin: new URL(baseURL!).origin }
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.addInitScript(() => {
@@ -52,18 +53,34 @@ test.beforeEach(async ({ page, baseURL }) => {
   const { character } = await previous.json()
   const name =
     'Bag' + suffix.replace(/\d/g, (digit) => 'ABCDEFGHIJ'[Number(digit)]!)
-  expect(
-    (
-      await page.request.post('/api/characters', {
-        headers,
-        data: {
-          name,
-          modelId: 'male-01',
-          replaceCharacterId: character?.id ?? null,
-        },
-      })
-    ).status(),
-  ).toBe(201)
+  const created = await page.request.post('/api/characters', {
+    headers,
+    data: {
+      name,
+      modelId: 'male-01',
+      replaceCharacterId: character?.id ?? null,
+    },
+  })
+  expect(created.status()).toBe(201)
+  if (
+    info.title.startsWith('renders') ||
+    info.title.startsWith('validates progression')
+  )
+    return
+  const connection = process.env.E2E_DATABASE_URL
+  if (!connection)
+    throw new Error(
+      'E2E_DATABASE_URL must point to the disposable E2E database',
+    )
+  const pool = createPool(connection, { schema: 'public' })
+  try {
+    const { character } = await created.json()
+    await pool.query('UPDATE characters SET current_hp = 5 WHERE id = $1', [
+      character.id,
+    ])
+  } finally {
+    await pool.end()
+  }
 })
 
 async function capture(page: Page, name: string) {
@@ -91,11 +108,11 @@ test('renders the starter kit and persists equipment across reloads', async ({
 }) => {
   const { navbar, open, bag, items, gear } = await openInventory(page)
   await expect(navbar.getByRole('progressbar', { name: 'Vida' })).toHaveText(
-    '5/100',
+    '100/100',
   )
-  await expect(bag.getByText('3 itens')).toBeVisible()
+  await expect(bag.getByText('6 itens')).toBeVisible()
   await expect(items.getByRole('listitem')).toHaveCount(10)
-  await expect(items.getByRole('button')).toHaveCount(3)
+  await expect(items.getByRole('button')).toHaveCount(6)
   const potions = items.getByRole('button', { name: /Poção de Vida/ })
   const count = potions.getByText('x5')
   await expect(count).toBeVisible()
@@ -157,20 +174,21 @@ test('renders the starter kit and persists equipment across reloads', async ({
   )
   await capture(page, '02-detalhe-espada-320')
   await equip.click()
-  await expect(bag.getByText('2 itens')).toBeVisible()
+  await expect(bag.getByText('5 itens')).toBeVisible()
 
   await items.getByRole('button', { name: 'Armadura Simples' }).click()
   const armor = page.getByRole('dialog', { name: 'Armadura Simples' })
   await expect(armor.getByText('33 (+3)', { exact: true })).toBeVisible()
   await capture(page, '03-detalhe-armadura-320')
   await armor.getByRole('button', { name: 'Equipar' }).click()
-  await expect(bag.getByText('1 item')).toBeVisible()
+  await expect(bag.getByText('4 itens')).toBeVisible()
   await capture(page, '04-equipamentos-320')
   await page.reload()
   await open.click()
   await gear.getByRole('button', { name: 'Espada Simples' }).click()
   const neutral = sword.getByText('33 (0)', { exact: true })
-  await expect(neutral).toHaveCount(2)
+  await expect(neutral).toHaveCount(1)
+  await expect(sword.getByText('30 (-3)', { exact: true })).toBeVisible()
   for (const attribute of await neutral.all()) {
     await expect(attribute).toHaveCSS('color', 'rgb(150, 121, 95)')
   }
@@ -394,10 +412,10 @@ test('confirms equipment discard and persists the result', async ({
   } finally {
     gate.resolve()
   }
-  await expect(bag.getByText('0 itens')).toBeVisible()
+  await expect(bag.getByText('3 itens')).toBeVisible()
   await page.reload()
   await open.click()
-  await expect(bag.getByText('0 itens')).toBeVisible()
+  await expect(bag.getByText('3 itens')).toBeVisible()
 
   const response = await page.request.get('/api/characters/me')
   expect(response.status()).toBe(200)
@@ -408,7 +426,9 @@ test('confirms equipment discard and persists the result', async ({
     defense: 33,
     inventoryRevision: 7,
     equipment: { weapon: null, armor: { name: 'Armadura Simples' } },
-    inventory: [],
+    inventory: expect.arrayContaining([
+      expect.objectContaining({ itemId: 'cons_experience', quantity: 9000 }),
+    ]),
   })
 })
 
@@ -481,7 +501,7 @@ test('refreshes a stale confirmation when an item disappears in another session'
   await confirm.getByRole('button', { name: 'Consumir' }).click()
   await expect(confirm).toHaveCount(0)
   await expect(potion).toHaveCount(0)
-  await expect(bag.getByText('2 itens')).toBeVisible()
+  await expect(bag.getByText('5 itens')).toBeVisible()
   await expect(bag.getByRole('progressbar', { name: 'Vida' })).toHaveText(
     '5/100',
   )
@@ -506,4 +526,98 @@ test('reconciles a committed consumption after losing the response', async ({
   await expect(potion.getByText('Disponível: 4')).toBeVisible()
   await expect(potion.getByText('35/100', { exact: true })).toBeVisible()
   expect(attempts).toBe(1)
+})
+
+test('validates progression and keeps excess stars at the level cap', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  const { bag, items, gear, open, navbar } = await openInventory(page)
+  const xp = bag.getByRole('progressbar', { name: 'Experiência' })
+  const stars = items.getByRole('button', { name: /Experiência, / })
+  const detail = page.getByRole('dialog', { name: 'Experiência' })
+  const overlay = page.getByRole('dialog', { name: 'Novo nível' })
+  const quantity = detail.getByLabel('Quantidade exata')
+  const consume = detail.getByRole('button', { name: 'Consumir', exact: true })
+
+  await expect(stars).toContainText('x9000')
+  await capture(page, 'progression-01-kit')
+  await items.getByRole('button', { name: 'Machado de Ferro' }).click()
+  const axe = page.getByRole('dialog', { name: 'Machado de Ferro' })
+  await expect(axe.getByText('26 (-4)', { exact: true })).toBeVisible()
+  await capture(page, 'progression-02-penalty')
+  await axe.getByRole('button', { name: 'Equipar' }).click()
+  await items.getByRole('button', { name: 'Armadura de Ferro' }).click()
+  await page
+    .getByRole('dialog', { name: 'Armadura de Ferro' })
+    .getByRole('button', { name: 'Equipar' })
+    .click()
+  await stars.click()
+  await quantity.fill('9000')
+  await expect(consume).toBeDisabled()
+  await expect(detail.getByText('Limite útil: 8.700 unidades.')).toBeVisible()
+  await capture(page, 'progression-03-batch-limit')
+
+  async function spend(amount: string) {
+    await quantity.fill(amount)
+    await consume.click()
+    const confirmation = page.getByRole('dialog', { name: 'Consumir itens?' })
+    await expect(confirmation.getByText(/Experiência recebida/)).toBeVisible()
+    if (amount === '8550') await capture(page, 'progression-07-confirmation')
+    await confirmation.getByRole('button', { name: 'Consumir' }).click()
+  }
+
+  await spend('10')
+  await expect(xp).toHaveText('10/20')
+  await expect(overlay).toHaveCount(0)
+  await spend('10')
+  await expect(overlay.getByText('104', { exact: true })).toBeVisible()
+  await capture(page, 'progression-04-level-up')
+  await page.keyboard.press('Escape')
+  await expect(xp).toHaveText('0/40')
+  await spend('130')
+  await expect(overlay.getByText('4', { exact: true })).toBeVisible()
+  await overlay
+    .getByRole('button', { name: 'Fechar feedback de nível' })
+    .click()
+  await expect(xp).toHaveText('30/80')
+
+  await detail.getByRole('button', { name: 'Máx.' }).click()
+  await expect(quantity).toHaveValue('8550')
+  await spend('8550')
+  await expect(overlay.getByText('30', { exact: true })).toBeVisible()
+  await capture(page, 'progression-05-level-cap')
+  for (const width of [320, 430, 1440]) {
+    await page.setViewportSize({ width, height: 812 })
+    await expect(overlay.getByText('Vida máxima')).toBeInViewport()
+    await capture(page, `progression-level-cap-${width}`)
+  }
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.keyboard.press('Escape')
+  await expect(detail.getByText('Nível máximo atingido.')).toBeVisible()
+  await expect(consume).toBeDisabled()
+  await capture(page, 'progression-06-unused-stars')
+  await page.reload()
+  await expect(overlay).toHaveCount(0)
+  await expect(
+    navbar.getByRole('progressbar', { name: 'Experiência' }),
+  ).toHaveText('Máx.')
+  await open.click()
+  await expect(stars).toContainText('x300')
+  await gear.getByRole('button', { name: 'Machado de Ferro' }).click()
+  await expect(axe.getByText('44,5 (-10)', { exact: true })).toBeVisible()
+  await axe.getByRole('button', { name: 'Desequipar' }).click()
+  const { character } = await (
+    await page.request.get('/api/characters/me')
+  ).json()
+  expect(character).toMatchObject({
+    level: 30,
+    experience: 0,
+    experienceForNextLevel: null,
+    currentHp: 216,
+    maxHp: 216,
+    strength: 44.5,
+    defense: 45.25,
+    speed: 28,
+  })
 })

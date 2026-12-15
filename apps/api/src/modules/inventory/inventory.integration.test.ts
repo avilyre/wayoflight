@@ -10,6 +10,9 @@ describe('inventory commands', () => {
     const { character } = (await create(cookie, 'Eldrin')).json()
     const other = (await create(otherCookie, 'Tarin')).json().character
     const [sword, , potion] = character.inventory
+    await pool.query('UPDATE characters SET current_hp = 5 WHERE id = $1', [
+      character.id,
+    ])
     function command(
       action: string,
       entryId: string,
@@ -98,6 +101,9 @@ describe('inventory commands', () => {
     const cookie = await signIn('traveler')
     const { character } = (await create(cookie, 'Eldrin')).json()
     const [sword, , potion] = character.inventory
+    await pool.query('UPDATE characters SET current_hp = 5 WHERE id = $1', [
+      character.id,
+    ])
     function command(action: string, entryId: string, revision: number) {
       return app.inject({
         method: 'POST',
@@ -110,11 +116,15 @@ describe('inventory commands', () => {
     const { rows } = await pool.query<{ id: string }>(
       `INSERT INTO character_items (id, character_id, item_id, quantity)
        SELECT gen_random_uuid(), $1, 'weapon_simple_sword', 1
-       FROM generate_series(1, 8) RETURNING id`,
+       FROM generate_series(1, 5) RETURNING id`,
       [character.id],
     )
     const fullBackpack = (await read(cookie)).json().character
-    expect(fullBackpack.equipment.weapon.projectedAttributes).toBeNull()
+    expect(fullBackpack.equipment.weapon.projectedAttributes).toEqual({
+      strength: 30,
+      defense: 30,
+      speed: 30,
+    })
     const blocked = await command('unequip', sword.id, 1)
     expect(blocked.statusCode).toBe(409)
     expect(blocked.json()).toEqual({ error: { code: 'INV-08' } })
@@ -188,12 +198,13 @@ describe('inventory commands', () => {
     await pool.query('UPDATE characters SET current_hp = max_hp')
     await rejects(command('use', { ...payload, quantity: 0 }), 409, 'INV-06')
     await pool.query('UPDATE characters SET current_hp = 5')
+    const beforeFailure = (await read(cookie)).json()
     await pool.query(
       'ALTER TABLE characters ADD CONSTRAINT reject_healing CHECK (current_hp = 5)',
     )
     try {
       await rejects(command('use', payload), 500, 'INV-09')
-      expect((await read(cookie)).json()).toEqual({ character })
+      expect((await read(cookie)).json()).toEqual(beforeFailure)
     } finally {
       await pool.query('ALTER TABLE characters DROP CONSTRAINT reject_healing')
     }
@@ -207,4 +218,70 @@ describe('inventory commands', () => {
       ]),
     })
   })
+})
+
+it('persists XP and stock together, rejects excess, and serializes competing uses', async () => {
+  const cookie = await signIn('traveler')
+  const { character } = (await create(cookie, 'Eldrin')).json()
+  const stars = character.inventory.find(
+    (item: { itemId: string }) => item.itemId === 'cons_experience',
+  )
+  function use(quantity: number, revision: number) {
+    return app.inject({
+      method: 'POST',
+      url: '/api/characters/me/inventory/use',
+      headers: { origin, cookie },
+      payload: {
+        characterId: character.id,
+        entryId: stars.id,
+        quantity,
+        revision,
+      },
+    })
+  }
+  const excess = await use(9000, 0)
+  expect(excess.statusCode).toBe(409)
+  expect(excess.json()).toEqual({ error: { code: 'INV-12' } })
+  expect((await read(cookie)).json()).toEqual({ character })
+
+  await pool.query(
+    'ALTER TABLE characters ADD CONSTRAINT reject_progression CHECK (level = 1)',
+  )
+  try {
+    const failed = await use(20, 0)
+    expect(failed.statusCode).toBe(500)
+    expect(failed.json()).toEqual({ error: { code: 'INV-09' } })
+    expect((await read(cookie)).json()).toEqual({ character })
+  } finally {
+    await pool.query(
+      'ALTER TABLE characters DROP CONSTRAINT reject_progression',
+    )
+  }
+
+  const responses = await Promise.all([use(8700, 0), use(8700, 0)])
+  const success = responses.find(({ statusCode }) => statusCode === 200)!
+  const conflict = responses.find(({ statusCode }) => statusCode === 409)!
+  expect(conflict.json()).toEqual({ error: { code: 'INV-03' } })
+  expect(success.json().character).toMatchObject({
+    level: 30,
+    experience: 0,
+    experienceForNextLevel: null,
+    currentHp: 216,
+    maxHp: 216,
+    strength: 44.5,
+    defense: 37.25,
+    speed: 30,
+    inventoryRevision: 1,
+    inventory: expect.arrayContaining([
+      expect.objectContaining({
+        id: stars.id,
+        quantity: 300,
+        maxUsefulQuantity: 0,
+      }),
+    ]),
+  })
+  const capped = await use(1, 1)
+  expect(capped.statusCode).toBe(409)
+  expect(capped.json()).toEqual({ error: { code: 'INV-11' } })
+  expect((await read(cookie)).json()).toEqual(success.json())
 })

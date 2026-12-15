@@ -20,9 +20,7 @@ export function ItemAttributeComparison({
   projectedHp: number
 }) {
   const title = useId()
-  const projected = entry.equippedSlot
-    ? player
-    : (entry.projectedAttributes ?? player)
+  const projected = entry.projectedAttributes ?? player
   const rows = [
     {
       label: 'Vida',

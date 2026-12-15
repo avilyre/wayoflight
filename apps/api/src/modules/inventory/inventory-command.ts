@@ -1,3 +1,9 @@
+import {
+  experienceForNextLevel,
+  grantExperience,
+  remainingExperience,
+} from '../characters/character-progression.js'
+import { itemDefinition } from './item-catalog.js'
 import type { Pool } from 'pg'
 import {
   readCharacter,
@@ -37,11 +43,30 @@ export async function updateInventory(
       command.entryId,
       command.quantity,
     )
+    let progression = { ...character, currentHp: next.currentHp }
+    if (action === 'use') {
+      const entry = entries.find(({ id }) => id === command.entryId)!
+      const item = itemDefinition(entry.itemId)
+      if ('experiencePerUnit' in item) {
+        if (experienceForNextLevel(character.level) === null)
+          throw new InventoryError('INV-11')
+        const quantity = command.quantity ?? 1
+        if (
+          quantity >
+          Math.ceil(remainingExperience(character) / item.experiencePerUnit)
+        )
+          throw new InventoryError('INV-12')
+        progression = {
+          ...character,
+          ...grantExperience(character, item.experiencePerUnit * quantity),
+        }
+      }
+    }
     await persistEntries(client, character.id, entries, next.entries)
     const updated = await updateCharacterInventory(
       client,
       character.id,
-      next.currentHp,
+      progression,
     )
     const response = presentCharacter(updated, next.entries)
     await client.query('COMMIT')

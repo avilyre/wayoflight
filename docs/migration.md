@@ -32,3 +32,7 @@ The navbar and inventory display character data from the existing API. Their XP 
 Migration 003 adds persistent item ownership, authoritative equipment and potion actions, and inventory revisions. The browser renders backpack and equipment entries from the character response. The Onmaway inventory detail informed the footer layout. The Way of Light components and visual tokens provide its presentation.
 
 The first playable definitions are Espada Simples, Armadura Simples and Poção de Vida. Item artwork comes from Onmaway commit `6da822615dfd36e8b9b323e2a16e6187f5dc93f4`. The import includes all 38 WebP files in the equipment, materials and tools directories and reuses the two existing interface images referenced by items. The three additional files found during the directory audit are `steel_sword.webp`, `stone_spear.webp` and `scroll.webp`. Archived PNG sources in the legacy backup directory stay with the source artwork.
+
+## Character progression
+
+Wayoflight applies the Onmaway level curve in the API and adopts its level-up overlay. The level cap is 30. The development and test starter kit includes XP stars and iron equipment for validating progression and modifiers.

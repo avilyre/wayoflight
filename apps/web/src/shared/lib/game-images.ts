@@ -64,6 +64,7 @@ export const gameImages = {
     'rope',
     'scroll',
     'stone',
+    'star',
     'white-flower',
     'wood_sticky',
     'wood_trunk',

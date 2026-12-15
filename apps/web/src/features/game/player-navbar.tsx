@@ -3,7 +3,7 @@ import { ImageActionButton } from '@/shared/ui/image-action-button'
 import { CharacterPortrait } from '@/shared/ui/character-portrait'
 import { Separator } from '@/shared/ui/separator'
 import { GoldAmount, PlayerLevel } from './player-status-display'
-import { ResourceBar, previewExperience } from './resource-bar'
+import { ExperienceBar, ResourceBar } from './resource-bar'
 
 export interface PlayerStatus {
   name: string
@@ -13,6 +13,7 @@ export interface PlayerStatus {
   maxHp: number
   gold: number
   experience: number
+  experienceForNextLevel: number | null
 }
 
 export function PlayerNavbar({
@@ -57,7 +58,10 @@ export function PlayerNavbar({
             value={player.currentHp}
             max={player.maxHp}
           />
-          <ResourceBar resource="experience" {...previewExperience} />
+          <ExperienceBar
+            value={player.experience}
+            max={player.experienceForNextLevel}
+          />
         </div>
       </div>
       <div className="flex shrink-0 gap-2">

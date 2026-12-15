@@ -1,9 +1,8 @@
+import { effectiveStats } from '../characters/character-stats.js'
 import { itemDefinition, type Attributes, type Slot } from './item-catalog.js'
 
 export const inventoryCapacity = 10
 const maxPostgresInteger = 2_147_483_647
-const minimumAttribute = 0
-const minimumSpeed = 1
 
 export interface Entry {
   id: string
@@ -31,6 +30,8 @@ export const inventoryErrors = {
   'INV-08': 409,
   'INV-09': 500,
   'INV-10': 409,
+  'INV-11': 409,
+  'INV-12': 409,
 } as const
 export class InventoryError extends Error {
   constructor(readonly code: keyof typeof inventoryErrors) {
@@ -131,6 +132,8 @@ export function applyInventoryAction(
 
   const item = itemDefinition(entry.itemId)
   if (item.type !== 'consumable') throw new InventoryError('INV-05')
+  if ('experiencePerUnit' in item)
+    return { ...state, entries: removeItem(state.entries, entry, quantity) }
   if (state.currentHp >= state.maxHp) throw new InventoryError('INV-06')
   const entries = removeItem(state.entries, entry, quantity)
   const usefulQuantity = Math.ceil(
@@ -148,18 +151,10 @@ export function effectiveAttributes(
   base: Attributes,
   entries: Entry[],
 ): Attributes {
-  const total = { ...base }
-  for (const entry of entries) {
-    if (!entry.equippedSlot) continue
+  const modifiers = entries.flatMap((entry) => {
+    if (!entry.equippedSlot) return []
     const item = itemDefinition(entry.itemId)
-    if (item.type === 'consumable') continue
-    total.strength += item.modifiers.strength ?? 0
-    total.defense += item.modifiers.defense ?? 0
-    total.speed += item.modifiers.speed ?? 0
-  }
-  return {
-    strength: Math.max(minimumAttribute, total.strength),
-    defense: Math.max(minimumAttribute, total.defense),
-    speed: Math.max(minimumSpeed, total.speed),
-  }
+    return item.type === 'consumable' ? [] : [item.modifiers]
+  })
+  return effectiveStats(base, modifiers)
 }

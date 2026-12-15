@@ -13,6 +13,12 @@ export type InventoryEntry = {
 } & (
   | { type: GearSlot; stackable: false; modifiers: Partial<Attributes> }
   | { type: 'consumable'; stackable: true; healing: number }
+  | {
+      type: 'consumable'
+      stackable: true
+      experiencePerUnit: number
+      maxUsefulQuantity: number
+    }
 )
 
 export interface Character {
@@ -21,6 +27,7 @@ export interface Character {
   modelId: string
   level: number
   experience: number
+  experienceForNextLevel: number | null
   gold: number
   currentHp: number
   maxHp: number

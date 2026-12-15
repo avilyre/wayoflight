@@ -79,6 +79,7 @@ jobs:
       - name: Run end-to-end tests
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3101
+          E2E_DATABASE_URL: postgresql://wayoflight:ci-only@127.0.0.1:5432/wayoflight_e2e
         run: pnpm test:e2e --reporter=line,github
       - name: Show application logs on failure
         if: failure()

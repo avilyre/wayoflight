@@ -21,16 +21,24 @@ describe('character creation', () => {
       modelId: 'male-01',
       level: 1,
       experience: 0,
+      experienceForNextLevel: 20,
       strength: 30,
       defense: 30,
       speed: 30,
-      currentHp: 5,
+      currentHp: 100,
       maxHp: 100,
       gold: 0,
       inventory: [
         expect.objectContaining({ itemId: 'weapon_simple_sword', quantity: 1 }),
         expect.objectContaining({ itemId: 'armor_simple', quantity: 1 }),
         expect.objectContaining({ itemId: 'cons_health_potion', quantity: 5 }),
+        expect.objectContaining({
+          itemId: 'cons_experience',
+          quantity: 9000,
+          maxUsefulQuantity: 8700,
+        }),
+        expect.objectContaining({ itemId: 'weapon_iron_axe', quantity: 1 }),
+        expect.objectContaining({ itemId: 'armor_iron', quantity: 1 }),
       ],
       baseAttributes: { strength: 30, defense: 30, speed: 30 },
       equipment: { weapon: null, armor: null },
@@ -55,9 +63,9 @@ describe('character creation', () => {
       try {
         const response = await create(cookie, 'Eldrin')
         expect(response.statusCode).toBe(201)
-        expect(response.json().character.currentHp).toBe(5)
+        expect(response.json().character.currentHp).toBe(100)
         expect(response.json().character.inventory).toHaveLength(
-          environment === 'development' ? 3 : 0,
+          environment === 'development' ? 6 : 0,
         )
       } finally {
         vi.unstubAllEnvs()

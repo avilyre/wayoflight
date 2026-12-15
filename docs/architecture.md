@@ -18,7 +18,7 @@ The protected routes `/character-creation` and `/character-creation/details` pre
 
 ### Starting state
 
-The API sets level 1, experience 0, gold 0, 5 current HP, and 100 maximum HP. Strength, defense, and speed each start at 30. The creation screen reads these three values from `initialAttributes`. Only the name, model ID, and expected character ID come from the form.
+The API sets level 1, experience 0, gold 0, 100 current HP, and 100 maximum HP. Strength, defense, and speed each start at 30. The creation screen reads these three values from `initialAttributes`. Only the name, model ID, and expected character ID come from the form.
 
 PostgreSQL stores one character per account, including the case-preserving name, model ID, level, experience, strength, defense, speed, current and maximum HP, gold, and creation time.
 
@@ -87,11 +87,13 @@ Use the Button loading state for pending requests. It displays a centered spinne
 
 The API owns item definitions, backpack capacity, equipment modifiers and consumable effects. PostgreSQL stores stable entry IDs, catalog IDs, quantities and equipped slots in `character_items`. One entry occupies one backpack slot, including a stack. Each character has ten backpack slots and one slot each for a weapon and armor. Equipped items occupy a separate slot.
 
-Character reads, creation and successful inventory commands return the same character shape, including base and effective attributes, backpack entries, equipment, capacity, revision and projections for equipping backpack items. Equipped items use their current effective attributes. The UI uses the returned snapshot for the player bar, inventory and detail. The XP bar remains a visual preview pending progression rules.
+Character reads, creation and successful inventory commands return the same character shape, including base and effective attributes, backpack entries, equipment, capacity, revision and projections for equipping or removing gear. The UI uses the returned snapshot for the player bar, inventory and detail. The XP bars use the current-level balance and `experienceForNextLevel`. The threshold is `null` at level 30.
 
 Use `POST /api/characters/me/inventory/{equip,unequip,use,discard}` with `characterId`, `entryId` and `revision`. Include `quantity` for discard and for consuming multiple units. Omitted consumption quantities default to one. A batch restores HP up to the maximum and rejects quantities beyond the number of units needed to reach that maximum. Authentication and allowed origins apply to the commands. The API acquires the same account lock as character replacement, verifies the character and revision, then persists item and HP changes together. Successful commands increment the revision. Clients reconcile conflicts and uncertain results through the character read.
 
-Initial characters receive 5/100 HP. The starter kit is granted inside character creation when `NODE_ENV` is `development` or `test`. Existing characters keep their current HP and receive no backfill.
+New characters start at full HP. Development and test characters get the simple sword and armor, iron axe and armor, five healing potions and 9,000 XP stars during creation. Existing characters keep their HP and inventory.
+
+Each star grants 1 XP. The authoritative character rules require 20 × the current level to advance and carry the remaining XP between levels. Each level adds 4 current and maximum HP, 0.50 base strength and 0.25 base defense. Level 30 requires 8,700 total XP and resets the current-level balance to zero. XP item responses include `experiencePerUnit` and `maxUsefulQuantity`. The existing consumption command commits stock, progression and revision together. The effective attributes include gear modifiers, while the persisted attributes remain the level-based values.
 
 | Code   | HTTP | Meaning                                           |
 | ------ | ---- | ------------------------------------------------- |
@@ -105,3 +107,5 @@ Initial characters receive 5/100 HP. The starter kit is granted inside character
 | INV-08 | 409  | Backpack is full                                  |
 | INV-09 | 500  | Inventory request failed                          |
 | INV-10 | 409  | Quantity exceeds the units needed to restore HP   |
+| INV-11 | 409  | Character has already reached the level cap       |
+| INV-12 | 409  | Quantity would waste XP beyond the level cap      |

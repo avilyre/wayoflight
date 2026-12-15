@@ -1,11 +1,11 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import { ResourceBar, previewExperience } from './resource-bar'
+import { ExperienceBar, ResourceBar } from './resource-bar'
 
 afterEach(cleanup)
 
-it('shows the temporary experience value at half width with the experience token', () => {
-  render(<ResourceBar resource="experience" {...previewExperience} />)
+it('shows the official experience value at half width with the experience token', () => {
+  render(<ExperienceBar value={50} max={100} />)
   const bar = screen.getByRole('progressbar', { name: 'Experiência' })
   const fill = bar.firstElementChild as HTMLElement
   expect(bar.textContent).toBe('50/100')

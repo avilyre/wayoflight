@@ -11,6 +11,7 @@ const player: Character = {
   modelId: 'male-01',
   level: 1,
   experience: 0,
+  experienceForNextLevel: 20,
   gold: 0,
   currentHp: 95,
   maxHp: 100,
@@ -62,13 +63,17 @@ it('projects every attribute in order and rounds fractional differences to game 
   rerender(
     <ItemAttributeComparison
       player={player}
-      entry={{ ...entry, equippedSlot: 'weapon' }}
+      entry={{
+        ...entry,
+        equippedSlot: 'weapon',
+        projectedAttributes: { strength: 27.21, defense: 30.51, speed: 30 },
+      }}
       projectedHp={95}
     />,
   )
   expect(
     screen.getAllByRole('definition').map((row) => row.lastChild?.textContent),
-  ).toEqual(['95/100 (0)', '30,21 (0)', '30 (0)', '30,51 (0)'])
+  ).toEqual(['95/100 (0)', '27,21 (-3)', '30 (0)', '30,51 (0)'])
 })
 
 it.each([
