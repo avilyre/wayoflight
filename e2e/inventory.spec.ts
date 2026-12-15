@@ -127,10 +127,11 @@ test('equips, consumes and permanently discards items with server persistence', 
   await page.reload()
   await open.click()
   await gear.getByRole('button', { name: 'Espada Simples' }).click()
-  await expect(sword.getByText('30 (-3)', { exact: true })).toHaveCSS(
-    'color',
-    'rgb(146, 47, 43)',
-  )
+  const neutral = sword.getByText('33 (0)', { exact: true })
+  await expect(neutral).toHaveCount(2)
+  for (const attribute of await neutral.all()) {
+    await expect(attribute).toHaveCSS('color', 'rgb(150, 121, 95)')
+  }
   await expect(sword.getByRole('button', { name: 'Descartar' })).toHaveCount(0)
   await capture('05-espada-equipada-320')
   await sword.getByRole('button', { name: 'Desequipar' }).click()
@@ -139,7 +140,7 @@ test('equips, consumes and permanently discards items with server persistence', 
   const potion = page.getByRole('dialog', { name: 'Poção de Vida' })
   const selection = potion.getByLabel('Quantidade selecionada')
   const slider = potion.getByRole('slider', {
-    name: 'Quantidade para descarte',
+    name: 'Quantidade',
   })
   const mutations: string[] = []
   page.on('request', (request) => {
@@ -167,16 +168,50 @@ test('equips, consumes and permanently discards items with server persistence', 
   await expect(slider).toHaveValue('5')
   const use = potion.getByRole('button', { name: 'Consumir' })
   await expect(use).toHaveAttribute('data-variant', 'solid')
+  await expect(use).toBeDisabled()
+  await expect(potion.getByRole('button', { name: 'Descartar' })).toBeEnabled()
+  await slider.press('Home')
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveValue('2')
+  await expect(potion.getByText('65/100 (+60)', { exact: true })).toBeVisible()
+  await capture('14-pocao-slider-dois-320')
   await use.click()
-  await expect(potion.getByText('35/100')).toBeVisible()
-  await expect(potion.getByText('Disponível: 4')).toBeVisible()
-  await expect(selection).toHaveText('4x')
+  const consumeTwo = page.getByRole('dialog', { name: 'Consumir itens?' })
+  await expect(consumeTwo.getByText('Poção de Vida · 2 unidades')).toBeVisible()
+  await expect(consumeTwo.getByText('Vida 5/100 › 65/100 (+60)')).toBeVisible()
+  await capture('15-confirmacao-consumo-320')
+  await page.keyboard.press('Escape')
+  await expect(use).toBeFocused()
+  await expect(slider).toHaveValue('2')
+  expect(mutations).toHaveLength(0)
+  await use.click()
+  const consumptionGate = Promise.withResolvers<void>()
+  await page.route(
+    '**/inventory/use',
+    async (route) => {
+      await consumptionGate.promise
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  const request = page.waitForRequest('**/inventory/use')
+  try {
+    await consumeTwo.getByRole('button', { name: 'Consumir' }).click()
+    expect((await request).postDataJSON()).toMatchObject({ quantity: 2 })
+    await expect(
+      consumeTwo.getByRole('button', { name: 'Consumindo' }),
+    ).toBeDisabled()
+    await page.keyboard.press('Enter')
+    await expect(consumeTwo).toBeVisible()
+    expect(mutations).toHaveLength(1)
+  } finally {
+    consumptionGate.resolve()
+  }
+  await expect(potion.getByText('65/100', { exact: true })).toBeVisible()
+  await expect(potion.getByText('Disponível: 3')).toBeVisible()
+  await expect(selection).toHaveText('1x')
   await capture('06-pocao-apos-consumo-320')
-  await use.click()
-  await expect(potion.getByText('65/100')).toBeVisible()
-  await expect(slider).toHaveAttribute('max', '3')
-  await expect(slider).toBeEnabled()
-  await slider.press('ArrowLeft')
+  await slider.press('ArrowRight')
   await expect(slider).toHaveValue('2')
   const discardPotion = potion.getByRole('button', { name: 'Descartar' })
   let writeRequests = 0
@@ -200,7 +235,12 @@ test('equips, consumes and permanently discards items with server persistence', 
   await expect(slider).toBeDisabled()
   await expect(potion.getByText('Após o uso')).toHaveCount(0)
   await expect(potions.getByText(/x\d/)).toHaveCount(0)
-  await use.click()
+  const consumeOne = page.getByRole('dialog', { name: 'Consumir item?' })
+  async function consumeSingle() {
+    await use.click()
+    await consumeOne.getByRole('button', { name: 'Consumir' }).click()
+  }
+  await consumeSingle()
   await expect(potion).toHaveCount(0)
   await expect(potions).toHaveCount(0)
   await expect(bag.getByRole('progressbar', { name: 'Vida' })).toHaveText(
@@ -265,7 +305,7 @@ test('equips, consumes and permanently discards items with server persistence', 
     currentHp: 95,
     strength: 30,
     defense: 33,
-    inventoryRevision: 8,
+    inventoryRevision: 7,
     inventory: [],
   })
 
@@ -286,7 +326,7 @@ test('equips, consumes and permanently discards items with server persistence', 
   await open.click()
   await potions.click()
   for (const hp of ['35/100', '65/100', '95/100']) {
-    await use.click()
+    await consumeSingle()
     await expect(potion.getByText(hp, { exact: true })).toBeVisible()
   }
   await expect(potion.getByText('100/100 (+5)', { exact: true })).toHaveCSS(
@@ -294,7 +334,7 @@ test('equips, consumes and permanently discards items with server persistence', 
     'rgb(117, 154, 40)',
   )
   await capture('13-pocao-cura-parcial-320')
-  await use.click()
+  await consumeSingle()
   await expect(potion.getByText('100/100 (0)', { exact: true })).toHaveCSS(
     'color',
     'rgb(150, 121, 95)',
@@ -302,4 +342,7 @@ test('equips, consumes and permanently discards items with server persistence', 
   await expect(use).toBeDisabled()
   await expect(slider).toBeDisabled()
   await expect(potion.getByText('Disponível: 1')).toBeVisible()
+  await expect(potion.getByText('Sua vida já está cheia.')).toHaveCount(0)
+  await expect(potion.getByRole('button', { name: 'Descartar' })).toBeEnabled()
+  await capture('16-vida-cheia-320')
 })

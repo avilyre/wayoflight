@@ -87,9 +87,9 @@ Use the Button loading state for pending requests. It displays a centered spinne
 
 The API owns item definitions, backpack capacity, equipment modifiers and consumable effects. PostgreSQL stores stable entry IDs, catalog IDs, quantities and equipped slots in `character_items`. One entry occupies one backpack slot, including a stack. Each character has ten backpack slots and one slot each for a weapon and armor. Equipped items occupy a separate slot.
 
-Character reads, creation and successful inventory commands return the same character shape, including base and effective attributes, backpack entries, equipment, capacity, revision and equipment projections. The UI uses the returned snapshot for the player bar, inventory and detail. The XP bar remains a visual preview pending progression rules.
+Character reads, creation and successful inventory commands return the same character shape, including base and effective attributes, backpack entries, equipment, capacity, revision and projections for equipping backpack items. Equipped items use their current effective attributes. The UI uses the returned snapshot for the player bar, inventory and detail. The XP bar remains a visual preview pending progression rules.
 
-Use `POST /api/characters/me/inventory/{equip,unequip,use,discard}` with `characterId`, `entryId` and `revision`. Include `quantity` for discard. Authentication and allowed origins apply to the commands. The API acquires the same account lock as character replacement, verifies the character and revision, then persists item and HP changes together. Successful commands increment the revision. Clients reconcile conflicts and uncertain results through the character read.
+Use `POST /api/characters/me/inventory/{equip,unequip,use,discard}` with `characterId`, `entryId` and `revision`. Include `quantity` for discard and for consuming multiple units. Omitted consumption quantities default to one. A batch restores HP up to the maximum and rejects quantities beyond the number of units needed to reach that maximum. Authentication and allowed origins apply to the commands. The API acquires the same account lock as character replacement, verifies the character and revision, then persists item and HP changes together. Successful commands increment the revision. Clients reconcile conflicts and uncertain results through the character read.
 
 Initial characters receive 5/100 HP. The starter kit is granted inside character creation when `NODE_ENV` is `development` or `test`. Existing characters keep their current HP and receive no backfill.
 
@@ -104,3 +104,4 @@ Initial characters receive 5/100 HP. The starter kit is granted inside character
 | INV-07 | 409  | Equipped item must be unequipped before discard   |
 | INV-08 | 409  | Backpack is full                                  |
 | INV-09 | 500  | Inventory request failed                          |
+| INV-10 | 409  | Quantity exceeds the units needed to restore HP   |

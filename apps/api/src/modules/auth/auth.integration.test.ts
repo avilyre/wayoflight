@@ -501,8 +501,8 @@ describe('character creation', () => {
       'INV-07',
     )
     const uses = await Promise.all([
-      command('use', potion.id, 1),
-      command('use', potion.id, 1),
+      command('use', potion.id, 1, { quantity: 2 }),
+      command('use', potion.id, 1, { quantity: 2 }),
     ])
     expect(uses.map((response) => response.statusCode).sort()).toEqual([
       200, 409,
@@ -511,18 +511,23 @@ describe('character creation', () => {
       uses.find((response) => response.statusCode === 409)?.json(),
     ).toEqual({ error: { code: 'INV-03' } })
     await rejects(
-      command('discard', potion.id, 2, { quantity: 5 }),
+      command('discard', potion.id, 2, { quantity: 4 }),
       409,
       'INV-04',
     )
+    await rejects(command('use', potion.id, 2, { quantity: 3 }), 409, 'INV-10')
+    await rejects(command('use', potion.id, 2, { quantity: 4 }), 409, 'INV-04')
+    for (const quantity of [null, 0, -1, 1.5, '2']) {
+      await rejects(command('use', potion.id, 2, { quantity }), 400, 'INV-01')
+    }
     const current = (await read(cookie)).json().character
     expect(current).toMatchObject({
-      currentHp: 35,
+      currentHp: 65,
       inventoryRevision: 2,
       strength: 33,
     })
     expect(current.inventory).toContainEqual(
-      expect.objectContaining({ id: potion.id, quantity: 4 }),
+      expect.objectContaining({ id: potion.id, quantity: 3 }),
     )
     const replacement = await create(cookie, 'Kaelor', character.id)
     expect(replacement.statusCode).toBe(201)
@@ -556,11 +561,7 @@ describe('character creation', () => {
       [character.id],
     )
     const fullBackpack = (await read(cookie)).json().character
-    expect(fullBackpack.equipment.weapon.projectedAttributes).toEqual({
-      strength: 30,
-      speed: 30,
-      defense: 30,
-    })
+    expect(fullBackpack.equipment.weapon.projectedAttributes).toBeNull()
     const blocked = await command('unequip', sword.id, 1)
     expect(blocked.statusCode).toBe(409)
     expect(blocked.json()).toEqual({ error: { code: 'INV-08' } })

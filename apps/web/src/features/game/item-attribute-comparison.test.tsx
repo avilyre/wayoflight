@@ -41,7 +41,9 @@ it('projects every attribute in order and rounds fractional differences to game 
     modifiers: { strength: 0.1, defense: -0.12 },
     projectedAttributes: { strength: 30.31, speed: 30, defense: 30.39 },
   }
-  render(<ItemAttributeComparison player={player} entry={entry} />)
+  const { rerender } = render(
+    <ItemAttributeComparison player={player} entry={entry} projectedHp={95} />,
+  )
   expect(screen.getAllByRole('term').map((row) => row.textContent)).toEqual([
     'Vida',
     'Força',
@@ -57,6 +59,16 @@ it('projects every attribute in order and rounds fractional differences to game 
   expect(screen.getByText('30 (0)').className).toContain(
     'text-[var(--text-tertiary)]',
   )
+  rerender(
+    <ItemAttributeComparison
+      player={player}
+      entry={{ ...entry, equippedSlot: 'weapon' }}
+      projectedHp={95}
+    />,
+  )
+  expect(
+    screen.getAllByRole('definition').map((row) => row.lastChild?.textContent),
+  ).toEqual(['95/100 (0)', '30,21 (0)', '30 (0)', '30,51 (0)'])
 })
 
 it.each([
@@ -66,6 +78,7 @@ it.each([
   render(
     <ItemAttributeComparison
       player={{ ...player, currentHp }}
+      projectedHp={100}
       entry={{
         ...item,
         type: 'consumable',

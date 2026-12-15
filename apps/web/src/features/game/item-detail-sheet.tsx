@@ -37,13 +37,12 @@ export function ItemDetailSheet({
   const sliderId = useId()
   const [selected, setSelected] = useState(1)
   const [confirmation, setConfirmation] = useState<{
+    action: 'use' | 'discard'
     quantity: number
     revision: number
   } | null>(null)
   const confirm =
-    confirmation?.revision === player.inventoryRevision
-      ? confirmation.quantity
-      : null
+    confirmation?.revision === player.inventoryRevision ? confirmation : null
   const quantity = Math.min(selected, entry.quantity)
   const image = getItemImage(entry.image)
   const equipped = entry.equippedSlot !== null
@@ -55,20 +54,31 @@ export function ItemDetailSheet({
       : 'Armadura'
   const action = consumable ? 'use' : equipped ? 'unequip' : 'equip'
   const label = consumable ? 'Consumir' : equipped ? 'Desequipar' : 'Equipar'
-  const fullHealth = player.currentHp >= player.maxHp
+  const missingHp = player.maxHp - player.currentHp
+  const healing = consumable ? entry.healing : 0
+  const usefulQuantity = healing > 0 ? Math.ceil(missingHp / healing) : 0
+  const exceedsUsefulQuantity =
+    consumable && missingHp > 0 && quantity > usefulQuantity
+  const projectedHp = player.currentHp + Math.min(missingHp, healing * quantity)
+  const confirmingUse = confirm?.action === 'use'
+  const confirmLabel = confirmingUse ? 'Consumir' : 'Descartar'
   const bagFull =
     equipped && player.inventory.length >= player.inventoryCapacity
 
-  async function discard(amount: number) {
-    if (await onAction('discard', amount)) {
+  function requestConfirmation(action: 'use' | 'discard') {
+    setConfirmation({ action, quantity, revision: player.inventoryRevision })
+  }
+
+  async function confirmAction() {
+    if (confirm && (await onAction(confirm.action, confirm.quantity))) {
       setConfirmation(null)
       setSelected(1)
     }
   }
 
-  async function runPrimary() {
-    if ((await onAction(action)) && consumable)
-      setSelected(Math.min(quantity, Math.max(1, entry.quantity - 1)))
+  function runPrimary() {
+    if (action === 'use') requestConfirmation(action)
+    else void onAction(action)
   }
 
   const feedback = error && (
@@ -94,12 +104,7 @@ export function ItemDetailSheet({
               <Button
                 variant="outline"
                 disabled={pending !== null}
-                onClick={() =>
-                  setConfirmation({
-                    quantity,
-                    revision: player.inventoryRevision,
-                  })
-                }
+                onClick={() => requestConfirmation('discard')}
               >
                 Descartar
               </Button>
@@ -107,11 +112,13 @@ export function ItemDetailSheet({
             <Button
               variant="solid"
               disabled={
-                pending !== null || (consumable && fullHealth) || bagFull
+                pending !== null ||
+                (consumable && quantity > usefulQuantity) ||
+                bagFull
               }
               loading={pending === action}
               loadingLabel="Atualizando"
-              onClick={() => void runPrimary()}
+              onClick={runPrimary}
             >
               {label}
             </Button>
@@ -122,12 +129,15 @@ export function ItemDetailSheet({
           <Text as="p" variant="body-sm" tone="tertiary">
             {entry.description}
           </Text>
-          <ItemAttributeComparison player={player} entry={entry} />
+          <ItemAttributeComparison
+            player={player}
+            entry={entry}
+            projectedHp={projectedHp}
+          />
           {entry.stackable && (
             <div className="space-y-2">
               <QuantitySlider
                 id={sliderId}
-                label="Quantidade para descarte"
                 value={quantity}
                 max={entry.quantity}
                 disabled={pending !== null}
@@ -138,9 +148,11 @@ export function ItemDetailSheet({
               </p>
             </div>
           )}
-          {consumable && fullHealth && (
+          {exceedsUsefulQuantity && (
             <Text as="p" variant="body-sm">
-              Sua vida já está cheia.
+              Para recuperar a vida, selecione até{' '}
+              {number.format(usefulQuantity)}{' '}
+              {usefulQuantity === 1 ? 'unidade' : 'unidades'}.
             </Text>
           )}
           {bagFull && (
@@ -154,22 +166,24 @@ export function ItemDetailSheet({
       {confirm !== null && (
         <ConfirmationModal
           open
-          title={confirm === 1 ? 'Descartar item?' : 'Descartar itens?'}
-          danger
+          title={`${confirmLabel} ${confirm.quantity === 1 ? 'item' : 'itens'}?`}
+          danger={!confirmingUse}
           cancelLabel="Cancelar"
-          confirmLabel="Descartar"
+          confirmLabel={confirmLabel}
           onCancel={() => setConfirmation(null)}
-          onConfirm={() => void discard(confirm)}
-          loading={pending === 'discard'}
-          loadingLabel="Descartando"
+          onConfirm={() => void confirmAction()}
+          loading={pending === confirm.action}
+          loadingLabel={confirmingUse ? 'Consumindo' : 'Descartando'}
         >
           <div className="space-y-2">
             <Text as="p">
-              {entry.name} · {number.format(confirm)}{' '}
-              {confirm === 1 ? 'unidade' : 'unidades'}
+              {entry.name} · {number.format(confirm.quantity)}{' '}
+              {confirm.quantity === 1 ? 'unidade' : 'unidades'}
             </Text>
             <Text as="p" variant="body-sm">
-              Esta ação é permanente.
+              {confirmingUse
+                ? `Vida ${number.format(player.currentHp)}/${number.format(player.maxHp)} › ${number.format(projectedHp)}/${number.format(player.maxHp)} (+${number.format(projectedHp - player.currentHp)})`
+                : 'Esta ação é permanente.'}
             </Text>
             {feedback}
           </div>

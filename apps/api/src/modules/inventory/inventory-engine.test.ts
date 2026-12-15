@@ -67,21 +67,25 @@ describe('inventory rules', () => {
     )
   })
 
-  it('heals one unit at a time, respects maximum HP and removes an exhausted stack', () => {
-    const entries: Entry[] = addItem([], potion, 2, ids())
-    const initial = { entries, currentHp: 65, maxHp: 100 }
+  it('consumes a batch and caps the last unit at maximum HP', () => {
+    const entries: Entry[] = addItem([], potion, 4, ids())
+    const initial = { entries, currentHp: 5, maxHp: 100 }
     const first = applyInventoryAction(initial, 'use', '1', 2)
-    expect(first.currentHp).toBe(95)
-    expect(first.entries[0]?.quantity).toBe(1)
-    const second = applyInventoryAction(first, 'use', '1')
+    expect(first.currentHp).toBe(65)
+    expect(first.entries[0]?.quantity).toBe(2)
+    const second = applyInventoryAction(first, 'use', '1', 2)
     expect(second.currentHp).toBe(100)
     expect(second.entries).toEqual([])
     expect(() =>
       applyInventoryAction({ ...initial, currentHp: 100 }, 'use', '1'),
     ).toThrow('INV-06')
-    expect(() => applyInventoryAction(initial, 'discard', '1', 3)).toThrow(
-      'INV-04',
+    expect(() =>
+      applyInventoryAction({ ...initial, currentHp: 95 }, 'use', '1', 2),
+    ).toThrow('INV-10')
+    expect(() => applyInventoryAction(initial, 'use', '1', 5)).toThrow('INV-04')
+    expect(() => applyInventoryAction(initial, 'use', '1', 1.5)).toThrow(
+      'INV-01',
     )
-    expect(entries[0]?.quantity).toBe(2)
+    expect(entries[0]?.quantity).toBe(4)
   })
 })

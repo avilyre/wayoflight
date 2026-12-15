@@ -123,6 +123,8 @@ export const characterRoutes: FastifyPluginAsync<CharacterOptions> = async (
         if (!body || typeof body !== 'object' || Array.isArray(body))
           return reply.code(400).send(failure(request, 400, 'INV-01'))
         const { characterId, entryId, revision, quantity } = body
+        const hasQuantity = Object.hasOwn(body, 'quantity')
+        const acceptsQuantity = action === 'use' || action === 'discard'
         if (
           typeof characterId !== 'string' ||
           !uuid.test(characterId) ||
@@ -131,8 +133,9 @@ export const characterRoutes: FastifyPluginAsync<CharacterOptions> = async (
           typeof revision !== 'number' ||
           !Number.isSafeInteger(revision) ||
           revision < 0 ||
-          Object.keys(body).length !== (action === 'discard' ? 4 : 3) ||
-          (action === 'discard' && typeof quantity !== 'number')
+          Object.keys(body).length !== (hasQuantity ? 4 : 3) ||
+          (hasQuantity && (!acceptsQuantity || typeof quantity !== 'number')) ||
+          (action === 'discard' && !hasQuantity)
         )
           return reply.code(400).send(failure(request, 400, 'INV-01'))
 

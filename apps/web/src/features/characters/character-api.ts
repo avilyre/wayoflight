@@ -26,6 +26,7 @@ const messages: Record<string, string> = {
   'INV-07': 'Desequipe o item antes de descartá-lo.',
   'INV-08': 'A mochila está cheia.',
   'INV-09': 'Não foi possível atualizar o inventário.',
+  'INV-10': 'Selecione apenas a quantidade necessária para recuperar a vida.',
   'CHAR-10': 'Não foi possível conectar ao servidor.',
 }
 
@@ -116,7 +117,7 @@ export function updateInventory(
       characterId: character.id,
       revision: character.inventoryRevision,
       entryId,
-      ...(action === 'discard' && { quantity }),
+      ...((action === 'use' || action === 'discard') && { quantity }),
     },
   )
 }

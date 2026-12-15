@@ -13,16 +13,16 @@ const signed = new Intl.NumberFormat('pt-BR', {
 export function ItemAttributeComparison({
   player,
   entry,
+  projectedHp,
 }: {
   player: Character
   entry: InventoryEntry
+  projectedHp: number
 }) {
   const title = useId()
-  const projected = entry.projectedAttributes ?? player
-  const projectedHp =
-    entry.type === 'consumable'
-      ? Math.min(player.maxHp, player.currentHp + entry.healing)
-      : player.currentHp
+  const projected = entry.equippedSlot
+    ? player
+    : (entry.projectedAttributes ?? player)
   const rows = [
     {
       label: 'Vida',

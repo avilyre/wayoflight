@@ -47,6 +47,6 @@ The Playwright game test checks the protected route, entry from character select
 
 The local API development command enables the starter kit. Use `NODE_ENV=test` for the built E2E server. CI smoke-tests the production image, then uses the same image with a separate database and the test environment for Playwright.
 
-Create a new character and open the inventory to verify 5/100 HP, three occupied backpack slots and the potion counter `x5`. Equip and remove the sword and armor and reload to verify persistence. Consume one potion and verify 35 HP and four remaining. Use Cancelar to verify that discard leaves the stack intact. Confirm a partial discard and verify the remaining quantity. Four uses from full stock should reach 100 HP and leave a potion in the backpack.
+Create a new character and open the inventory to verify 5/100 HP, three occupied backpack slots and the potion counter `x5`. Equip and remove the sword and armor and reload to verify persistence. Select two potions, open the consumption confirmation and verify the preview reads 65/100 HP. Cancel and confirm that stock and HP stay the same. Confirm consumption and verify 65 HP and three remaining. Select two again, confirm discard and verify one remains with HP unchanged. For a fresh character, consuming four potions from full stock should reach 100 HP and leave one potion with Consumir disabled.
 
 Set `INVENTORY_REVIEW_DIR` to an absolute output directory for browser screenshots. The reviewed captures live in [docs/review/inventory](review/inventory).

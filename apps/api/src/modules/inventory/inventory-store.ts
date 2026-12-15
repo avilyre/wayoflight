@@ -11,13 +11,12 @@ import {
 export function presentInventory(base: Attributes, entries: Entry[]) {
   function present(entry: Entry) {
     const definition = itemDefinition(entry.itemId)
-    const action = entry.equippedSlot ? 'unequip' : 'equip'
     return {
       ...entry,
       ...definition,
       projectedAttributes:
-        definition.type !== 'consumable'
-          ? effectiveAttributes(base, projectEquipment(entries, entry, action))
+        definition.type !== 'consumable' && entry.equippedSlot === null
+          ? effectiveAttributes(base, projectEquipment(entries, entry, 'equip'))
           : null,
     }
   }
