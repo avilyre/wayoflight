@@ -174,6 +174,8 @@ test('equips, consumes and permanently discards items with server persistence', 
   await capture('06-pocao-apos-consumo-320')
   await use.click()
   await expect(potion.getByText('65/100')).toBeVisible()
+  await expect(slider).toHaveAttribute('max', '3')
+  await expect(slider).toBeEnabled()
   await slider.press('ArrowLeft')
   await expect(slider).toHaveValue('2')
   const discardPotion = potion.getByRole('button', { name: 'Descartar' })
