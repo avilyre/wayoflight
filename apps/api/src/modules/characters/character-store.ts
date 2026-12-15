@@ -1,6 +1,12 @@
+import { randomUUID } from 'node:crypto'
+import { starterKit } from '../inventory/item-catalog.js'
+import { addItem, type Entry } from '../inventory/inventory-engine.js'
+import { persistEntries } from '../inventory/inventory-store.js'
+import { presentInventory } from '../inventory/inventory-presenter.js'
 import type { Pool, PoolClient } from 'pg'
 
 export const modelId = 'male-01'
+const initialHealth = { currentHp: 5, maxHp: 100 }
 export const initialAttributes = { strength: 30, defense: 30, speed: 30 }
 export function isCharacterName(value: unknown): value is string {
   return (
@@ -24,21 +30,61 @@ interface CharacterRow {
   maxHp: number
   gold: number
   createdAt: Date
+  inventoryRevision: number
 }
 
 const columns = `id, name, model_id AS "modelId", level, experience,
     strength::float8 AS strength, defense::float8 AS defense, speed::float8 AS speed,
-    current_hp AS "currentHp", max_hp AS "maxHp", gold, created_at AS "createdAt"`
+    current_hp AS "currentHp", max_hp AS "maxHp", gold, created_at AS "createdAt", inventory_revision AS "inventoryRevision"`
+
+export function presentCharacter(character: CharacterRow, entries: Entry[]) {
+  const { strength, defense, speed } = character
+  return {
+    ...character,
+    ...presentInventory({ strength, defense, speed }, entries),
+  }
+}
+
+export async function readCharacter(pool: Pool | PoolClient, userId: string) {
+  const result = await pool.query<CharacterRow & { entries: Entry[] }>(
+    `SELECT ${columns},
+      COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+          'id', id, 'itemId', item_id, 'quantity', quantity, 'equippedSlot', equipped_slot
+        ) ORDER BY created_at, id)
+        FROM character_items WHERE character_id = characters.id
+      ), '[]'::jsonb) AS entries
+      FROM characters WHERE user_id = $1`,
+    [userId],
+  )
+  return result.rows[0]
+}
 
 export async function currentCharacter(
   pool: Pool | PoolClient,
   userId: string,
 ) {
-  const result = await pool.query<CharacterRow>(
-    `SELECT ${columns} FROM characters WHERE user_id = $1`,
-    [userId],
+  const row = await readCharacter(pool, userId)
+  if (!row) return null
+  const { entries, ...character } = row
+  return presentCharacter(character, entries)
+}
+
+export async function updateCharacterInventory(
+  client: PoolClient,
+  id: string,
+  currentHp: number,
+) {
+  const updated = await client.query<CharacterRow>(
+    `UPDATE characters SET current_hp = $2, inventory_revision = inventory_revision + 1
+     WHERE id = $1 RETURNING ${columns}`,
+    [id, currentHp],
   )
-  return result.rows[0] ? { ...result.rows[0], inventory: [] } : null
+  return updated.rows[0]!
+}
+
+export async function lockCharacterAccount(client: PoolClient, userId: string) {
+  await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId])
 }
 
 export async function createCharacter(
@@ -50,10 +96,8 @@ export async function createCharacter(
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [
-      userId,
-    ])
-    const current = await currentCharacter(client, userId)
+    await lockCharacterAccount(client, userId)
+    const current = await readCharacter(client, userId)
     if ((current?.id ?? null) !== replaceCharacterId) {
       await client.query('ROLLBACK')
       return { outcome: 'stale' } as const
@@ -65,17 +109,33 @@ export async function createCharacter(
     const result = await client.query<CharacterRow>(
       `INSERT INTO characters
         (user_id, name, model_id, level, experience, strength, defense, speed, current_hp, max_hp, gold)
-        VALUES ($1, $2, $3, 1, 0, $4, $5, $6, 100, 100, 0)
+        VALUES ($1, $2, $3, 1, 0, $4, $5, $6, $7, $8, 0)
         RETURNING ${columns}`,
-      [userId, name, modelId, strength, defense, speed],
+      [
+        userId,
+        name,
+        modelId,
+        strength,
+        defense,
+        speed,
+        initialHealth.currentHp,
+        initialHealth.maxHp,
+      ],
     )
     const character = result.rows[0]
     if (!character) throw new Error('Character insert did not return a row')
+    let entries: Entry[] = []
+    if (
+      process.env.NODE_ENV === 'development' ||
+      process.env.NODE_ENV === 'test'
+    ) {
+      for (const [itemId, quantity] of starterKit)
+        entries = addItem(entries, itemId, quantity, randomUUID)
+      await persistEntries(client, character.id, [], entries)
+    }
+    const response = presentCharacter(character, entries)
     await client.query('COMMIT')
-    return {
-      outcome: 'created',
-      character: { ...character, inventory: [] },
-    } as const
+    return { outcome: 'created', character: response } as const
   } catch (error) {
     await client.query('ROLLBACK')
     if (

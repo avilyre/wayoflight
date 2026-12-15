@@ -18,9 +18,9 @@ The protected routes `/character-creation` and `/character-creation/details` pre
 
 ### Starting state
 
-The API sets level 1, experience 0, gold 0, and 100 current and maximum HP. Strength, defense, and speed each start at 30. The creation screen reads these three values from `initialAttributes`. Only the name, model ID, and expected character ID come from the form.
+The API sets level 1, experience 0, gold 0, 5 current HP, and 100 maximum HP. Strength, defense, and speed each start at 30. The creation screen reads these three values from `initialAttributes`. Only the name, model ID, and expected character ID come from the form.
 
-PostgreSQL stores one character per account, including the case-preserving name, model ID, level, experience, strength, defense, speed, current and maximum HP, gold, and creation time. The API supplies `inventory: []` when it builds the response. Inventory has no stored items in this release.
+PostgreSQL stores one character per account, including the case-preserving name, model ID, level, experience, strength, defense, speed, current and maximum HP, gold, and creation time.
 
 ### Character API
 
@@ -81,4 +81,27 @@ Use the Button loading state for pending requests. It displays a centered spinne
 
 ## Database readiness
 
-`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, and `characters`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
+`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, `characters` (including `inventory_revision`), and `character_items`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
+
+## Inventory
+
+The API owns item definitions, backpack capacity, equipment modifiers and consumable effects. PostgreSQL stores stable entry IDs, catalog IDs, quantities and equipped slots in `character_items`. One entry occupies one backpack slot, including a stack. Each character has ten backpack slots and one slot each for a weapon and armor. Equipped items occupy a separate slot.
+
+Character reads, creation and successful inventory commands return the same character shape, including base and effective attributes, backpack entries, equipment, capacity, revision and projections for equipping backpack items. Equipped items use their current effective attributes. The UI uses the returned snapshot for the player bar, inventory and detail. The XP bar remains a visual preview pending progression rules.
+
+Use `POST /api/characters/me/inventory/{equip,unequip,use,discard}` with `characterId`, `entryId` and `revision`. Include `quantity` for discard and for consuming multiple units. Omitted consumption quantities default to one. A batch restores HP up to the maximum and rejects quantities beyond the number of units needed to reach that maximum. Authentication and allowed origins apply to the commands. The API acquires the same account lock as character replacement, verifies the character and revision, then persists item and HP changes together. Successful commands increment the revision. Clients reconcile conflicts and uncertain results through the character read.
+
+Initial characters receive 5/100 HP. The starter kit is granted inside character creation when `NODE_ENV` is `development` or `test`. Existing characters keep their current HP and receive no backfill.
+
+| Code   | HTTP | Meaning                                           |
+| ------ | ---- | ------------------------------------------------- |
+| INV-01 | 400  | Invalid command or quantity                       |
+| INV-02 | 404  | Entry unavailable for this character              |
+| INV-03 | 409  | Character or inventory revision has changed       |
+| INV-04 | 409  | Insufficient quantity                             |
+| INV-05 | 409  | Action incompatible with the item or its location |
+| INV-06 | 409  | HP is already full                                |
+| INV-07 | 409  | Equipped item must be unequipped before discard   |
+| INV-08 | 409  | Backpack is full                                  |
+| INV-09 | 500  | Inventory request failed                          |
+| INV-10 | 409  | Quantity exceeds the units needed to restore HP   |

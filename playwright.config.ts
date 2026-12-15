@@ -4,6 +4,7 @@ import process from 'node:process'
 export default defineConfig({
   testDir: './e2e',
   workers: 1,
+  globalSetup: './e2e/global-setup.ts',
   use: {
     ...devices['Desktop Chrome'],
     viewport: { width: 375, height: 812 },

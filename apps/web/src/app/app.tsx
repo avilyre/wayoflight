@@ -1,3 +1,4 @@
+import { recoverInventory } from '@/features/characters/inventory-recovery'
 import {
   createBrowserRouter,
   Navigate,
@@ -25,6 +26,7 @@ import { CharacterCreation } from '@/features/characters/character-creation'
 import { CharacterSummary } from '@/features/characters/character-visuals'
 import {
   CharacterError,
+  updateInventory,
   getCharacter,
   getCreationConfig,
   showCharacterError,
@@ -75,7 +77,16 @@ function GameRoute() {
   const { busy, error, logout } = useLogout({ inlineError: true })
   return (
     <GameScreen
+      key={character.id}
       player={character}
+      mutateInventory={updateInventory}
+      recoverInventory={(error) =>
+        recoverInventory(error, character.id, {
+          onSessionExpired: () => void navigate('/login', { replace: true }),
+          onCharacterChanged: () =>
+            void navigate('/character-selection', { replace: true }),
+        })
+      }
       onMenu={() => void navigate('/character-selection')}
       onLogout={() => void logout()}
       logoutBusy={busy}

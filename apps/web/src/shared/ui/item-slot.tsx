@@ -6,7 +6,10 @@ import { Button } from './button'
 interface ItemSlotProps {
   label: string
   children?: ReactNode
+  placeholder?: boolean
   locked?: boolean
+  quantity?: number
+  stackable?: boolean
   disabled?: boolean
   onClick?: () => void
   className?: string
@@ -15,20 +18,41 @@ interface ItemSlotProps {
 export function ItemSlot({
   label,
   children,
+  placeholder = false,
   locked = false,
+  quantity = 1,
+  stackable = false,
   disabled,
   onClick,
   className,
 }: ItemSlotProps) {
+  const showQuantity = !locked && stackable && quantity > 1
+  const accessibleLabel = showQuantity
+    ? `${label}, ${quantity} unidades`
+    : label
+  const count = showQuantity && (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0.5 bottom-0.5 truncate text-right text-xs font-semibold text-[var(--text-primary)] [text-shadow:0_1px_2px_black]"
+    >
+      x{quantity}
+    </span>
+  )
   const frame = cn(
-    'grid aspect-square w-full max-w-16 place-items-center rounded-[var(--rounded-md)] border border-[var(--border)]',
+    'relative grid aspect-square w-full max-w-16 place-items-center rounded-[var(--rounded-md)] border border-[var(--border)]',
     locked ? 'bg-[var(--surface-recessed)]' : 'bg-[var(--surface-slot)]',
     className,
   )
   const content = (
     <span
       aria-hidden="true"
-      className="grid size-3/5 place-items-center text-[var(--text-secondary)] [&>img]:size-full [&>img]:object-contain [&>svg]:size-full [&>svg]:max-w-6"
+      className={cn(
+        'grid place-items-center [&>img]:size-full [&>img]:object-contain [&>svg]:size-full',
+        locked || placeholder ? 'size-3/5' : 'size-3/4',
+        placeholder
+          ? 'text-[var(--text-tertiary)]'
+          : 'text-[var(--text-secondary)]',
+      )}
     >
       {locked ? (
         <img
@@ -47,7 +71,7 @@ export function ItemSlot({
       <Button
         variant="outline"
         size="default"
-        aria-label={label}
+        aria-label={accessibleLabel}
         onClick={onClick}
         disabled={disabled}
         className={cn(
@@ -56,6 +80,7 @@ export function ItemSlot({
         )}
       >
         {content}
+        {count}
       </Button>
     )
   }
@@ -63,7 +88,8 @@ export function ItemSlot({
   return (
     <div className={frame}>
       {content}
-      <span className="sr-only">{label}</span>
+      {count}
+      <span className="sr-only">{accessibleLabel}</span>
     </div>
   )
 }

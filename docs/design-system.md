@@ -35,3 +35,15 @@ Use `ImageActionButton` for round image controls with a required accessible labe
 Use `getGameImage(category, name)` for game artwork. Its typed catalog covers interface WebP icons and character body and portrait artwork. Game style lint checks the new surfaces for hard-coded colors, radii, border widths, and shadows.
 
 Use `ItemSlot` for static inventory spaces and interactive item controls. `SlotGrid` arranges five squares per row, up to 64 px per slot, with the same token for row and column gaps. Both sheets use the shared `BackButton` also found in the authentication header.
+
+## Inventory actions
+
+Use the optional `footerRight` slot for bottom-sheet actions. The circular Voltar control sits on the left. Group actions on the right, with the Outline secondary action before the Solid primary action. Keep the footer visible as the content scrolls. The equipment detail uses Descartar (Outline) and Equipar (Solid), or only Desequipar (Solid) for equipped gear. The potion detail uses Descartar (Outline) and Consumir (Solid).
+
+Use the shared confirmation dialog for permanent discard. Focus starts on Cancelar, and the Solid confirm action uses the danger token. Keep the quantity selector above the bottom-sheet footer.
+
+`ItemSlot` displays a text-only counter such as `x5` at the lower right inside the slot when an item is stackable and the quantity exceeds one. Include the full quantity in the slot's accessible name.
+
+The item detail shows current and projected Vida, Força, Velocidade, and Defesa. Keep the current value and chevron muted. Apply the success, danger, or tertiary token to the entire projected value and its signed difference. Use 14 px text for the description and attributes and the 12 px mono variant for the attributes heading.
+
+Use `QuantitySlider` for stackable item discard. It uses the stack count as its upper limit and disables the control when only one unit remains. Consuming always uses one item. Display the quantity control above the sheet footer. Item slot artwork occupies 80% of the slot, with stack counts overlaid in the lower right.

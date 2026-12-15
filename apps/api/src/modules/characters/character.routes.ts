@@ -1,6 +1,9 @@
+import { characterRequestFailure as failure } from '../character-request-failure.js'
 import { randomInt } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import type { Pool } from 'pg'
+import { inventoryRoutes } from '../inventory/inventory.routes.js'
+import { commandBodyLimitBytes, uuidPattern } from '../request-validation.js'
 import {
   isCharacterName,
   createCharacter,
@@ -62,14 +65,6 @@ export const characterRoutes: FastifyPluginAsync<CharacterOptions> = async (
   app,
   { pool, sessionUser, consumeAttempt },
 ) => {
-  function failure(request: FastifyRequest, status: number, code: string) {
-    request.log[status >= 500 ? 'error' : 'info'](
-      { status, code },
-      'Character request failed',
-    )
-    return { error: { code } }
-  }
-
   app.setErrorHandler((error, request, reply) => {
     const status =
       error instanceof Error && 'statusCode' in error
@@ -94,6 +89,8 @@ export const characterRoutes: FastifyPluginAsync<CharacterOptions> = async (
     if (!user) return reply.code(401).send(failure(request, 401, 'AUTH-06'))
     return { character: await currentCharacter(pool, user.id) }
   })
+
+  await app.register(inventoryRoutes, { pool, sessionUser })
 
   app.get('/creation', async (request, reply) => {
     const user = await sessionUser(request)
@@ -136,7 +133,7 @@ export const characterRoutes: FastifyPluginAsync<CharacterOptions> = async (
 
   app.post(
     '/',
-    { bodyLimit: 4096, prefixTrailingSlash: 'no-slash' },
+    { bodyLimit: commandBodyLimitBytes, prefixTrailingSlash: 'no-slash' },
     async (request, reply) => {
       const user = await sessionUser(request)
       if (!user) return reply.code(401).send(failure(request, 401, 'AUTH-06'))
@@ -149,9 +146,7 @@ export const characterRoutes: FastifyPluginAsync<CharacterOptions> = async (
         !(
           body.replaceCharacterId === null ||
           (typeof body.replaceCharacterId === 'string' &&
-            /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
-              body.replaceCharacterId,
-            ))
+            uuidPattern.test(body.replaceCharacterId))
         )
       )
         return reply.code(400).send(failure(request, 400, 'CHAR-09'))

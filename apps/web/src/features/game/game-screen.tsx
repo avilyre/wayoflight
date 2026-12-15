@@ -2,25 +2,34 @@ import { useState } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
-import { InventorySheet, type InventoryCharacter } from './inventory-sheet'
+import { InventorySheet } from './inventory-sheet'
+import { ItemDetailSheet } from './item-detail-sheet'
+import type { Character } from '@/shared/lib/character'
+import { useInventory, type InventoryOperations } from './use-inventory'
 import { PlayerNavbar } from './player-navbar'
 
 type Sheet = 'inventory' | 'settings'
 
 export function GameScreen({
-  player,
+  player: initialPlayer,
+  mutateInventory,
+  recoverInventory,
   onMenu,
   onLogout,
   logoutBusy,
   logoutError,
-}: {
-  player: InventoryCharacter
+}: InventoryOperations & {
+  player: Character
   onMenu: () => void
   onLogout: () => void
   logoutBusy: boolean
   logoutError?: { message: string; code: string }
 }) {
   const [activeSheet, setActiveSheet] = useState<Sheet | null>(null)
+  const { player, entry, selectItem, act, pending, error } = useInventory(
+    initialPlayer,
+    { mutateInventory, recoverInventory },
+  )
   const close = () => setActiveSheet(null)
 
   return (
@@ -37,7 +46,19 @@ export function GameScreen({
         open={activeSheet === 'inventory'}
         player={player}
         onClose={close}
+        onSelect={selectItem}
       />
+      {entry && activeSheet === 'inventory' && (
+        <ItemDetailSheet
+          key={entry.id}
+          entry={entry}
+          player={player}
+          onClose={() => selectItem(null)}
+          onAction={act}
+          pending={pending}
+          error={error}
+        />
+      )}
       <BottomSheet
         open={activeSheet === 'settings'}
         title="Configurações"

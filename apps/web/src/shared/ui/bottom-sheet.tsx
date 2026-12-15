@@ -12,6 +12,7 @@ interface BottomSheetProps {
   children: ReactNode
   onClose: () => void
   dismissDisabled?: boolean
+  footerRight?: ReactNode
 }
 
 export function BottomSheet({
@@ -23,6 +24,7 @@ export function BottomSheet({
   children,
   onClose,
   dismissDisabled,
+  footerRight,
 }: BottomSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const back = useRef<HTMLButtonElement>(null)
@@ -33,11 +35,13 @@ export function BottomSheet({
     const element = dialog.current
     if (!open || !element) return
     const trigger = document.activeElement
+    const parent = trigger?.closest('dialog.bottom-sheet')
     element.showModal()
     back.current?.focus()
     return () => {
       element.close()
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
+      else parent?.querySelector<HTMLButtonElement>('footer button')?.focus()
     }
   }, [open])
 
@@ -88,8 +92,13 @@ export function BottomSheet({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {children}
         </div>
-        <footer className="shrink-0 border-t border-[var(--border)] px-4 py-3">
+        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-3">
           <BackButton ref={back} onBack={onClose} disabled={dismissDisabled} />
+          {footerRight && (
+            <div className="ml-auto flex flex-wrap justify-end gap-2">
+              {footerRight}
+            </div>
+          )}
         </footer>
       </div>
     </dialog>
