@@ -10,6 +10,8 @@ type Definition = {
   | { type: 'consumable'; stackable: true; healing: number }
 )
 
+const healthPotionHealing = 30
+
 const catalog = new Map<string, Definition>([
   [
     'weapon_simple_sword',
@@ -39,11 +41,11 @@ const catalog = new Map<string, Definition>([
     'cons_health_potion',
     {
       name: 'Poção de Vida',
-      description: 'Recupera até 30 HP, sem ultrapassar a vida máxima.',
+      description: `Recupera até ${healthPotionHealing} HP, sem ultrapassar a vida máxima.`,
       image: 'materials/health_potion',
       type: 'consumable',
       stackable: true,
-      healing: 30,
+      healing: healthPotionHealing,
     },
   ],
 ])

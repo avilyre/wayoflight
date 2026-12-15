@@ -81,7 +81,7 @@ Use the Button loading state for pending requests. It displays a centered spinne
 
 ## Database readiness
 
-`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, and `characters`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
+`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, `characters` (including `inventory_revision`), and `character_items`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
 
 ## Inventory
 

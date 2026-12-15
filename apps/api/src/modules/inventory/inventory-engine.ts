@@ -1,7 +1,9 @@
 import { itemDefinition, type Attributes, type Slot } from './item-catalog.js'
 
 export const inventoryCapacity = 10
-const maxQuantity = 2_147_483_647
+const maxPostgresInteger = 2_147_483_647
+const minimumAttribute = 0
+const minimumSpeed = 1
 
 export interface Entry {
   id: string
@@ -41,7 +43,11 @@ export function backpack(entries: Entry[]) {
 }
 
 function validateQuantity(quantity: number) {
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > maxQuantity)
+  if (
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > maxPostgresInteger
+  )
     throw new InventoryError('INV-01')
 }
 
@@ -79,13 +85,11 @@ export function removeItem(entries: Entry[], entry: Entry, quantity: number) {
   validateQuantity(quantity)
   if (entry.equippedSlot) throw new InventoryError('INV-07')
   if (quantity > entry.quantity) throw new InventoryError('INV-04')
-  return entries.flatMap((candidate) =>
-    candidate.id !== entry.id
-      ? [candidate]
-      : quantity === candidate.quantity
-        ? []
-        : [{ ...candidate, quantity: candidate.quantity - quantity }],
-  )
+  return entries.flatMap((candidate) => {
+    if (candidate.id !== entry.id) return [candidate]
+    if (quantity === candidate.quantity) return []
+    return [{ ...candidate, quantity: candidate.quantity - quantity }]
+  })
 }
 
 export function projectEquipment(
@@ -94,10 +98,10 @@ export function projectEquipment(
   action: 'equip' | 'unequip',
 ): Entry[] {
   const { type } = itemDefinition(entry.itemId)
-  if (
-    type === 'consumable' ||
-    (action === 'equip') === Boolean(entry.equippedSlot)
-  )
+  const isEquipped = entry.equippedSlot !== null
+  const alreadyEquipped = action === 'equip' && isEquipped
+  const alreadyUnequipped = action === 'unequip' && !isEquipped
+  if (type === 'consumable' || alreadyEquipped || alreadyUnequipped)
     throw new InventoryError('INV-05')
   return entries.map((candidate) => {
     if (candidate.id === entry.id)
@@ -154,8 +158,8 @@ export function effectiveAttributes(
     total.speed += item.modifiers.speed ?? 0
   }
   return {
-    strength: Math.max(0, total.strength),
-    defense: Math.max(0, total.defense),
-    speed: Math.max(1, total.speed),
+    strength: Math.max(minimumAttribute, total.strength),
+    defense: Math.max(minimumAttribute, total.defense),
+    speed: Math.max(minimumSpeed, total.speed),
   }
 }

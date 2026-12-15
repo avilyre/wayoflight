@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { InventorySheet } from './inventory-sheet'
-import { ItemDetailSheet, type ItemFeedback } from './item-detail-sheet'
-import type { Character, ItemAction } from '@/shared/lib/character'
+import { ItemDetailSheet } from './item-detail-sheet'
+import type { Character } from '@/shared/lib/character'
+import { useInventory, type InventoryOperations } from './use-inventory'
 import { PlayerNavbar } from './player-navbar'
 
 type Sheet = 'inventory' | 'settings'
@@ -17,70 +18,19 @@ export function GameScreen({
   onLogout,
   logoutBusy,
   logoutError,
-}: {
+}: InventoryOperations & {
   player: Character
-  mutateInventory: (
-    action: ItemAction,
-    player: Character,
-    id: string,
-    quantity?: number,
-  ) => Promise<{ character: Character }>
-  recoverInventory: (
-    error: unknown,
-  ) => Promise<{ feedback: ItemFeedback; character?: Character | null }>
   onMenu: () => void
   onLogout: () => void
   logoutBusy: boolean
   logoutError?: { message: string; code: string }
 }) {
   const [activeSheet, setActiveSheet] = useState<Sheet | null>(null)
-  const [player, setPlayer] = useState(initialPlayer)
-  const [selected, setSelected] = useState<string | null>(null)
-  const [pending, setPending] = useState<ItemAction | null>(null)
-  const [error, setError] = useState<ItemFeedback | null>(null)
-  const inFlight = useRef(false)
-  const entry = [
-    ...player.inventory,
-    player.equipment.weapon,
-    player.equipment.armor,
-  ].find((item) => item?.id === selected)
-
+  const { player, entry, selectItem, act, pending, error } = useInventory(
+    initialPlayer,
+    { mutateInventory, recoverInventory },
+  )
   const close = () => setActiveSheet(null)
-  function selectItem(id: string | null) {
-    setError(null)
-    setSelected(id)
-  }
-
-  async function act(action: ItemAction, quantity?: number) {
-    if (!entry || inFlight.current) return false
-    inFlight.current = true
-    setPending(action)
-    setError(null)
-    try {
-      const { character } = await mutateInventory(
-        action,
-        player,
-        entry.id,
-        quantity,
-      )
-      setPlayer(character)
-      if (
-        action === 'equip' ||
-        action === 'unequip' ||
-        !character.inventory.some((item) => item.id === entry.id)
-      )
-        selectItem(null)
-      return true
-    } catch (failure) {
-      const { feedback, character } = await recoverInventory(failure)
-      if (character) setPlayer(character)
-      setError(feedback)
-      return false
-    } finally {
-      inFlight.current = false
-      setPending(null)
-    }
-  }
 
   return (
     <>

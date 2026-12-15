@@ -6,18 +6,14 @@ import type {
 } from '@/shared/lib/character'
 import { getItemImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
-import { ConfirmationModal } from '@/shared/ui/confirmation-modal'
+import { numberFormatter } from '@/shared/lib/number-format'
+import { getItemDetailModel } from './item-detail-model'
+import { ItemActionConfirmation } from './item-action-confirmation'
+import type { ItemFeedback } from './use-inventory'
 import { Button } from '@/shared/ui/button'
 import { QuantitySlider } from '@/shared/ui/quantity-slider'
 import { ItemAttributeComparison } from './item-attribute-comparison'
 import { Text } from '@/shared/ui/text'
-
-const number = new Intl.NumberFormat('pt-BR')
-
-export interface ItemFeedback {
-  message: string
-  code: string
-}
 
 export function ItemDetailSheet({
   entry,
@@ -43,27 +39,19 @@ export function ItemDetailSheet({
   } | null>(null)
   const confirm =
     confirmation?.revision === player.inventoryRevision ? confirmation : null
-  const quantity = Math.min(selected, entry.quantity)
+  const {
+    quantity,
+    equipped,
+    consumable,
+    type,
+    action,
+    label,
+    usefulQuantity,
+    exceedsUsefulQuantity,
+    projectedHp,
+    bagFull,
+  } = getItemDetailModel(player, entry, selected)
   const image = getItemImage(entry.image)
-  const equipped = entry.equippedSlot !== null
-  const consumable = entry.type === 'consumable'
-  const type = consumable
-    ? 'Consumível'
-    : entry.type === 'weapon'
-      ? 'Arma'
-      : 'Armadura'
-  const action = consumable ? 'use' : equipped ? 'unequip' : 'equip'
-  const label = consumable ? 'Consumir' : equipped ? 'Desequipar' : 'Equipar'
-  const missingHp = player.maxHp - player.currentHp
-  const healing = consumable ? entry.healing : 0
-  const usefulQuantity = healing > 0 ? Math.ceil(missingHp / healing) : 0
-  const exceedsUsefulQuantity =
-    consumable && missingHp > 0 && quantity > usefulQuantity
-  const projectedHp = player.currentHp + Math.min(missingHp, healing * quantity)
-  const confirmingUse = confirm?.action === 'use'
-  const confirmLabel = confirmingUse ? 'Consumir' : 'Descartar'
-  const bagFull =
-    equipped && player.inventory.length >= player.inventoryCapacity
 
   function requestConfirmation(action: 'use' | 'discard') {
     setConfirmation({ action, quantity, revision: player.inventoryRevision })
@@ -144,14 +132,14 @@ export function ItemDetailSheet({
                 onChange={setSelected}
               />
               <p className="text-center text-xs text-[var(--text-secondary)]">
-                Disponível: {number.format(entry.quantity)}
+                Disponível: {numberFormatter.format(entry.quantity)}
               </p>
             </div>
           )}
           {exceedsUsefulQuantity && (
             <Text as="p" variant="body-sm">
               Para recuperar a vida, selecione até{' '}
-              {number.format(usefulQuantity)}{' '}
+              {numberFormatter.format(usefulQuantity)}{' '}
               {usefulQuantity === 1 ? 'unidade' : 'unidades'}.
             </Text>
           )}
@@ -164,30 +152,16 @@ export function ItemDetailSheet({
         </div>
       </BottomSheet>
       {confirm !== null && (
-        <ConfirmationModal
-          open
-          title={`${confirmLabel} ${confirm.quantity === 1 ? 'item' : 'itens'}?`}
-          danger={!confirmingUse}
-          cancelLabel="Cancelar"
-          confirmLabel={confirmLabel}
+        <ItemActionConfirmation
+          entry={entry}
+          player={player}
+          confirmation={confirm}
+          projectedHp={projectedHp}
+          loading={pending === confirm.action}
           onCancel={() => setConfirmation(null)}
           onConfirm={() => void confirmAction()}
-          loading={pending === confirm.action}
-          loadingLabel={confirmingUse ? 'Consumindo' : 'Descartando'}
-        >
-          <div className="space-y-2">
-            <Text as="p">
-              {entry.name} · {number.format(confirm.quantity)}{' '}
-              {confirm.quantity === 1 ? 'unidade' : 'unidades'}
-            </Text>
-            <Text as="p" variant="body-sm">
-              {confirmingUse
-                ? `Vida ${number.format(player.currentHp)}/${number.format(player.maxHp)} › ${number.format(projectedHp)}/${number.format(player.maxHp)} (+${number.format(projectedHp - player.currentHp)})`
-                : 'Esta ação é permanente.'}
-            </Text>
-            {feedback}
-          </div>
-        </ConfirmationModal>
+          feedback={feedback}
+        />
       )}
     </>
   )

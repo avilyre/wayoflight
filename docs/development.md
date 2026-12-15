@@ -41,7 +41,7 @@ For changes to startup, Docker, or persistence, also verify the following with a
 
 ### Game screen validation
 
-The Playwright game test checks the protected route, entry from character selection, reload, responsive player controls, inventory dismissal and focus, read-only inventory access, and the logout failure and retry flow. Set `GAME_SCREENSHOTS` to an absolute directory to capture the navbar, inventory, and settings during the test.
+The Playwright game test checks the protected route, entry from character selection, reload, responsive player controls, inventory dismissal and focus, equipment and backpack slots, and the logout failure and retry flow. Set `GAME_SCREENSHOTS` to an absolute directory to capture the navbar, inventory, and settings during the test.
 
 ### Inventory validation
 

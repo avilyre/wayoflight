@@ -1,3 +1,4 @@
+import { numberFormatter } from '@/shared/lib/number-format'
 import { Shield, Sword } from 'lucide-react'
 import {
   getCharacterImage,
@@ -40,8 +41,6 @@ export function InventoryItemSlot({
     </ItemSlot>
   )
 }
-
-const number = new Intl.NumberFormat('pt-BR')
 
 function CharacterArtwork({
   modelId,
@@ -93,7 +92,7 @@ function CharacterOverview({ player }: { player: Character }) {
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <PlayerLevel level={player.level} />
               <div className="ml-auto">
-                <GoldAmount gold={number.format(player.gold)} />
+                <GoldAmount gold={numberFormatter.format(player.gold)} />
               </div>
             </div>
             <ResourceBar
@@ -121,7 +120,7 @@ function CharacterOverview({ player }: { player: Character }) {
                 className="flex flex-wrap justify-between gap-x-2"
               >
                 <dt>{label}</dt>
-                <dd>{number.format(value)}</dd>
+                <dd>{numberFormatter.format(value)}</dd>
               </div>
             ))}
           </dl>

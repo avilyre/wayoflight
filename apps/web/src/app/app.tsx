@@ -1,3 +1,4 @@
+import { recoverInventory } from '@/features/characters/inventory-recovery'
 import {
   createBrowserRouter,
   Navigate,
@@ -25,7 +26,6 @@ import { CharacterCreation } from '@/features/characters/character-creation'
 import { CharacterSummary } from '@/features/characters/character-visuals'
 import {
   CharacterError,
-  characterErrorFeedback,
   updateInventory,
   getCharacter,
   getCreationConfig,
@@ -80,27 +80,13 @@ function GameRoute() {
       key={character.id}
       player={character}
       mutateInventory={updateInventory}
-      recoverInventory={async (error) => {
-        const feedback = characterErrorFeedback(error, 'INV-09')
-        showCharacterError(error, 'INV-09')
-        if (feedback.code === 'AUTH-06') {
-          void navigate('/login', { replace: true })
-        } else if (['INV-03', 'INV-09', 'CHAR-10'].includes(feedback.code)) {
-          try {
-            const current = await getCharacter()
-            if (current.character?.id !== character.id)
-              void navigate('/character-selection', { replace: true })
-            return { feedback, ...current }
-          } catch (refreshError) {
-            if (
-              refreshError instanceof CharacterError &&
-              refreshError.code === 'AUTH-06'
-            )
-              void navigate('/login', { replace: true })
-          }
-        }
-        return { feedback }
-      }}
+      recoverInventory={(error) =>
+        recoverInventory(error, character.id, {
+          onSessionExpired: () => void navigate('/login', { replace: true }),
+          onCharacterChanged: () =>
+            void navigate('/character-selection', { replace: true }),
+        })
+      }
       onMenu={() => void navigate('/character-selection')}
       onLogout={() => void logout()}
       logoutBusy={busy}

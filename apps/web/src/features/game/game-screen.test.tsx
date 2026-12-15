@@ -71,7 +71,7 @@ it.each([
   },
 )
 
-it('renders official status and opens a read-only inventory with focus restoration', () => {
+it('renders official status and opens the inventory with focus restoration', () => {
   render(
     <GameScreen
       player={player}
