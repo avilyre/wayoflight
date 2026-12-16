@@ -13,14 +13,14 @@ type Definition = {
 )
 
 const healthPotionHealing = 30
+const experiencePerStar = 1
 
 const catalog = new Map<string, Definition>([
   [
     'weapon_simple_sword',
     {
       name: 'Espada Simples',
-      description:
-        'Uma espada básica, confiável para quem está começando a jornada.',
+      description: 'Uma lâmina modesta, comum entre aventureiros iniciantes.',
       image: 'equipments/adventure_sword',
       type: 'weapon',
       stackable: false,
@@ -31,8 +31,7 @@ const catalog = new Map<string, Definition>([
     'armor_simple',
     {
       name: 'Armadura Simples',
-      description:
-        'Uma proteção básica que oferece defesa sem comprometer a mobilidade.',
+      description: 'Uma armadura leve de couro, própria para longas jornadas.',
       image: 'equipments/leather_armor',
       type: 'armor',
       stackable: false,
@@ -43,7 +42,7 @@ const catalog = new Map<string, Definition>([
     'cons_health_potion',
     {
       name: 'Poção de Vida',
-      description: `Recupera até ${healthPotionHealing} HP, sem ultrapassar a vida máxima.`,
+      description: `Um elixir rubro que recupera ${healthPotionHealing} HP.`,
       image: 'materials/health_potion',
       type: 'consumable',
       stackable: true,
@@ -54,18 +53,18 @@ const catalog = new Map<string, Definition>([
     'cons_experience',
     {
       name: 'Experiência',
-      description: 'Concede 1 ponto de experiência por unidade.',
+      description: `Uma estrela cintilante que concede ${experiencePerStar} XP.`,
       image: 'materials/star',
       type: 'consumable',
       stackable: true,
-      experiencePerUnit: 1,
+      experiencePerUnit: experiencePerStar,
     },
   ],
   [
     'weapon_iron_axe',
     {
       name: 'Machado de Ferro',
-      description: 'Aumenta a força e reduz a velocidade.',
+      description: 'Um machado pesado, forjado em ferro bruto.',
       image: 'equipments/steel_axe',
       type: 'weapon',
       stackable: false,
@@ -76,7 +75,7 @@ const catalog = new Map<string, Definition>([
     'armor_iron',
     {
       name: 'Armadura de Ferro',
-      description: 'Aumenta a defesa e reduz a velocidade.',
+      description: 'Placas de ferro sobrepostas, marcadas pelo uso.',
       image: 'equipments/steel_armor',
       type: 'armor',
       stackable: false,

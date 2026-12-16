@@ -51,19 +51,20 @@ The browser tests that need a wounded character use `E2E_DATABASE_URL` to seed o
 
 ### Character progression review
 
-| Check                                          | Expected result                                                                                   |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Create a new character in development or test  | Level 1, 100/100 HP, 0/20 XP and six backpack entries, including 9,000 stars and five potions     |
-| Equip the simple sword and armor               | Effective strength, defense and speed are 33, 33 and 30                                           |
-| Replace them with the iron axe and armor       | Effective stats are 40, 38 and 24. The replacement and removal previews match the resulting stats |
-| Cancel a 10-star confirmation, then consume 10 | Cancellation preserves stock. Consumption gives 10/20 XP with no overlay                          |
-| Consume 10 more stars                          | Level 2, 0/40 XP, 104/104 HP and one overlay                                                      |
-| Consume 130 more stars                         | Level 4, 30/80 XP, 112/112 HP and one overlay showing the combined gains                          |
-| Select 9,000 stars on a fresh character        | The quantity exceeds the useful limit of 8,700 and consumption is disabled                        |
-| Choose Máx. and confirm the amount             | Level 30, 216/216 HP, base stats 44.50, 37.25 and 30, and 300 stars remaining                     |
-| Try using the remaining stars                  | Both XP bars show Máx., the consume button is disabled and stock is preserved                     |
-| Reload after leveling up                       | Character and inventory values persist and the overlay stays closed                               |
-| Open a healing potion at full HP               | Consumption is disabled. The wounded-character test covers capped healing                         |
-| Discard a star after reaching the cap          | Stock decreases while XP and attributes stay the same                                             |
+| Check                                          | Expected result                                                                                    |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Create a new character in development or test  | Level 1, 100/100 HP, 0/20 XP and six backpack entries, including 9,000 stars and five potions      |
+| Equip the simple sword and armor               | Effective strength, defense and speed are 33, 33 and 30                                            |
+| Replace them with the iron axe and armor       | Effective stats are 40, 38 and 24. The replacement and removal previews match the resulting stats  |
+| Cancel a 10-star confirmation, then consume 10 | Cancellation preserves stock. Consumption gives 10/20 XP with no overlay                           |
+| Consume 10 more stars                          | Level 2, 0/40 XP, 104/104 HP and one overlay                                                       |
+| Consume 130 more stars                         | Level 4, 30/80 XP, 112/112 HP and one overlay showing the combined gains                           |
+| Move the slider to 9,000 on a fresh character  | The quantity exceeds the useful limit of 8,700 and consumption is disabled                         |
+| Drag near 8,700 and confirm the snapped value  | Level 30, 216/216 HP, base stats 44.50, 37.25 and 30, and 300 stars remaining                      |
+| Try using the remaining stars                  | Both XP bars show Máx., the consume button is disabled and stock is preserved                      |
+| Reload after leveling up                       | Character and inventory values persist and the overlay stays closed                                |
+| Open a healing potion at full HP               | Consumption is disabled. The wounded-character test covers capped healing                          |
+| Try to unequip while the backpack is full      | A Mochila cheia modal offers only Fechar and returns focus to Desequipar. Free one slot and retry. |
+| Discard a star after reaching the cap          | Stock decreases while XP and attributes stay the same                                              |
 
 Set `INVENTORY_REVIEW_DIR` to an absolute output directory for browser screenshots. The reviewed captures live in [docs/review/inventory](review/inventory).

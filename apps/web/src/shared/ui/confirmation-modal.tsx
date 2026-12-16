@@ -1,18 +1,19 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from './button'
 
-interface ConfirmationModalProps {
+type ConfirmationModalProps = {
   open: boolean
   title: string
   children: ReactNode
-  confirmLabel: string
   cancelLabel: string
   danger?: boolean
   loading?: boolean
   loadingLabel?: string
-  onConfirm: () => void
   onCancel: () => void
-}
+} & (
+  | { confirmLabel: string; onConfirm: () => void }
+  | { confirmLabel?: never; onConfirm?: never }
+)
 
 export function ConfirmationModal({
   open,
@@ -73,26 +74,28 @@ export function ConfirmationModal({
           <Button
             ref={cancel}
             type="button"
-            variant="outline"
+            variant={confirmLabel === undefined ? 'solid' : 'outline'}
             onClick={onCancel}
             disabled={loading}
           >
             {cancelLabel}
           </Button>
-          <Button
-            type="button"
-            variant="solid"
-            className={
-              danger
-                ? '[--button-background:var(--danger)] [--button-foreground:var(--text-primary)]'
-                : undefined
-            }
-            onClick={onConfirm}
-            loading={loading}
-            loadingLabel={loadingLabel}
-          >
-            {confirmLabel}
-          </Button>
+          {confirmLabel !== undefined && (
+            <Button
+              type="button"
+              variant="solid"
+              className={
+                danger
+                  ? '[--button-background:var(--danger)] [--button-foreground:var(--text-primary)]'
+                  : undefined
+              }
+              onClick={onConfirm}
+              loading={loading}
+              loadingLabel={loadingLabel}
+            >
+              {confirmLabel}
+            </Button>
+          )}
         </div>
       </div>
     </dialog>

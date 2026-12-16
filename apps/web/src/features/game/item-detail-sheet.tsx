@@ -10,7 +10,7 @@ import { numberFormatter } from '@/shared/lib/number-format'
 import { getItemDetailModel } from './item-detail-model'
 import { ItemActionConfirmation } from './item-action-confirmation'
 import type { ItemFeedback } from './use-inventory'
-import { Input } from '@/shared/ui/input'
+import { ConfirmationModal } from '@/shared/ui/confirmation-modal'
 import { Button } from '@/shared/ui/button'
 import { QuantitySlider } from '@/shared/ui/quantity-slider'
 import { ItemAttributeComparison } from './item-attribute-comparison'
@@ -33,20 +33,9 @@ export function ItemDetailSheet({
 }) {
   const sliderId = useId()
   const [selected, setSelected] = useState(1)
-  const [typedQuantity, setTypedQuantity] = useState<string | null>(null)
-  const chosen =
-    typedQuantity === null
-      ? Math.min(selected, entry.quantity)
-      : Number(typedQuantity)
-  const validQuantity =
-    (typedQuantity === null || /^\d+$/.test(typedQuantity)) &&
-    Number.isSafeInteger(chosen) &&
-    chosen > 0 &&
-    chosen <= entry.quantity
-  function selectQuantity(value: number) {
-    setSelected(value)
-    setTypedQuantity(null)
-  }
+  const [showBagFull, setShowBagFull] = useState(false)
+  const [dismissedBagError, setDismissedBagError] =
+    useState<ItemFeedback | null>(null)
   const [confirmation, setConfirmation] = useState<{
     action: 'use' | 'discard'
     quantity: number
@@ -62,11 +51,10 @@ export function ItemDetailSheet({
     action,
     label,
     usefulQuantity,
-    exceedsUsefulQuantity,
     projectedHp,
     experience,
     bagFull,
-  } = getItemDetailModel(player, entry, validQuantity ? chosen : selected)
+  } = getItemDetailModel(player, entry, selected)
   const image = getItemImage(entry.image)
 
   function requestConfirmation(action: 'use' | 'discard') {
@@ -76,16 +64,19 @@ export function ItemDetailSheet({
   async function confirmAction() {
     if (confirm && (await onAction(confirm.action, confirm.quantity))) {
       setConfirmation(null)
-      selectQuantity(1)
+      setSelected(1)
     }
   }
 
   function runPrimary() {
     if (action === 'use') requestConfirmation(action)
+    else if (bagFull) setShowBagFull(true)
     else void onAction(action)
   }
 
-  const feedback = error && (
+  const bagError = error?.code === 'INV-08' && equipped
+  const bagNoticeOpen = showBagFull || (bagError && error !== dismissedBagError)
+  const feedback = error && !bagError && (
     <Text as="p" role="alert" variant="body-sm">
       {error.message} {error.code}
     </Text>
@@ -107,7 +98,7 @@ export function ItemDetailSheet({
             {!equipped && (
               <Button
                 variant="outline"
-                disabled={pending !== null || !validQuantity}
+                disabled={pending !== null}
                 onClick={() => requestConfirmation('discard')}
               >
                 Descartar
@@ -116,10 +107,7 @@ export function ItemDetailSheet({
             <Button
               variant="solid"
               disabled={
-                pending !== null ||
-                !validQuantity ||
-                (consumable && quantity > usefulQuantity) ||
-                bagFull
+                pending !== null || (consumable && quantity > usefulQuantity)
               }
               loading={pending === action}
               loadingLabel="Atualizando"
@@ -131,90 +119,38 @@ export function ItemDetailSheet({
         }
       >
         <div className="space-y-3 p-4">
-          <Text as="p" variant="body-sm" tone="tertiary">
-            {entry.description}
-          </Text>
-          {experience === null ? (
-            <ItemAttributeComparison
-              player={player}
-              entry={entry}
-              projectedHp={projectedHp}
-            />
-          ) : (
-            (!validQuantity || quantity <= usefulQuantity) && (
-              <Text as="p" variant="body-sm">
-                {!validQuantity
-                  ? 'Informe uma quantidade inteira dentro do estoque.'
-                  : `Experiência recebida: +${numberFormatter.format(experience)} XP`}
-              </Text>
-            )
-          )}
-          {experience !== null && (
-            <div className="flex items-center gap-2">
-              <label htmlFor={`${sliderId}-exact`} className="text-sm">
-                Quantidade exata
-              </label>
-              <Input
-                id={`${sliderId}-exact`}
-                inputMode="numeric"
-                value={typedQuantity ?? String(quantity)}
-                onChange={(event) =>
-                  setTypedQuantity(event.currentTarget.value)
-                }
-                disabled={pending !== null}
-                aria-invalid={!validQuantity}
-              />
-              <Button
-                variant="outline"
-                disabled={pending !== null || usefulQuantity === 0}
-                onClick={() => selectQuantity(usefulQuantity)}
-              >
-                Máx.
-              </Button>
-            </div>
+          <ItemDescription entry={entry} />
+          {!consumable && (
+            <ItemAttributeComparison player={player} entry={entry} />
           )}
           {entry.stackable && (
-            <div className="space-y-2">
-              <QuantitySlider
-                id={sliderId}
-                value={quantity}
-                max={entry.quantity}
-                disabled={pending !== null}
-                onChange={selectQuantity}
-              />
-              <p className="text-center text-xs text-[var(--text-secondary)]">
-                Disponível: {numberFormatter.format(entry.quantity)}
-              </p>
-            </div>
-          )}
-          {experience !== null && usefulQuantity === 0 && (
-            <Text as="p" variant="body-sm">
-              Nível máximo atingido.
-            </Text>
-          )}
-          {experience !== null &&
-            usefulQuantity > 0 &&
-            validQuantity &&
-            quantity > usefulQuantity && (
-              <Text as="p" variant="body-sm">
-                Limite útil: {numberFormatter.format(usefulQuantity)} unidades.
-              </Text>
-            )}
-          {experience === null && exceedsUsefulQuantity && (
-            <Text as="p" variant="body-sm">
-              Para recuperar a vida, selecione até{' '}
-              {numberFormatter.format(usefulQuantity)}{' '}
-              {usefulQuantity === 1 ? 'unidade' : 'unidades'}.
-            </Text>
-          )}
-          {bagFull && (
-            <Text as="p" variant="body-sm">
-              Libere um espaço na mochila para desequipar.
-            </Text>
+            <QuantitySlider
+              id={sliderId}
+              value={quantity}
+              max={entry.quantity}
+              snapTo={usefulQuantity}
+              disabled={pending !== null}
+              onChange={setSelected}
+            />
           )}
           {confirm === null && feedback}
         </div>
       </BottomSheet>
+      {bagNoticeOpen && (
+        <ConfirmationModal
+          open
+          title="Mochila cheia"
+          cancelLabel="Fechar"
+          onCancel={() => {
+            setShowBagFull(false)
+            setDismissedBagError(error)
+          }}
+        >
+          <Text as="p" variant="body-sm">
+            Libere um espaço na mochila para desequipar este item.
+          </Text>
+        </ConfirmationModal>
+      )}
       {confirm !== null && (
         <ItemActionConfirmation
           entry={entry}
@@ -229,5 +165,36 @@ export function ItemDetailSheet({
         />
       )}
     </>
+  )
+}
+
+function ItemDescription({ entry }: { entry: InventoryEntry }) {
+  const amount =
+    'healing' in entry
+      ? entry.healing
+      : 'experiencePerUnit' in entry
+        ? entry.experiencePerUnit
+        : null
+  const unit = 'healing' in entry ? 'HP' : 'XP'
+  const value = amount === null ? null : `${amount} ${unit}`
+  const start = value === null ? -1 : entry.description.lastIndexOf(value)
+  return (
+    <Text as="p" variant="body-sm" tone="tertiary">
+      {amount !== null && value !== null && start >= 0 ? (
+        <>
+          {entry.description.slice(0, start)}
+          <span
+            className={
+              amount < 0 ? 'text-[var(--danger)]' : 'text-[var(--success)]'
+            }
+          >
+            {numberFormatter.format(amount)} {unit}
+          </span>
+          {entry.description.slice(start + value.length)}
+        </>
+      ) : (
+        entry.description
+      )}
+    </Text>
   )
 }

@@ -13,11 +13,9 @@ const signed = new Intl.NumberFormat('pt-BR', {
 export function ItemAttributeComparison({
   player,
   entry,
-  projectedHp,
 }: {
   player: Character
   entry: InventoryEntry
-  projectedHp: number
 }) {
   const title = useId()
   const projected = entry.projectedAttributes ?? player
@@ -25,7 +23,7 @@ export function ItemAttributeComparison({
     {
       label: 'Vida',
       current: player.currentHp,
-      next: projectedHp,
+      next: player.currentHp,
       max: player.maxHp,
     },
     { label: 'Força', current: player.strength, next: projected.strength },

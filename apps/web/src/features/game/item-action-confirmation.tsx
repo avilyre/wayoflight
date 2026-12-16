@@ -53,13 +53,13 @@ export function ItemActionConfirmation({
           {name} · {numberFormatter.format(quantity)}{' '}
           {quantity === 1 ? 'unidade' : 'unidades'}
         </Text>
-        <Text as="p" variant="body-sm">
-          {confirmingUse && experience !== null
-            ? `Experiência recebida: +${numberFormatter.format(experience)} XP`
-            : confirmingUse
-              ? `Vida ${numberFormatter.format(currentHp)}/${numberFormatter.format(maxHp)} › ${numberFormatter.format(projectedHp)}/${numberFormatter.format(maxHp)} (+${numberFormatter.format(projectedHp - currentHp)})`
-              : 'Esta ação é permanente.'}
-        </Text>
+        {confirmingUse && (
+          <Text as="p" variant="body-sm">
+            {experience !== null
+              ? `Experiência recebida: +${numberFormatter.format(experience)} XP`
+              : `Vida ${numberFormatter.format(currentHp)}/${numberFormatter.format(maxHp)} › ${numberFormatter.format(projectedHp)}/${numberFormatter.format(maxHp)} (+${numberFormatter.format(projectedHp - currentHp)})`}
+          </Text>
+        )}
         {feedback}
       </div>
     </ConfirmationModal>

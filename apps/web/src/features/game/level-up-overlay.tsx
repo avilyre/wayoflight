@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import type { Character } from '@/shared/lib/character'
 import { numberFormatter } from '@/shared/lib/number-format'
@@ -79,8 +80,12 @@ export function LevelUpOverlay({
                 className="flex justify-between gap-3 text-sm tabular-nums"
               >
                 <span>{label}</span>
-                <span>
-                  {numberFormatter.format(before[key])} →{' '}
+                <span className="flex items-center gap-1">
+                  {numberFormatter.format(before[key])}
+                  <ChevronRight
+                    className="size-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   <strong className="text-[var(--success)]">
                     {numberFormatter.format(after[key])}
                   </strong>{' '}

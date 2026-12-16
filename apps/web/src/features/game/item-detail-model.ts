@@ -33,8 +33,6 @@ export function getItemDetailModel(
       : healing > 0
         ? Math.ceil(missingHp / healing)
         : 0
-  const exceedsUsefulQuantity =
-    consumable && missingHp > 0 && quantity > usefulQuantity
   const projectedHp = player.currentHp + Math.min(missingHp, healing * quantity)
   const bagFull =
     equipped && player.inventory.length >= player.inventoryCapacity
@@ -47,7 +45,6 @@ export function getItemDetailModel(
     action,
     label,
     usefulQuantity,
-    exceedsUsefulQuantity,
     projectedHp,
     experience,
     bagFull,

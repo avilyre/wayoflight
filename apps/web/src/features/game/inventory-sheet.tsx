@@ -193,7 +193,6 @@ export function InventorySheet({
     <BottomSheet
       open={open}
       title="Inventário"
-      subtitle={player.name}
       size="expanded"
       onClose={onClose}
       icon={

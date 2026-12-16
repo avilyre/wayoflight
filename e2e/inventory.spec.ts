@@ -238,7 +238,7 @@ test('consumes and discards selected quantities with confirmation and persistenc
       mutations.push(request.url())
   })
   await expect(selection).toHaveText('1x')
-  await expect(potion.getByText('35/100 (+30)', { exact: true })).toHaveCSS(
+  await expect(potion.getByText('30 HP', { exact: true })).toHaveCSS(
     'color',
     'rgb(117, 154, 40)',
   )
@@ -263,7 +263,10 @@ test('consumes and discards selected quantities with confirmation and persistenc
   await slider.press('Home')
   await slider.press('ArrowRight')
   await expect(slider).toHaveValue('2')
-  await expect(potion.getByText('65/100 (+60)', { exact: true })).toBeVisible()
+  await expect(potion.getByText('30 HP', { exact: true })).toBeVisible()
+  await expect(potion.getByRole('heading', { name: 'Atributos' })).toHaveCount(
+    0,
+  )
   await capture(page, '14-pocao-slider-dois-320')
   await use.click()
   const consumeTwo = page.getByRole('dialog', { name: 'Consumir itens?' })
@@ -297,8 +300,14 @@ test('consumes and discards selected quantities with confirmation and persistenc
   } finally {
     consumptionGate.resolve()
   }
-  await expect(potion.getByText('65/100', { exact: true })).toBeVisible()
-  await expect(potion.getByText('Disponível: 3')).toBeVisible()
+  await expect
+    .poll(
+      async () =>
+        (await (await page.request.get('/api/characters/me')).json()).character
+          .currentHp,
+    )
+    .toBe(65)
+  await expect(potion.getByRole('slider')).toHaveAttribute('max', '3')
   await expect(selection).toHaveText('1x')
   await capture(page, '06-pocao-apos-consumo-320')
   await slider.press('ArrowRight')
@@ -320,7 +329,7 @@ test('consumes and discards selected quantities with confirmation and persistenc
   await expect(slider).toHaveValue('2')
   await discardPotion.click()
   await confirm.getByRole('button', { name: 'Descartar' }).click()
-  await expect(potion.getByText('Disponível: 1')).toBeVisible()
+  await expect(potion.getByRole('slider')).toHaveAttribute('max', '1')
   await expect(selection).toHaveText('1x')
   await expect(slider).toBeDisabled()
   await expect(potion.getByText('Após o uso')).toHaveCount(0)
@@ -448,23 +457,17 @@ test('caps healing at maximum HP and keeps the remaining potion', async ({
     await use.click()
     await consumeOne.getByRole('button', { name: 'Consumir' }).click()
   }
-  for (const hp of ['35/100', '65/100', '95/100']) {
+  for (let used = 1; used <= 3; used++) {
     await consumeSingle()
-    await expect(potion.getByText(hp, { exact: true })).toBeVisible()
+    await expect(slider).toHaveAttribute('max', String(5 - used))
   }
-  await expect(potion.getByText('100/100 (+5)', { exact: true })).toHaveCSS(
-    'color',
-    'rgb(117, 154, 40)',
-  )
+  await use.click()
+  await expect(consumeOne.getByText('Vida 95/100 › 100/100 (+5)')).toBeVisible()
   await capture(page, '13-pocao-cura-parcial-320')
-  await consumeSingle()
-  await expect(potion.getByText('100/100 (0)', { exact: true })).toHaveCSS(
-    'color',
-    'rgb(150, 121, 95)',
-  )
+  await consumeOne.getByRole('button', { name: 'Consumir' }).click()
   await expect(use).toBeDisabled()
   await expect(slider).toBeDisabled()
-  await expect(potion.getByText('Disponível: 1')).toBeVisible()
+  await expect(potion.getByRole('slider')).toHaveAttribute('max', '1')
   await expect(potion.getByText('Sua vida já está cheia.')).toHaveCount(0)
   await expect(potion.getByRole('button', { name: 'Descartar' })).toBeEnabled()
   await capture(page, '16-vida-cheia-320')
@@ -523,8 +526,11 @@ test('reconciles a committed consumption after losing the response', async ({
   const confirm = page.getByRole('dialog', { name: 'Consumir item?' })
   await confirm.getByRole('button', { name: 'Consumir' }).click()
   await expect(confirm).toHaveCount(0)
-  await expect(potion.getByText('Disponível: 4')).toBeVisible()
-  await expect(potion.getByText('35/100', { exact: true })).toBeVisible()
+  await expect(potion.getByRole('slider')).toHaveAttribute('max', '4')
+  const { character } = await (
+    await page.request.get('/api/characters/me')
+  ).json()
+  expect(character.currentHp).toBe(35)
   expect(attempts).toBe(1)
 })
 
@@ -537,10 +543,14 @@ test('validates progression and keeps excess stars at the level cap', async ({
   const stars = items.getByRole('button', { name: /Experiência, / })
   const detail = page.getByRole('dialog', { name: 'Experiência' })
   const overlay = page.getByRole('dialog', { name: 'Novo nível' })
-  const quantity = detail.getByLabel('Quantidade exata')
+  const quantity = detail.getByRole('slider', { name: 'Quantidade' })
   const consume = detail.getByRole('button', { name: 'Consumir', exact: true })
 
   await expect(stars).toContainText('x9000')
+  await expect(
+    bag.locator('header').getByText('Inventário', { exact: true }),
+  ).toBeVisible()
+  await expect(bag.locator('header').getByText(/^Bag/)).toHaveCount(0)
   await capture(page, 'progression-01-kit')
   await items.getByRole('button', { name: 'Machado de Ferro' }).click()
   const axe = page.getByRole('dialog', { name: 'Machado de Ferro' })
@@ -553,9 +563,31 @@ test('validates progression and keeps excess stars at the level cap', async ({
     .getByRole('button', { name: 'Equipar' })
     .click()
   await stars.click()
-  await quantity.fill('9000')
+  await expect(detail.getByRole('textbox')).toHaveCount(0)
+  await expect(detail.getByText('1 XP', { exact: true })).toHaveCSS(
+    'color',
+    'rgb(117, 154, 40)',
+  )
+  await expect(detail.getByRole('heading', { name: 'Atributos' })).toHaveCount(
+    0,
+  )
+  const track = (await quantity.boundingBox())!
+  await page.mouse.move(track.x + 8, track.y + track.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(
+    track.x + 8 + ((8700 - 1) / (9000 - 1)) * (track.width - 16) - 3,
+    track.y + track.height / 2,
+    { steps: 10 },
+  )
+  await page.mouse.up()
+  await expect(quantity).toHaveValue('8700')
+  await capture(page, 'progression-08-snap')
+  await quantity.press('ArrowRight')
+  await expect(quantity).toHaveValue('8701')
+  await quantity.press('End')
+  await expect(quantity).toHaveValue('9000')
   await expect(consume).toBeDisabled()
-  await expect(detail.getByText('Limite útil: 8.700 unidades.')).toBeVisible()
+  await expect(detail.getByRole('button', { name: 'Descartar' })).toBeEnabled()
   await capture(page, 'progression-03-batch-limit')
 
   async function spend(amount: string) {
@@ -572,6 +604,7 @@ test('validates progression and keeps excess stars at the level cap', async ({
   await expect(overlay).toHaveCount(0)
   await spend('10')
   await expect(overlay.getByText('104', { exact: true })).toBeVisible()
+  await expect(overlay.locator('svg.lucide-chevron-right')).toHaveCount(3)
   await capture(page, 'progression-04-level-up')
   await page.keyboard.press('Escape')
   await expect(xp).toHaveText('0/40')
@@ -582,8 +615,6 @@ test('validates progression and keeps excess stars at the level cap', async ({
     .click()
   await expect(xp).toHaveText('30/80')
 
-  await detail.getByRole('button', { name: 'Máx.' }).click()
-  await expect(quantity).toHaveValue('8550')
   await spend('8550')
   await expect(overlay.getByText('30', { exact: true })).toBeVisible()
   await capture(page, 'progression-05-level-cap')
@@ -594,7 +625,7 @@ test('validates progression and keeps excess stars at the level cap', async ({
   }
   await page.setViewportSize({ width: 375, height: 812 })
   await page.keyboard.press('Escape')
-  await expect(detail.getByText('Nível máximo atingido.')).toBeVisible()
+  await expect(detail.getByText('Nível máximo atingido.')).toHaveCount(0)
   await expect(consume).toBeDisabled()
   await capture(page, 'progression-06-unused-stars')
   await page.reload()
@@ -607,6 +638,7 @@ test('validates progression and keeps excess stars at the level cap', async ({
   await gear.getByRole('button', { name: 'Machado de Ferro' }).click()
   await expect(axe.getByText('44,5 (-10)', { exact: true })).toBeVisible()
   await axe.getByRole('button', { name: 'Desequipar' }).click()
+  await expect(axe).toHaveCount(0)
   const { character } = await (
     await page.request.get('/api/characters/me')
   ).json()
@@ -620,4 +652,81 @@ test('validates progression and keeps excess stars at the level cap', async ({
     defense: 45.25,
     speed: 28,
   })
+})
+
+test('shows one close action when unequipping with a full backpack', async ({
+  page,
+  baseURL,
+}) => {
+  const { character } = await (
+    await page.request.get('/api/characters/me')
+  ).json()
+  const sword = character.inventory.find(
+    (item: { itemId: string }) => item.itemId === 'weapon_simple_sword',
+  )
+  const equipped = await page.request.post(
+    '/api/characters/me/inventory/equip',
+    {
+      headers: { origin: new URL(baseURL!).origin },
+      data: {
+        characterId: character.id,
+        entryId: sword.id,
+        revision: character.inventoryRevision,
+      },
+    },
+  )
+  expect(equipped.status()).toBe(200)
+  const { gear, items, bag } = await openInventory(page)
+  await gear.getByRole('button', { name: 'Espada Simples' }).click()
+  const detail = page.getByRole('dialog', { name: 'Espada Simples' })
+  const unequip = detail.getByRole('button', { name: 'Desequipar' })
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/inventory/unequip'))
+      requests.push(request.url())
+  })
+  const pool = createPool(process.env.E2E_DATABASE_URL!, { schema: 'public' })
+  try {
+    await pool.query(
+      `INSERT INTO character_items (id, character_id, item_id, quantity)
+       SELECT gen_random_uuid(), $1, 'weapon_simple_sword', 1 FROM generate_series(1, 5)`,
+      [character.id],
+    )
+  } finally {
+    await pool.end()
+  }
+  await unequip.click()
+  const notice = page.getByRole('dialog', { name: 'Mochila cheia' })
+  const close = notice.getByRole('button', { name: 'Fechar' })
+  await expect(notice.getByRole('button')).toHaveCount(1)
+  await expect(close).toBeFocused()
+  expect(requests).toHaveLength(1)
+  await close.click()
+  await unequip.click()
+  await expect(close).toBeFocused()
+  await capture(page, 'progression-09-full-backpack')
+  await close.click()
+  await expect(unequip).toBeFocused()
+  expect(requests).toHaveLength(1)
+  await page.keyboard.press('Escape')
+  await items.getByRole('button', { name: 'Machado de Ferro' }).click()
+  await page
+    .getByRole('dialog', { name: 'Machado de Ferro' })
+    .getByRole('button', { name: 'Equipar' })
+    .click()
+  await expect(bag.getByText('10 itens')).toBeVisible()
+  await items.getByRole('button', { name: 'Espada Simples' }).first().click()
+  await detail.getByRole('button', { name: 'Descartar' }).click()
+  await page
+    .getByRole('dialog', { name: 'Descartar item?' })
+    .getByRole('button', { name: 'Descartar' })
+    .click()
+  await expect(bag.getByText('9 itens')).toBeVisible()
+  await gear.getByRole('button', { name: 'Machado de Ferro' }).click()
+  await page
+    .getByRole('dialog', { name: 'Machado de Ferro' })
+    .getByRole('button', { name: 'Desequipar' })
+    .click()
+  await expect(bag.getByText('10 itens')).toBeVisible()
+  expect(requests).toHaveLength(2)
 })
