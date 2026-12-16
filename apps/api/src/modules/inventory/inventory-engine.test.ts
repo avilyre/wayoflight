@@ -89,3 +89,40 @@ describe('inventory rules', () => {
     expect(entries[0]?.quantity).toBe(4)
   })
 })
+
+it.each([
+  [null, null, 30, 30, 30],
+  [sword, null, 33, 30, 30],
+  ['weapon_iron_axe', null, 40, 30, 26],
+  [null, armor, 30, 33, 30],
+  [null, 'armor_iron', 30, 38, 28],
+  [sword, armor, 33, 33, 30],
+  [sword, 'armor_iron', 33, 38, 28],
+  ['weapon_iron_axe', armor, 40, 33, 26],
+  ['weapon_iron_axe', 'armor_iron', 40, 38, 24],
+] as const)(
+  'combines weapon %s and armor %s without mutating base stats',
+  (weapon, armorId, strength, defense, speed) => {
+    const entries: Entry[] = []
+    if (weapon)
+      entries.push({
+        id: 'weapon',
+        itemId: weapon,
+        quantity: 1,
+        equippedSlot: 'weapon',
+      })
+    if (armorId)
+      entries.push({
+        id: 'armor',
+        itemId: armorId,
+        quantity: 1,
+        equippedSlot: 'armor',
+      })
+    expect(effectiveAttributes(base, entries)).toEqual({
+      strength,
+      defense,
+      speed,
+    })
+    expect(base).toEqual({ strength: 30, defense: 30, speed: 30 })
+  },
+)

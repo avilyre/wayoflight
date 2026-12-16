@@ -42,6 +42,7 @@ const player = {
   maxHp: 100,
   gold: 104,
   experience: 32,
+  experienceForNextLevel: 60,
   strength: 21,
   defense: 17,
   speed: 19,
@@ -93,7 +94,7 @@ it('renders official status and opens the inventory with focus restoration', () 
   expect(
     within(navbar).getByRole('progressbar', { name: 'Experiência' })
       .textContent,
-  ).toBe('50/100')
+  ).toBe('32/60')
   const trigger = within(navbar).getByRole('button', { name: 'Inventário' })
   trigger.focus()
   fireEvent.click(trigger)
@@ -102,8 +103,8 @@ it('renders official status and opens the inventory with focus restoration', () 
   const inventoryXp = within(dialog).getByRole('progressbar', {
     name: 'Experiência',
   })
-  expect(inventoryXp.getAttribute('aria-valuetext')).toBe('50 de 100')
-  expect(inventoryXp.textContent).toBe('50/100')
+  expect(inventoryXp.getAttribute('aria-valuetext')).toBe('32 de 60')
+  expect(inventoryXp.textContent).toBe('32/60')
   const inventoryHealth = within(dialog).getByRole('progressbar', {
     name: 'Vida',
   })

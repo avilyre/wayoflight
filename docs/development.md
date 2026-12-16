@@ -47,6 +47,24 @@ The Playwright game test checks the protected route, entry from character select
 
 The local API development command enables the starter kit. Use `NODE_ENV=test` for the built E2E server. CI smoke-tests the production image, then uses the same image with a separate database and the test environment for Playwright.
 
-Create a new character and open the inventory to verify 5/100 HP, three occupied backpack slots and the potion counter `x5`. Equip and remove the sword and armor and reload to verify persistence. Select two potions, open the consumption confirmation and verify the preview reads 65/100 HP. Cancel and confirm that stock and HP stay the same. Confirm consumption and verify 65 HP and three remaining. Select two again, confirm discard and verify one remains with HP unchanged. For a fresh character, consuming four potions from full stock should reach 100 HP and leave one potion with Consumir disabled.
+The browser tests that need a wounded character use `E2E_DATABASE_URL` to seed only the character created by the test in the disposable database serving the E2E instance.
+
+### Character progression review
+
+| Check                                          | Expected result                                                                                    |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Create a new character in development or test  | Level 1, 100/100 HP, 0/20 XP and six backpack entries, including 9,000 stars and five potions      |
+| Equip the simple sword and armor               | Effective strength, defense and speed are 33, 33 and 30                                            |
+| Replace them with the iron axe and armor       | Effective stats are 40, 38 and 24. The replacement and removal previews match the resulting stats  |
+| Cancel a 10-star confirmation, then consume 10 | Cancellation preserves stock. Consumption gives 10/20 XP with no overlay                           |
+| Consume 10 more stars                          | Level 2, 0/40 XP, 104/104 HP and one overlay                                                       |
+| Consume 130 more stars                         | Level 4, 30/80 XP, 112/112 HP and one overlay showing the combined gains                           |
+| Move the slider to 9,000 on a fresh character  | The quantity exceeds the useful limit of 8,700 and consumption is disabled                         |
+| Drag near 8,700 and confirm the snapped value  | Level 30, 216/216 HP, base stats 44.50, 37.25 and 30, and 300 stars remaining                      |
+| Try using the remaining stars                  | Both XP bars show Máx., the consume button is disabled and stock is preserved                      |
+| Reload after leveling up                       | Character and inventory values persist and the overlay stays closed                                |
+| Open a healing potion at full HP               | Consumption is disabled. The wounded-character test covers capped healing                          |
+| Try to unequip while the backpack is full      | A Mochila cheia modal offers only Fechar and returns focus to Desequipar. Free one slot and retry. |
+| Discard a star after reaching the cap          | Stock decreases while XP and attributes stay the same                                              |
 
 Set `INVENTORY_REVIEW_DIR` to an absolute output directory for browser screenshots. The reviewed captures live in [docs/review/inventory](review/inventory).

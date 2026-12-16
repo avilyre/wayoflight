@@ -46,4 +46,6 @@ Use the shared confirmation dialog for permanent discard. Focus starts on Cancel
 
 The item detail shows current and projected Vida, Força, Velocidade, and Defesa. Keep the current value and chevron muted. Apply the success, danger, or tertiary token to the entire projected value and its signed difference. Use 14 px text for the description and attributes and the 12 px mono variant for the attributes heading.
 
-Use `QuantitySlider` for stackable item discard. It uses the stack count as its upper limit and disables the control when only one unit remains. Consuming always uses one item. Display the quantity control above the sheet footer. Item slot artwork occupies 80% of the slot, with stack counts overlaid in the lower right.
+Use `QuantitySlider` for consuming or discarding stacked items. Its upper limit is the stack count. For consumables, dragging near the largest useful quantity snaps to it. Keyboard selection stays precise, and quantities above the useful limit can be discarded. Display the quantity control above the sheet footer. Item slot artwork occupies 80% of the slot, with stack counts overlaid in the lower right.
+
+The level-up overlay reproduces the Onmaway typography, backdrop and entry animation. It shows one final level and the changed effective attributes after a confirmed gain. The dialog supports Escape and reduced motion. Use the shared modal with a single Solid Fechar action when the player tries to unequip an item with a full backpack.

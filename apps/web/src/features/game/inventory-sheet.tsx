@@ -12,7 +12,7 @@ import { SlotGrid } from '@/shared/ui/slot-grid'
 import { Panel } from '@/shared/ui/panel'
 import { Text } from '@/shared/ui/text'
 import { useState } from 'react'
-import { ResourceBar, previewExperience } from './resource-bar'
+import { ExperienceBar, ResourceBar } from './resource-bar'
 import { GoldAmount, PlayerLevel } from './player-status-display'
 import type { PlayerStatus } from './player-navbar'
 
@@ -100,7 +100,10 @@ function CharacterOverview({ player }: { player: Character }) {
               value={player.currentHp}
               max={player.maxHp}
             />
-            <ResourceBar resource="experience" {...previewExperience} />
+            <ExperienceBar
+              value={player.experience}
+              max={player.experienceForNextLevel}
+            />
           </div>
         </Panel>
         <Panel className="space-y-2 p-3">
@@ -190,7 +193,6 @@ export function InventorySheet({
     <BottomSheet
       open={open}
       title="Inventário"
-      subtitle={player.name}
       size="expanded"
       onClose={onClose}
       icon={

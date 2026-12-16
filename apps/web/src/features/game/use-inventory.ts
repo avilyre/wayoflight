@@ -23,6 +23,10 @@ export function useInventory(
   { mutateInventory, recoverInventory }: InventoryOperations,
 ) {
   const [player, setPlayer] = useState(initialPlayer)
+  const [levelUp, setLevelUp] = useState<{
+    before: Character
+    after: Character
+  } | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [pending, setPending] = useState<ItemAction | null>(null)
   const [error, setError] = useState<ItemFeedback | null>(null)
@@ -51,6 +55,8 @@ export function useInventory(
         quantity,
       )
       setPlayer(character)
+      if (character.level > player.level)
+        setLevelUp({ before: player, after: character })
       if (
         action === 'equip' ||
         action === 'unequip' ||
@@ -69,5 +75,14 @@ export function useInventory(
     }
   }
 
-  return { player, entry, selectItem, act, pending, error }
+  return {
+    player,
+    entry,
+    selectItem,
+    act,
+    pending,
+    error,
+    levelUp,
+    dismissLevelUp: () => setLevelUp(null),
+  }
 }

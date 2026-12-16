@@ -11,6 +11,7 @@ const player: Character = {
   modelId: 'male-01',
   level: 1,
   experience: 0,
+  experienceForNextLevel: 20,
   gold: 0,
   currentHp: 95,
   maxHp: 100,
@@ -42,7 +43,7 @@ it('projects every attribute in order and rounds fractional differences to game 
     projectedAttributes: { strength: 30.31, speed: 30, defense: 30.39 },
   }
   const { rerender } = render(
-    <ItemAttributeComparison player={player} entry={entry} projectedHp={95} />,
+    <ItemAttributeComparison player={player} entry={entry} />,
   )
   expect(screen.getAllByRole('term').map((row) => row.textContent)).toEqual([
     'Vida',
@@ -62,33 +63,14 @@ it('projects every attribute in order and rounds fractional differences to game 
   rerender(
     <ItemAttributeComparison
       player={player}
-      entry={{ ...entry, equippedSlot: 'weapon' }}
-      projectedHp={95}
+      entry={{
+        ...entry,
+        equippedSlot: 'weapon',
+        projectedAttributes: { strength: 27.21, defense: 30.51, speed: 30 },
+      }}
     />,
   )
   expect(
     screen.getAllByRole('definition').map((row) => row.lastChild?.textContent),
-  ).toEqual(['95/100 (0)', '30,21 (0)', '30 (0)', '30,51 (0)'])
-})
-
-it.each([
-  [95, '100/100 (+5)', 'success'],
-  [100, '100/100 (0)', 'text-tertiary'],
-])('shows effective healing at %s HP', (currentHp, expected, tone) => {
-  render(
-    <ItemAttributeComparison
-      player={{ ...player, currentHp }}
-      projectedHp={100}
-      entry={{
-        ...item,
-        type: 'consumable',
-        stackable: true,
-        healing: 30,
-        projectedAttributes: null,
-      }}
-    />,
-  )
-  expect(screen.getByText(expected).className).toContain(
-    `text-[var(--${tone})]`,
-  )
+  ).toEqual(['95/100 (0)', '27,21 (-3)', '30 (0)', '30,51 (0)'])
 })

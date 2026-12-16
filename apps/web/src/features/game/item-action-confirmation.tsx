@@ -16,6 +16,7 @@ interface ItemActionConfirmationProps {
     quantity: number
   }
   projectedHp: number
+  experience: number | null
   loading: boolean
   onCancel: () => void
   onConfirm: () => void
@@ -27,6 +28,7 @@ export function ItemActionConfirmation({
   player: { currentHp, maxHp },
   confirmation: { action, quantity },
   projectedHp,
+  experience,
   loading,
   onCancel,
   onConfirm,
@@ -51,11 +53,13 @@ export function ItemActionConfirmation({
           {name} · {numberFormatter.format(quantity)}{' '}
           {quantity === 1 ? 'unidade' : 'unidades'}
         </Text>
-        <Text as="p" variant="body-sm">
-          {confirmingUse
-            ? `Vida ${numberFormatter.format(currentHp)}/${numberFormatter.format(maxHp)} › ${numberFormatter.format(projectedHp)}/${numberFormatter.format(maxHp)} (+${numberFormatter.format(projectedHp - currentHp)})`
-            : 'Esta ação é permanente.'}
-        </Text>
+        {confirmingUse && (
+          <Text as="p" variant="body-sm">
+            {experience !== null
+              ? `Experiência recebida: +${numberFormatter.format(experience)} XP`
+              : `Vida ${numberFormatter.format(currentHp)}/${numberFormatter.format(maxHp)} › ${numberFormatter.format(projectedHp)}/${numberFormatter.format(maxHp)} (+${numberFormatter.format(projectedHp - currentHp)})`}
+          </Text>
+        )}
         {feedback}
       </div>
     </ConfirmationModal>

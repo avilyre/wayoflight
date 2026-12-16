@@ -1,0 +1,37 @@
+.level-up-overlay::backdrop {
+  background: var(--background-overlay);
+  backdrop-filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .level-up-overlay::backdrop {
+    animation: level-up-backdrop 220ms ease-out both;
+  }
+
+  .level-up-overlay[open] {
+    animation: level-up-enter 320ms cubic-bezier(0.2, 0.8, 0.22, 1) both;
+  }
+}
+
+@keyframes level-up-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes level-up-enter {
+  0% {
+    transform: translateY(14px) scale(0.96);
+    opacity: 0;
+  }
+  65% {
+    transform: translateY(-2px) scale(1.01);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}

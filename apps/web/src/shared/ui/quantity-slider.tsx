@@ -1,10 +1,11 @@
-import type { CSSProperties } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { Text } from './text'
 
 interface QuantitySliderProps {
   id: string
   value: number
   max: number
+  snapTo?: number
   onChange: (value: number) => void
   disabled?: boolean
   label?: string
@@ -15,11 +16,13 @@ export function QuantitySlider({
   id,
   value,
   max,
+  snapTo,
   onChange,
   disabled = false,
   label = 'Quantidade',
   ariaLabel,
 }: QuantitySliderProps) {
+  const pointerActive = useRef(false)
   const upper = Math.max(1, Math.trunc(max))
   const selected = Math.min(upper, Math.max(1, Math.trunc(value)))
   const fill = upper === 1 ? 0 : ((selected - 1) / (upper - 1)) * 100
@@ -50,7 +53,41 @@ export function QuantitySlider({
         value={selected}
         aria-label={ariaLabel}
         disabled={disabled || upper === 1}
-        onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
+        onPointerDown={() => {
+          pointerActive.current = true
+        }}
+        onPointerUp={() => {
+          pointerActive.current = false
+        }}
+        onPointerCancel={() => {
+          pointerActive.current = false
+        }}
+        onBlur={() => {
+          pointerActive.current = false
+        }}
+        onKeyDown={() => {
+          pointerActive.current = false
+        }}
+        onChange={(event) => {
+          const input = event.currentTarget
+          const raw = input.valueAsNumber
+          if (
+            pointerActive.current &&
+            snapTo !== undefined &&
+            snapTo > 1 &&
+            snapTo < upper
+          ) {
+            const reach = Math.max(1, input.getBoundingClientRect().width - 16)
+            const tolerance = Math.min(
+              (6 / reach) * (upper - 1),
+              (snapTo - 1) / 2,
+              (upper - snapTo) / 2,
+            )
+            onChange(Math.abs(raw - snapTo) <= tolerance ? snapTo : raw)
+          } else {
+            onChange(raw)
+          }
+        }}
         style={{ '--quantity-slider-fill': `${fill}%` } as CSSProperties}
         className="quantity-slider"
       />

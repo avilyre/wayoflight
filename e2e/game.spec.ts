@@ -78,12 +78,9 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
   await expect(portrait.locator('..')).toHaveCSS('overflow', 'hidden')
   const health = navbar.getByRole('progressbar', { name: 'Vida' })
   const xp = navbar.getByRole('progressbar', { name: 'Experiência' })
-  await expect(health).toHaveText('5/100')
-  await expect(xp).toHaveText('50/100')
-  await expect(xp.locator('span').first()).toHaveAttribute(
-    'style',
-    /width: 50%/,
-  )
+  await expect(health).toHaveText('100/100')
+  await expect(xp).toHaveText('0/20')
+  await expect(xp.locator('span').first()).toHaveAttribute('style', /width: 0%/)
   const divider = navbar.locator('[data-slot="separator"]')
   await expect(divider).toHaveAttribute('data-orientation', 'vertical')
   await expect(divider.locator('xpath=following-sibling::*[1]')).toContainText(
@@ -164,11 +161,11 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
 
     const inventoryHealth = sheet.getByRole('progressbar', { name: 'Vida' })
     const inventoryXp = sheet.getByRole('progressbar', { name: 'Experiência' })
-    await expect(inventoryHealth).toHaveText('5/100')
-    await expect(inventoryXp).toHaveText('50/100')
+    await expect(inventoryHealth).toHaveText('100/100')
+    await expect(inventoryXp).toHaveText('0/20')
     await expect(inventoryXp.locator('span').first()).toHaveAttribute(
       'style',
-      /width: 50%/,
+      /width: 0%/,
     )
     const inventoryHealthBox = (await inventoryHealth.boundingBox())!
     const inventoryXpBox = (await inventoryXp.boundingBox())!
@@ -326,7 +323,7 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
     expect(
       await level.evaluate((node) => node.scrollWidth <= node.clientWidth),
     ).toBe(true)
-    await expect(xp).toHaveText('50/100')
+    await expect(xp).toHaveText('0/20')
     const value = health.locator('span').last()
     expect(
       await value.evaluate((node) => node.scrollWidth <= node.clientWidth),
