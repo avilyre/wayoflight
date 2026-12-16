@@ -1,4 +1,5 @@
-import { itemDefinition, type Attributes } from './item-catalog.js'
+import type { Attributes } from '../characters/character-stats.js'
+import { itemDefinition } from '../items/item-catalog.js'
 import {
   backpack,
   effectiveAttributes,

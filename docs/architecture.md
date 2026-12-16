@@ -85,7 +85,7 @@ Use the Button loading state for pending requests. It displays a centered spinne
 
 ## Inventory
 
-The API owns item definitions, backpack capacity, equipment modifiers and consumable effects. PostgreSQL stores stable entry IDs, catalog IDs, quantities and equipped slots in `character_items`. One entry occupies one backpack slot, including a stack. Each character has ten backpack slots and one slot each for a weapon and armor. Equipped items occupy a separate slot.
+The items module owns catalog definitions, equipment modifiers and consumable effects. The character module owns the starter kit, and the inventory module applies item definitions to backpack and equipment operations. PostgreSQL stores stable entry IDs, catalog IDs, quantities and equipped slots in `character_items`. One entry occupies one backpack slot, including a stack. Each character has ten backpack slots and one slot each for a weapon and armor. Equipped items occupy a separate slot.
 
 Character reads, creation and successful inventory commands return the same character shape, including base and effective attributes, backpack entries, equipment, capacity, revision and projections for equipping or removing gear. The UI uses the returned snapshot for the player bar, inventory and detail. The XP bars use the current-level balance and `experienceForNextLevel`. The threshold is `null` at level 30.
 

@@ -1,5 +1,8 @@
-import { effectiveStats } from '../characters/character-stats.js'
-import { itemDefinition, type Attributes, type Slot } from './item-catalog.js'
+import {
+  effectiveStats,
+  type Attributes,
+} from '../characters/character-stats.js'
+import { itemDefinition, type Slot } from '../items/item-catalog.js'
 
 export const inventoryCapacity = 10
 const maxPostgresInteger = 2_147_483_647

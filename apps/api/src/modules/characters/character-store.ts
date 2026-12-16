@@ -5,7 +5,7 @@ import {
   type Progression,
 } from './character-progression.js'
 import { randomUUID } from 'node:crypto'
-import { starterKit } from '../inventory/item-catalog.js'
+import { starterKit } from './starter-kit.js'
 import { addItem, type Entry } from '../inventory/inventory-engine.js'
 import { persistEntries } from '../inventory/inventory-store.js'
 import { presentInventory } from '../inventory/inventory-presenter.js'

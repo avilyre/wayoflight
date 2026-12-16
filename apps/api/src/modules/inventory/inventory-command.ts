@@ -3,7 +3,7 @@ import {
   grantExperience,
   remainingExperience,
 } from '../characters/character-progression.js'
-import { itemDefinition } from './item-catalog.js'
+import { itemDefinition } from '../items/item-catalog.js'
 import type { Pool } from 'pg'
 import {
   readCharacter,
