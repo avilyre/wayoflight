@@ -185,6 +185,9 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   async function reviewShortcuts() {
     const shortcutButtons = shortcuts.getByRole('button')
     const more = main.getByRole('button', { name: 'Ver mais opções da cidade' })
+    const previous = main.getByRole('button', {
+      name: 'Ver opções anteriores da cidade',
+    })
     const cityDescription = main.getByText(/Uma pequena vila cercada/)
     await expect(cityDescription).toHaveCount(0)
     await expect(shortcutButtons).toHaveText([
@@ -213,11 +216,14 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     }
     await page.setViewportSize({ width: 320, height: 640 })
     await expect(shortcuts).toHaveCSS('scrollbar-width', 'none')
+    await expect(previous).toBeHidden()
     await expect(more).toBeVisible()
     const scrollLeft = () => shortcuts.evaluate((node) => node.scrollLeft)
     await shortcuts.focus()
     await shortcuts.press('ArrowRight')
     await expect.poll(scrollLeft).toBeGreaterThan(0)
+    await expect(previous).toBeVisible()
+    await expect(more).toBeVisible()
     await shortcuts.evaluate((node) =>
       node.scrollTo({ left: 0, behavior: 'instant' }),
     )
@@ -226,15 +232,22 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await expect.poll(scrollLeft).toBeGreaterThan(0)
     await expect(more).toBeHidden()
     await expect(shortcutButtons.last()).toBeFocused()
-    await shortcuts.evaluate((node) =>
-      node.scrollTo({ left: 0, behavior: 'instant' }),
-    )
+    await expect(previous).toBeVisible()
+    const review = process.env.CITY_SCREENSHOTS
+    if (review) {
+      await page.screenshot({ path: resolve(review, 'shortcuts-320-end.png') })
+    }
+    await previous.press('Enter')
+    await expect.poll(scrollLeft).toBe(0)
+    await expect(previous).toBeHidden()
+    await expect(shortcutButtons.first()).toBeFocused()
     await expect(more).toBeVisible()
 
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(more).toBeVisible()
     await page.setViewportSize({ width: 430, height: 932 })
     await expect(more).toBeHidden()
+    await expect(previous).toBeHidden()
     await expect.poll(scrollLeft).toBe(0)
     apiRequests.length = 0
     for (const [index, name] of [
