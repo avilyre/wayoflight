@@ -136,6 +136,13 @@ test('renders the starter kit and persists equipment across reloads', async ({
 
   const sword = page.getByRole('dialog', { name: 'Espada Simples' })
   await items.getByRole('button', { name: 'Espada Simples' }).click()
+  await expect
+    .poll(() =>
+      sword.evaluate(
+        (node) => getComputedStyle(node, '::backdrop').backgroundColor,
+      ),
+    )
+    .toBe('rgba(12, 8, 5, 0.75)')
   await expect(sword.getByRole('term')).toHaveText([
     'Vida',
     'Força',

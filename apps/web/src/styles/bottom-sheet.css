@@ -24,7 +24,7 @@
 }
 
 .bottom-sheet::backdrop {
-  background: var(--background-overlay);
+  background: var(--bottom-sheet-overlay);
   backdrop-filter: blur(4px);
 }
 

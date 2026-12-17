@@ -28,7 +28,7 @@ export function PlayerNavbar({
   return (
     <header
       aria-label="Painel do jogador"
-      className="fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] mx-auto flex max-w-lg items-center justify-between gap-2 rounded-full border border-[var(--border)] bg-[var(--panel-background)] p-2 shadow-[var(--shadow-soft)]"
+      className="fixed z-10 right-[max(0.75rem,env(safe-area-inset-right))] bottom-[var(--player-navbar-bottom)] left-[max(0.75rem,env(safe-area-inset-left))] mx-auto flex min-h-[var(--player-navbar-height)] max-w-lg items-center justify-between gap-2 rounded-full border border-[var(--border)] bg-[var(--panel-background)] p-2 shadow-[var(--shadow-soft)]"
     >
       <div className="size-12 shrink-0 overflow-hidden rounded-full border border-[var(--border)]">
         <CharacterPortrait

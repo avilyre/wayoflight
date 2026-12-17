@@ -93,7 +93,7 @@ export function CharacterCreation() {
 
   async function finish() {
     toast.success('Personagem criado com sucesso!')
-    await navigate('/game', { replace: true })
+    await navigate('/game/entrance', { replace: true })
   }
 
   async function refreshCurrent() {

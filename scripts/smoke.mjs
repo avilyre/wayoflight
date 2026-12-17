@@ -53,6 +53,8 @@ for (const path of [
   '/login',
   '/character-selection',
   '/game',
+  '/game/entrance',
+  '/game/city',
   '/character-creation',
   '/character-creation/details',
 ]) {

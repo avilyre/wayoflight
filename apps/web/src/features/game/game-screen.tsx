@@ -1,5 +1,5 @@
 import { LevelUpOverlay } from './level-up-overlay'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
@@ -13,6 +13,7 @@ type Sheet = 'inventory' | 'settings'
 
 export function GameScreen({
   player: initialPlayer,
+  content,
   mutateInventory,
   recoverInventory,
   onMenu,
@@ -21,6 +22,7 @@ export function GameScreen({
   logoutError,
 }: InventoryOperations & {
   player: Character
+  content?: ReactNode
   onMenu: () => void
   onLogout: () => void
   logoutBusy: boolean
@@ -41,9 +43,7 @@ export function GameScreen({
 
   return (
     <>
-      <main className="min-h-svh">
-        <h1 className="sr-only">Jogo</h1>
-      </main>
+      <main className="min-h-svh">{content}</main>
       <PlayerNavbar
         player={player}
         onInventory={() => setActiveSheet('inventory')}

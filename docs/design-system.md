@@ -49,3 +49,9 @@ The item detail shows current and projected Vida, Força, Velocidade, and Defesa
 Use `QuantitySlider` for consuming or discarding stacked items. Its upper limit is the stack count. For consumables, dragging near the largest useful quantity snaps to it. Keyboard selection stays precise, and quantities above the useful limit can be discarded. Display the quantity control above the sheet footer. Item slot artwork occupies 80% of the slot, with stack counts overlaid in the lower right.
 
 The level-up overlay reproduces the Onmaway typography, backdrop and entry animation. It shows one final level and the changed effective attributes after a confirmed gain. The dialog supports Escape and reduced motion. Use the shared modal with a single Solid Fechar action when the player tries to unequip an item with a full backpack.
+
+## City
+
+Use the existing Cinzel, JetBrains Mono and Nunito Sans styles for the city title, area labels and descriptions. City cards use a cover image with a dark gradient and text at the bottom. The entry uses the door icon beside its title. Garden and forest place their icons above their titles. The outskirts switch to two columns at 380 px. The interior uses two columns, with Chat and the blacksmith spanning both. Both views use the full viewport behind the floating player bar. At the end of the scroll, the last card clears the bar by at least 24 px, including on short screens. The interior exit uses a rectangular outline link with an arrow and the label Sair. The exit and Ranking occupy equal columns. The shared Bottom Sheet backdrop uses 75% opacity and a 4 px blur.
+
+Use native links for travel between these two views and static articles for informational cards. Animate the scrolling content on entry and honor reduced motion.

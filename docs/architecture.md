@@ -52,7 +52,9 @@ Concurrent requests for one account serialize on the account lock. A stale confi
 
 ## Game screen
 
-The protected `/game` route opens from the character card and after successful creation or replacement. Its loader uses the existing session guard and reads `GET /api/characters/me`. A missing character redirects to the selection screen. React owns only the active sheet and reads character values from the API. Settings share the existing account logout flow with character selection.
+The protected game layout owns the player bar and inventory. Its loader checks the session and reads `GET /api/characters/me`. A missing character redirects to character selection. Settings use the existing account logout flow.
+
+Continuing, creating or replacing a character opens the outskirts at `/game/entrance`. The game index redirects there as well. The two child routes, `/game/entrance` and `/game/city`, share the game layout and its character state. Entering and exiting the city change the URL. Location names, descriptions and artwork are static web content. The location cards and ranking preview are informational.
 
 ## API error codes
 

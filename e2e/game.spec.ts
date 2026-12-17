@@ -54,7 +54,7 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
   ).toBe(201)
   await page.reload()
   await page.getByRole('button', { name: `Jogar com ${characterName}` }).click()
-  await expect(page).toHaveURL(/\/game$/)
+  await expect(page).toHaveURL(/\/game\/entrance$/)
   await page.route(
     '**/api/characters/me',
     (route) =>

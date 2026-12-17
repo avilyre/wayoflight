@@ -71,6 +71,17 @@ export const gameImages = {
   ],
   tools: ['axe', 'canteen', 'pickaxe'],
   interface: interfaceImages,
+  city: [
+    'entrance',
+    'garden',
+    'forest',
+    'mine',
+    'ruins',
+    'chat',
+    'market',
+    'missions',
+    'blacksmith',
+  ],
   characters: ['male-01/body', 'male-01/portrait'],
 } as const
 
