@@ -1,44 +1,35 @@
 import { randomBytes } from 'node:crypto'
 import process from 'node:process'
 import { resolve } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+
+let cityPlayer: {
+  name: string
+  cookies: Awaited<ReturnType<BrowserContext['cookies']>>
+}
+
+test.beforeAll(async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL })
+  try {
+    const page = await context.newPage()
+    await prepareCityPage(page)
+    const name = await createCityPlayer(page)
+    cityPlayer = { name, cookies: await context.cookies() }
+  } finally {
+    await context.close()
+  }
+})
 
 test('shows Oakhaven and navigates between both protected areas', async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.addInitScript(() => {
-    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
-  })
+  test.setTimeout(60_000)
+  await prepareCityPage(page)
 
   await page.goto('/game/city')
   await expect(page).toHaveURL(/\/login$/)
 
-  const suffix = randomBytes(6).toString('hex')
-  const origin = new URL(test.info().project.use.baseURL!).origin
-  const headers = { origin }
-  const credentials = { username: `city_${suffix}`, password: 'travel123' }
-  const register = await page.request.post('/api/auth/register', {
-    headers,
-    data: { ...credentials, passwordConfirmation: credentials.password },
-  })
-  expect(register.status()).toBe(201)
-  const login = await page.request.post('/api/auth/login', {
-    headers,
-    data: credentials,
-  })
-  expect(login.status()).toBe(200)
-
-  await page.goto('/game/city')
-  await expect(page).toHaveURL(/\/character-selection$/)
-
-  const characterName =
-    'Oak' + suffix.replace(/[0-9]/g, (digit) => 'ABCDEFGHIJ'[Number(digit)]!)
-  const creation = await page.request.post('/api/characters', {
-    headers,
-    data: { name: characterName, modelId: 'male-01', replaceCharacterId: null },
-  })
-  expect(creation.status()).toBe(201)
+  await page.context().addCookies(cityPlayer.cookies)
 
   await page.goto('/game')
   await expect(page).toHaveURL(/\/game\/entrance$/)
@@ -52,9 +43,14 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   const main = page.getByRole('main')
   const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
   const enter = main.getByRole('link', { name: /Entrar/ })
-  const exit = main.getByRole('link', { name: 'Sair', exact: true })
+  const exit = main.getByRole('link', {
+    name: 'Voltar aos arredores',
+    exact: true,
+  })
+  const shortcuts = main.getByRole('region', { name: 'Opções da cidade' })
   const cityArea = main.locator('.city-area')
   const cityScroll = main.locator('.city-scroll')
+  const divider = cityScroll.locator('[data-slot=separator]')
   const heading = main.getByRole('heading', { name: 'Vila de Oakhaven' })
 
   for (const [width, height] of [
@@ -87,29 +83,65 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await enter.click()
     await expect(page).toHaveURL(/\/game\/city$/)
     await expect(heading).toBeFocused()
-    await expect(exit).toHaveText('Sair')
-    await expect(exit).toHaveCSS('height', '80px')
-    await expect(exit).toHaveCSS('border-radius', '8px')
+    await expect(exit).toHaveAttribute('href', '/game/entrance')
+    await expect(exit).toHaveCSS('height', '44px')
+    await expect(main.locator('.city-header').getByRole('link')).toHaveText(
+      'Voltar aos arredores',
+    )
     await expect(exit.locator('img')).toHaveAttribute(
       'src',
       /arrow-left\.webp$/,
     )
-    const exitBox = (await exit.boundingBox())!
-    const rankingBox = (await main.getByRole('article').first().boundingBox())!
-    expect(rankingBox.x - (exitBox.x + exitBox.width)).toBe(12)
-    expect(rankingBox.width).toBeCloseTo(exitBox.width)
     await expect(main.getByRole('article').getByRole('heading')).toHaveText([
-      'Ranking',
       'Chat',
       'Mercado',
       'Missões',
       'Ferreiro',
     ])
-    await expect(main.getByText('#--', { exact: true })).toBeVisible()
     await expect(main.getByRole('link')).toHaveCount(1)
-    await expect(main.getByRole('button')).toHaveCount(0)
+    await expect(shortcuts.getByRole('button')).toHaveCount(5)
+    const mail = shortcuts.getByRole('button', { name: 'Correio', exact: true })
+    await expect(mail).toHaveAccessibleDescription('Nova notificação')
+    const dot = shortcuts.locator('button > span[aria-hidden="true"]')
+    await expect(dot).toHaveCount(1)
+    await expect(dot).toHaveCSS('background-color', 'rgb(240, 68, 68)')
+    await expect(dot).toBeInViewport({ ratio: 1 })
+    const marker = (await dot.boundingBox())!
+    const box = (await mail.boundingBox())!
+    expect(marker.width).toBe(10)
+    expect(marker.height).toBe(10)
+    expect(marker.y).toBeLessThan(box.y)
+    expect(marker.y + marker.height).toBeGreaterThan(box.y)
+    expect(marker.x + marker.width / 2).toBeCloseTo(box.x + box.width - 2, 0)
     await reviewArea('interior', width!)
+    await expect(
+      cityScroll.getByRole('region', { name: 'Opções da cidade' }),
+    ).toHaveCount(1)
+    const shortcutRow = (await shortcuts.boundingBox())!
+    const line = (await divider.boundingBox())!
+    const firstCard = (await cityScroll
+      .getByRole('article')
+      .first()
+      .boundingBox())!
+    const title = (await heading.boundingBox())!
+    expect(line.y - (shortcutRow.y + shortcutRow.height)).toBeCloseTo(12, 0)
+    expect(firstCard.y - (line.y + line.height)).toBeCloseTo(12, 0)
+
+    const scroller = height! <= 450 ? cityArea : cityScroll
+    const initialScrollTop = await scroller.evaluate((node) => node.scrollTop)
     await expectLastCardAboveNavbar('interior', width!, height!)
+    const finalScrollTop = await scroller.evaluate((node) => node.scrollTop)
+    const scrollOffset = finalScrollTop - initialScrollTop
+    if (height! <= 640) expect(scrollOffset).toBeGreaterThan(0)
+    expect((await shortcuts.boundingBox())!.y).toBeCloseTo(
+      shortcutRow.y - scrollOffset,
+      0,
+    )
+    expect((await divider.boundingBox())!.y).toBeCloseTo(
+      line.y - scrollOffset,
+      0,
+    )
+    if (height! > 450) expect(await heading.boundingBox()).toEqual(title)
 
     await navbar.getByRole('button', { name: 'Inventário' }).click()
     const inventory = page.getByRole('dialog', { name: 'Inventário' })
@@ -131,12 +163,14 @@ test('shows Oakhaven and navigates between both protected areas', async ({
 
   await page.reload()
   await expect(page).toHaveURL(/\/game\/city$/)
-  await expect(navbar).toContainText(characterName)
+  await expect(navbar).toContainText(cityPlayer.name)
   await navbar.getByRole('button', { name: 'Configurações' }).click()
   const settings = page.getByRole('dialog', { name: 'Configurações' })
   await expect(settings).toBeVisible()
   await expectBackdrop(settings)
 
+  await settings.getByRole('button', { name: 'Voltar' }).click()
+  await expect(settings).toBeHidden()
   async function expectBackdrop(sheet: typeof navbar) {
     await expect
       .poll(() =>
@@ -163,10 +197,17 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBe(width)
+    for (const scroller of [cityArea, cityScroll]) {
+      await scroller.evaluate((node) =>
+        node.scrollTo({ top: 0, behavior: 'instant' }),
+      )
+      await expect
+        .poll(() => scroller.evaluate((node) => node.scrollTop))
+        .toBe(0)
+    }
+
     const review = process.env.CITY_SCREENSHOTS
     if (review) {
-      await main.locator('.city-area').evaluate((node) => node.scrollTo(0, 0))
-      await main.locator('.city-scroll').evaluate((node) => node.scrollTo(0, 0))
       await page.screenshot({ path: resolve(review, `${area}-${width}.png`) })
     }
   }
@@ -183,7 +224,9 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     expect(viewport.y + viewport.height).toBeCloseTo(height)
     await expect(navbar).toHaveCSS('position', 'fixed')
 
-    await scroller.evaluate((node) => node.scrollTo(0, node.scrollHeight))
+    await scroller.evaluate((node) =>
+      node.scrollTo({ top: node.scrollHeight, behavior: 'instant' }),
+    )
     const card = (await last.boundingBox())!
     expect(bar.y - (card.y + card.height)).toBeGreaterThanOrEqual(24)
     expect(await navbar.boundingBox()).toEqual(bar)
@@ -196,3 +239,153 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     }
   }
 })
+
+test('scrolls the city shortcuts and activates visible options', async ({
+  page,
+}) => {
+  test.setTimeout(60_000)
+  await prepareCityPage(page)
+  await page.context().addCookies(cityPlayer.cookies)
+  await page.goto('/game/city')
+  await expect(page).toHaveURL(/\/game\/city$/)
+  const main = page.getByRole('main')
+  const shortcuts = main.getByRole('region', { name: 'Opções da cidade' })
+  const exit = main.getByRole('link', { name: 'Voltar aos arredores' })
+  const apiRequests: string[] = []
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (pathname.startsWith('/api/')) apiRequests.push(pathname)
+  })
+
+  const shortcutButtons = shortcuts.getByRole('button')
+  const more = main.getByRole('button', { name: 'Ver mais opções da cidade' })
+  const previous = main.getByRole('button', {
+    name: 'Ver opções anteriores da cidade',
+  })
+  const cityDescription = main.getByText(/Uma pequena vila cercada/)
+  await expect(cityDescription).toHaveCount(0)
+  await expect(shortcutButtons).toHaveText([
+    'Ranking',
+    'Eventos',
+    'Correio',
+    'Conquistas',
+    'Armazém',
+  ])
+
+  const buttonBounds = await Promise.all(
+    (await shortcutButtons.all()).map((button) => button.boundingBox()),
+  )
+  for (const [index, bounds] of buttonBounds.entries()) {
+    const next = buttonBounds[index + 1]
+    if (next) expect(next.x - (bounds!.x + bounds!.width)).toBeCloseTo(12, 0)
+  }
+
+  for (const button of await shortcutButtons.all()) {
+    const bounds = (await button.boundingBox())!
+    expect(bounds.width).toBeGreaterThanOrEqual(44)
+    expect(bounds.height).toBe(64)
+    await expect(button).toHaveCSS('border-radius', '6px')
+    await expect(button).toHaveCSS('border-color', 'rgb(101, 71, 45)')
+    await expect(button.locator('img')).toHaveCSS('width', '32px')
+  }
+  await page.setViewportSize({ width: 320, height: 640 })
+  await expect(shortcuts).toHaveCSS('scrollbar-width', 'none')
+  await expect(previous).toBeHidden()
+  await expect(more).toBeVisible()
+  const row = (await shortcuts.boundingBox())!
+  await page.mouse.click(row.x + row.width - 4, row.y + 10)
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+  const scrollLeft = () => shortcuts.evaluate((node) => node.scrollLeft)
+  await shortcuts.focus()
+  await shortcuts.press('ArrowRight')
+  await expect.poll(scrollLeft).toBeGreaterThan(0)
+  await expect(previous).toBeVisible()
+  await expect(more).toBeVisible()
+  await shortcuts.evaluate((node) =>
+    node.scrollTo({ left: 0, behavior: 'instant' }),
+  )
+  await more.focus()
+  await more.press('Enter')
+  await expect.poll(scrollLeft).toBeGreaterThan(0)
+  await expect(more).toBeHidden()
+  await expect(shortcutButtons.last()).toBeFocused()
+  await expect(previous).toBeVisible()
+  await page.mouse.click(row.x + 4, row.y + 10)
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+  const review = process.env.CITY_SCREENSHOTS
+  if (review) {
+    await page.screenshot({ path: resolve(review, 'shortcuts-320-end.png') })
+  }
+  await previous.press('Enter')
+  await expect.poll(scrollLeft).toBe(0)
+  await expect(previous).toBeHidden()
+  await expect(shortcutButtons.first()).toBeFocused()
+  await expect(more).toBeVisible()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(more).toBeVisible()
+  await page.setViewportSize({ width: 430, height: 932 })
+  await expect(more).toBeHidden()
+  await expect(previous).toBeHidden()
+  await expect.poll(scrollLeft).toBe(0)
+  apiRequests.length = 0
+  for (const [index, name] of [
+    'Ranking',
+    'Eventos',
+    'Correio',
+    'Conquistas',
+    'Armazém',
+  ].entries()) {
+    const button = shortcutButtons.nth(index)
+    await expect(button.locator('img')).toBeVisible()
+    expect(
+      await button
+        .locator('img')
+        .evaluate((node: HTMLImageElement) => node.naturalWidth),
+    ).toBeGreaterThan(0)
+    await button.press('Enter')
+    await expect(
+      page.locator('[data-sonner-toast]').getByText(name, { exact: true }),
+    ).toBeVisible()
+    await expect(page).toHaveURL(/\/game\/city$/)
+  }
+  expect(apiRequests).toEqual([])
+  await exit.click()
+  await expect(cityDescription).toBeVisible()
+})
+
+async function prepareCityPage(page: Page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+  })
+}
+
+async function createCityPlayer(page: Page) {
+  const suffix = randomBytes(6).toString('hex')
+  const origin = new URL(test.info().project.use.baseURL!).origin
+  const headers = { origin }
+  const credentials = { username: `city_${suffix}`, password: 'travel123' }
+  const register = await page.request.post('/api/auth/register', {
+    headers,
+    data: { ...credentials, passwordConfirmation: credentials.password },
+  })
+  expect(register.status()).toBe(201)
+  const login = await page.request.post('/api/auth/login', {
+    headers,
+    data: credentials,
+  })
+  expect(login.status()).toBe(200)
+
+  await page.goto('/game/city')
+  await expect(page).toHaveURL(/\/character-selection$/)
+
+  const characterName =
+    'Oak' + suffix.replace(/[0-9]/g, (digit) => 'ABCDEFGHIJ'[Number(digit)]!)
+  const creation = await page.request.post('/api/characters', {
+    headers,
+    data: { name: characterName, modelId: 'male-01', replaceCharacterId: null },
+  })
+  expect(creation.status()).toBe(201)
+  return characterName
+}

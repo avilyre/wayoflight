@@ -67,6 +67,7 @@
   /* Semantic states */
   --success: #759a28;
   --warning: #d99a22;
+  --notification: #f04444;
   --danger: #922f2b;
   --info: #4d7ca5;
   --upgrade-1: #58a641;

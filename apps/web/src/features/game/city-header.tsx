@@ -1,9 +1,15 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useNavigationType } from 'react-router'
 import { Text } from '@/shared/ui/text'
 import { city } from './city-content'
 
-export function CityHeader({ label }: { label: string }) {
+export function CityHeader({
+  label,
+  showDescription = true,
+}: {
+  label: ReactNode
+  showDescription?: boolean
+}) {
   const heading = useRef<HTMLHeadingElement>(null)
   const navigationType = useNavigationType()
 
@@ -14,9 +20,13 @@ export function CityHeader({ label }: { label: string }) {
 
   return (
     <header className="city-header space-y-1 pb-4">
-      <Text variant="label-mono" tone="tertiary" className="tracking-widest">
-        {label}
-      </Text>
+      {typeof label === 'string' ? (
+        <Text variant="label-mono" tone="tertiary" className="tracking-widest">
+          {label}
+        </Text>
+      ) : (
+        label
+      )}
       <h1
         ref={heading}
         tabIndex={-1}
@@ -24,9 +34,11 @@ export function CityHeader({ label }: { label: string }) {
       >
         {city.name}
       </h1>
-      <Text variant="body-sm" className="text-balance">
-        {city.description}
-      </Text>
+      {showDescription && (
+        <Text variant="body-sm" className="text-balance">
+          {city.description}
+        </Text>
+      )}
     </header>
   )
 }
