@@ -62,3 +62,30 @@
     }
   }
 }
+
+.city-shortcuts-viewport[data-scroll-back],
+.city-shortcuts-viewport[data-scroll-forward] {
+  --shortcut-clip-start: 0px;
+  --shortcut-clip-end: 0px;
+  mask-image: linear-gradient(
+    to right,
+    var(--shortcut-fade-start, black 0px),
+    black var(--shortcut-start, 0px),
+    black var(--shortcut-end, 100%),
+    var(--shortcut-fade-end, black 100%)
+  );
+  /* The mask alone leaves fully transparent content clickable. */
+  clip-path: inset(0 var(--shortcut-clip-end) 0 var(--shortcut-clip-start));
+}
+
+.city-shortcuts-viewport[data-scroll-back] {
+  --shortcut-clip-start: 2rem;
+  --shortcut-fade-start: transparent var(--shortcut-clip-start);
+  --shortcut-start: 3.5rem;
+}
+
+.city-shortcuts-viewport[data-scroll-forward] {
+  --shortcut-clip-end: 2rem;
+  --shortcut-end: calc(100% - 3.5rem);
+  --shortcut-fade-end: transparent calc(100% - var(--shortcut-clip-end));
+}

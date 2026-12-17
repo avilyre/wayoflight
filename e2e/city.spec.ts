@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import process from 'node:process'
 import { resolve } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 test('shows Oakhaven and navigates between both protected areas', async ({
   page,
@@ -14,31 +14,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   await page.goto('/game/city')
   await expect(page).toHaveURL(/\/login$/)
 
-  const suffix = randomBytes(6).toString('hex')
-  const origin = new URL(test.info().project.use.baseURL!).origin
-  const headers = { origin }
-  const credentials = { username: `city_${suffix}`, password: 'travel123' }
-  const register = await page.request.post('/api/auth/register', {
-    headers,
-    data: { ...credentials, passwordConfirmation: credentials.password },
-  })
-  expect(register.status()).toBe(201)
-  const login = await page.request.post('/api/auth/login', {
-    headers,
-    data: credentials,
-  })
-  expect(login.status()).toBe(200)
-
-  await page.goto('/game/city')
-  await expect(page).toHaveURL(/\/character-selection$/)
-
-  const characterName =
-    'Oak' + suffix.replace(/[0-9]/g, (digit) => 'ABCDEFGHIJ'[Number(digit)]!)
-  const creation = await page.request.post('/api/characters', {
-    headers,
-    data: { name: characterName, modelId: 'male-01', replaceCharacterId: null },
-  })
-  expect(creation.status()).toBe(201)
+  await createCityPlayer(page, true)
 
   await page.goto('/game')
   await expect(page).toHaveURL(/\/game\/entrance$/)
@@ -180,101 +156,6 @@ test('shows Oakhaven and navigates between both protected areas', async ({
 
   await settings.getByRole('button', { name: 'Voltar' }).click()
   await expect(settings).toBeHidden()
-  await reviewShortcuts()
-
-  async function reviewShortcuts() {
-    const shortcutButtons = shortcuts.getByRole('button')
-    const more = main.getByRole('button', { name: 'Ver mais opções da cidade' })
-    const previous = main.getByRole('button', {
-      name: 'Ver opções anteriores da cidade',
-    })
-    const cityDescription = main.getByText(/Uma pequena vila cercada/)
-    await expect(cityDescription).toHaveCount(0)
-    await expect(shortcutButtons).toHaveText([
-      'Ranking',
-      'Eventos',
-      'Correio',
-      'Conquistas',
-      'Armazém',
-    ])
-
-    const buttonBounds = await Promise.all(
-      (await shortcutButtons.all()).map((button) => button.boundingBox()),
-    )
-    for (const [index, bounds] of buttonBounds.entries()) {
-      const next = buttonBounds[index + 1]
-      if (next) expect(next.x - (bounds!.x + bounds!.width)).toBeCloseTo(12, 0)
-    }
-
-    for (const button of await shortcutButtons.all()) {
-      const bounds = (await button.boundingBox())!
-      expect(bounds.width).toBeGreaterThanOrEqual(44)
-      expect(bounds.height).toBe(64)
-      await expect(button).toHaveCSS('border-radius', '6px')
-      await expect(button).toHaveCSS('border-color', 'rgb(101, 71, 45)')
-      await expect(button.locator('img')).toHaveCSS('width', '32px')
-    }
-    await page.setViewportSize({ width: 320, height: 640 })
-    await expect(shortcuts).toHaveCSS('scrollbar-width', 'none')
-    await expect(previous).toBeHidden()
-    await expect(more).toBeVisible()
-    const scrollLeft = () => shortcuts.evaluate((node) => node.scrollLeft)
-    await shortcuts.focus()
-    await shortcuts.press('ArrowRight')
-    await expect.poll(scrollLeft).toBeGreaterThan(0)
-    await expect(previous).toBeVisible()
-    await expect(more).toBeVisible()
-    await shortcuts.evaluate((node) =>
-      node.scrollTo({ left: 0, behavior: 'instant' }),
-    )
-    await more.focus()
-    await more.press('Enter')
-    await expect.poll(scrollLeft).toBeGreaterThan(0)
-    await expect(more).toBeHidden()
-    await expect(shortcutButtons.last()).toBeFocused()
-    await expect(previous).toBeVisible()
-    const review = process.env.CITY_SCREENSHOTS
-    if (review) {
-      await page.screenshot({ path: resolve(review, 'shortcuts-320-end.png') })
-    }
-    await previous.press('Enter')
-    await expect.poll(scrollLeft).toBe(0)
-    await expect(previous).toBeHidden()
-    await expect(shortcutButtons.first()).toBeFocused()
-    await expect(more).toBeVisible()
-
-    await page.setViewportSize({ width: 390, height: 844 })
-    await expect(more).toBeVisible()
-    await page.setViewportSize({ width: 430, height: 932 })
-    await expect(more).toBeHidden()
-    await expect(previous).toBeHidden()
-    await expect.poll(scrollLeft).toBe(0)
-    apiRequests.length = 0
-    for (const [index, name] of [
-      'Ranking',
-      'Eventos',
-      'Correio',
-      'Conquistas',
-      'Armazém',
-    ].entries()) {
-      const button = shortcutButtons.nth(index)
-      await expect(button.locator('img')).toBeVisible()
-      expect(
-        await button
-          .locator('img')
-          .evaluate((node: HTMLImageElement) => node.naturalWidth),
-      ).toBeGreaterThan(0)
-      await button.press('Enter')
-      await expect(
-        page.locator('[data-sonner-toast]').getByText(name, { exact: true }),
-      ).toBeVisible()
-      await expect(page).toHaveURL(/\/game\/city$/)
-    }
-    expect(apiRequests).toEqual([])
-    await exit.click()
-    await expect(cityDescription).toBeVisible()
-  }
-
   async function expectBackdrop(sheet: typeof navbar) {
     await expect
       .poll(() =>
@@ -334,3 +215,149 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     }
   }
 })
+
+test('scrolls the city shortcuts and activates visible options', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+  })
+  await createCityPlayer(page)
+  await page.goto('/game/city')
+  await expect(page).toHaveURL(/\/game\/city$/)
+  const main = page.getByRole('main')
+  const shortcuts = main.getByRole('region', { name: 'Opções da cidade' })
+  const exit = main.getByRole('link', { name: 'Voltar aos arredores' })
+  const apiRequests: string[] = []
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (pathname.startsWith('/api/')) apiRequests.push(pathname)
+  })
+
+  const shortcutButtons = shortcuts.getByRole('button')
+  const more = main.getByRole('button', { name: 'Ver mais opções da cidade' })
+  const previous = main.getByRole('button', {
+    name: 'Ver opções anteriores da cidade',
+  })
+  const cityDescription = main.getByText(/Uma pequena vila cercada/)
+  await expect(cityDescription).toHaveCount(0)
+  await expect(shortcutButtons).toHaveText([
+    'Ranking',
+    'Eventos',
+    'Correio',
+    'Conquistas',
+    'Armazém',
+  ])
+
+  const buttonBounds = await Promise.all(
+    (await shortcutButtons.all()).map((button) => button.boundingBox()),
+  )
+  for (const [index, bounds] of buttonBounds.entries()) {
+    const next = buttonBounds[index + 1]
+    if (next) expect(next.x - (bounds!.x + bounds!.width)).toBeCloseTo(12, 0)
+  }
+
+  for (const button of await shortcutButtons.all()) {
+    const bounds = (await button.boundingBox())!
+    expect(bounds.width).toBeGreaterThanOrEqual(44)
+    expect(bounds.height).toBe(64)
+    await expect(button).toHaveCSS('border-radius', '6px')
+    await expect(button).toHaveCSS('border-color', 'rgb(101, 71, 45)')
+    await expect(button.locator('img')).toHaveCSS('width', '32px')
+  }
+  await page.setViewportSize({ width: 320, height: 640 })
+  await expect(shortcuts).toHaveCSS('scrollbar-width', 'none')
+  await expect(previous).toBeHidden()
+  await expect(more).toBeVisible()
+  const row = (await shortcuts.boundingBox())!
+  await page.mouse.click(row.x + row.width - 4, row.y + 10)
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+  const scrollLeft = () => shortcuts.evaluate((node) => node.scrollLeft)
+  await shortcuts.focus()
+  await shortcuts.press('ArrowRight')
+  await expect.poll(scrollLeft).toBeGreaterThan(0)
+  await expect(previous).toBeVisible()
+  await expect(more).toBeVisible()
+  await shortcuts.evaluate((node) =>
+    node.scrollTo({ left: 0, behavior: 'instant' }),
+  )
+  await more.focus()
+  await more.press('Enter')
+  await expect.poll(scrollLeft).toBeGreaterThan(0)
+  await expect(more).toBeHidden()
+  await expect(shortcutButtons.last()).toBeFocused()
+  await expect(previous).toBeVisible()
+  await page.mouse.click(row.x + 4, row.y + 10)
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+  const review = process.env.CITY_SCREENSHOTS
+  if (review) {
+    await page.screenshot({ path: resolve(review, 'shortcuts-320-end.png') })
+  }
+  await previous.press('Enter')
+  await expect.poll(scrollLeft).toBe(0)
+  await expect(previous).toBeHidden()
+  await expect(shortcutButtons.first()).toBeFocused()
+  await expect(more).toBeVisible()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(more).toBeVisible()
+  await page.setViewportSize({ width: 430, height: 932 })
+  await expect(more).toBeHidden()
+  await expect(previous).toBeHidden()
+  await expect.poll(scrollLeft).toBe(0)
+  apiRequests.length = 0
+  for (const [index, name] of [
+    'Ranking',
+    'Eventos',
+    'Correio',
+    'Conquistas',
+    'Armazém',
+  ].entries()) {
+    const button = shortcutButtons.nth(index)
+    await expect(button.locator('img')).toBeVisible()
+    expect(
+      await button
+        .locator('img')
+        .evaluate((node: HTMLImageElement) => node.naturalWidth),
+    ).toBeGreaterThan(0)
+    await button.press('Enter')
+    await expect(
+      page.locator('[data-sonner-toast]').getByText(name, { exact: true }),
+    ).toBeVisible()
+    await expect(page).toHaveURL(/\/game\/city$/)
+  }
+  expect(apiRequests).toEqual([])
+  await exit.click()
+  await expect(cityDescription).toBeVisible()
+})
+
+async function createCityPlayer(page: Page, verifyProtection = false) {
+  const suffix = randomBytes(6).toString('hex')
+  const origin = new URL(test.info().project.use.baseURL!).origin
+  const headers = { origin }
+  const credentials = { username: `city_${suffix}`, password: 'travel123' }
+  const register = await page.request.post('/api/auth/register', {
+    headers,
+    data: { ...credentials, passwordConfirmation: credentials.password },
+  })
+  expect(register.status()).toBe(201)
+  const login = await page.request.post('/api/auth/login', {
+    headers,
+    data: credentials,
+  })
+  expect(login.status()).toBe(200)
+
+  if (verifyProtection) {
+    await page.goto('/game/city')
+    await expect(page).toHaveURL(/\/character-selection$/)
+  }
+
+  const characterName =
+    'Oak' + suffix.replace(/[0-9]/g, (digit) => 'ABCDEFGHIJ'[Number(digit)]!)
+  const creation = await page.request.post('/api/characters', {
+    headers,
+    data: { name: characterName, modelId: 'male-01', replaceCharacterId: null },
+  })
+  expect(creation.status()).toBe(201)
+}
