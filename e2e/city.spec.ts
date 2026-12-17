@@ -120,7 +120,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     expect(marker.height).toBe(10)
     expect(marker.y).toBeLessThan(box.y)
     expect(marker.y + marker.height).toBeGreaterThan(box.y)
-    expect(marker.x + marker.width).toBeCloseTo(box.x + box.width - 1, 0)
+    expect(marker.x + marker.width / 2).toBeCloseTo(box.x + box.width, 0)
     await reviewArea('interior', width!)
     await expectLastCardAboveNavbar('interior', width!, height!)
 

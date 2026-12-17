@@ -29,7 +29,7 @@ export function CityShortcutButton({
       {hasNotification && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-1 right-0 size-2.5 rounded-full bg-[var(--notification)]"
+          className="pointer-events-none absolute -top-1 -right-1.5 size-2.5 rounded-full bg-[var(--notification)]"
         />
       )}
     </Button>
