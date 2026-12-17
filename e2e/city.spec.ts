@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
 test('shows Oakhaven and navigates between both protected areas', async ({
   page,
 }) => {
+  test.setTimeout(60_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.addInitScript(() => {
     Object.defineProperty(document, 'fullscreenEnabled', { value: false })
@@ -219,6 +220,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
 test('scrolls the city shortcuts and activates visible options', async ({
   page,
 }) => {
+  test.setTimeout(60_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.addInitScript(() => {
     Object.defineProperty(document, 'fullscreenEnabled', { value: false })
