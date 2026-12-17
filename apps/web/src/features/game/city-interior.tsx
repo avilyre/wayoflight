@@ -1,42 +1,40 @@
 import { Link } from 'react-router'
 import { getGameImage } from '@/shared/lib/game-images'
-import { Text } from '@/shared/ui/text'
+import { Separator } from '@/shared/ui/separator'
 import { indoorLocations } from './city-content'
 import { CityHeader } from './city-header'
 import { CityShortcuts } from './city-shortcuts'
 import { LocationCard } from './location-card'
 
-const entranceRow =
-  'flex min-h-20 min-w-0 items-center gap-1 rounded-[var(--rounded-lg)] border border-[var(--border)] px-2 py-2 min-[380px]:gap-2 min-[380px]:px-4'
-
 export function CityInterior() {
   return (
     <div className="city-area city-area-interior">
-      <CityHeader label="Você está em" details={<CityShortcuts />} />
+      <CityHeader
+        label={
+          <Link
+            to="/game/entrance"
+            className="-mt-3 -ml-1 flex h-11 w-fit items-center gap-1.5 text-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            <img
+              src={getGameImage('interface', 'arrow-left')}
+              alt=""
+              className="size-6 object-contain"
+            />
+            Voltar aos arredores
+          </Link>
+        }
+        details={
+          <div className="space-y-2 pt-2">
+            <CityShortcuts />
+            <Separator className="opacity-70" />
+          </div>
+        }
+      />
       <div className="city-scroll">
         <section
           aria-label="Locais da cidade"
           className="grid grid-cols-2 gap-3"
         >
-          <Link
-            to="/game/entrance"
-            className={`${entranceRow} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]`}
-          >
-            <img
-              src={getGameImage('interface', 'arrow-left')}
-              alt=""
-              className="size-7 shrink-0 object-contain min-[380px]:size-13"
-            />
-            <span className="min-w-0">
-              <Text
-                as="span"
-                variant="headline-md"
-                className="block text-base leading-tight min-[380px]:text-lg"
-              >
-                Sair
-              </Text>
-            </span>
-          </Link>
           <LocationCard
             {...indoorLocations.chat}
             className="col-span-2 min-h-32"

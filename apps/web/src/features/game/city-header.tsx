@@ -7,7 +7,7 @@ export function CityHeader({
   label,
   details,
 }: {
-  label: string
+  label: ReactNode
   details?: ReactNode
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -20,9 +20,13 @@ export function CityHeader({
 
   return (
     <header className="city-header space-y-1 pb-4">
-      <Text variant="label-mono" tone="tertiary" className="tracking-widest">
-        {label}
-      </Text>
+      {typeof label === 'string' ? (
+        <Text variant="label-mono" tone="tertiary" className="tracking-widest">
+          {label}
+        </Text>
+      ) : (
+        label
+      )}
       <h1
         ref={heading}
         tabIndex={-1}

@@ -52,7 +52,10 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   const main = page.getByRole('main')
   const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
   const enter = main.getByRole('link', { name: /Entrar/ })
-  const exit = main.getByRole('link', { name: 'Sair', exact: true })
+  const exit = main.getByRole('link', {
+    name: 'Voltar aos arredores',
+    exact: true,
+  })
   const cityArea = main.locator('.city-area')
   const cityScroll = main.locator('.city-scroll')
   const heading = main.getByRole('heading', { name: 'Vila de Oakhaven' })
@@ -87,9 +90,11 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await enter.click()
     await expect(page).toHaveURL(/\/game\/city$/)
     await expect(heading).toBeFocused()
-    await expect(exit).toHaveText('Sair')
-    await expect(exit).toHaveCSS('height', '80px')
-    await expect(exit).toHaveCSS('border-radius', '8px')
+    await expect(exit).toHaveAttribute('href', '/game/entrance')
+    await expect(exit).toHaveCSS('height', '44px')
+    await expect(main.locator('.city-header').getByRole('link')).toHaveText(
+      'Voltar aos arredores',
+    )
     await expect(exit.locator('img')).toHaveAttribute(
       'src',
       /arrow-left\.webp$/,
@@ -141,18 +146,24 @@ test('shows Oakhaven and navigates between both protected areas', async ({
 
   async function reviewShortcuts() {
     const shortcuts = main.getByRole('region', { name: 'Opções da cidade' })
-    const badgeButtons = shortcuts.getByRole('button')
+    const shortcutButtons = shortcuts.getByRole('button')
     const more = main.getByRole('button', { name: 'Ver mais opções da cidade' })
     const cityDescription = main.getByText(/Uma pequena vila cercada/)
     await expect(cityDescription).toHaveCount(0)
-    await expect(badgeButtons).toHaveText([
-      'Ranking: #--',
+    await expect(shortcutButtons).toHaveText([
+      'Ranking',
       'Eventos',
       'Correio',
       'Conquistas',
       'Armazém',
     ])
 
+    for (const button of await shortcutButtons.all()) {
+      const bounds = (await button.boundingBox())!
+      expect(bounds.width).toBeGreaterThanOrEqual(44)
+      expect(bounds.height).toBeGreaterThanOrEqual(44)
+      await expect(button.locator('img')).toHaveCSS('width', '32px')
+    }
     await page.setViewportSize({ width: 320, height: 640 })
     await expect(more).toBeVisible()
     const scrollLeft = () => shortcuts.evaluate((node) => node.scrollLeft)
@@ -162,20 +173,17 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await shortcuts.evaluate((node) =>
       node.scrollTo({ left: 0, behavior: 'instant' }),
     )
-    await more.click()
+    await more.focus()
+    await more.press('Enter')
     await expect.poll(scrollLeft).toBeGreaterThan(0)
-    for (let step = 0; step < 3 && (await more.isVisible()); step++) {
-      await more.press('Enter')
-      await page.evaluate(() => new Promise(requestAnimationFrame))
-    }
     await expect(more).toBeHidden()
-    await expect(badgeButtons.last()).toBeFocused()
+    await expect(shortcutButtons.last()).toBeFocused()
     await shortcuts.evaluate((node) =>
       node.scrollTo({ left: 0, behavior: 'instant' }),
     )
     await expect(more).toBeVisible()
 
-    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.setViewportSize({ width: 390, height: 844 })
     await expect(more).toBeHidden()
     await expect.poll(scrollLeft).toBe(0)
     apiRequests.length = 0
@@ -186,7 +194,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
       'Conquistas',
       'Armazém',
     ].entries()) {
-      const button = badgeButtons.nth(index)
+      const button = shortcutButtons.nth(index)
       await expect(button.locator('img')).toBeVisible()
       expect(
         await button

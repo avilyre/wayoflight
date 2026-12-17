@@ -2,10 +2,10 @@ import { ChevronRight } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
-import { CityShortcutBadge, type CityShortcut } from './city-shortcut-badge'
+import { CityShortcutButton, type CityShortcut } from './city-shortcut-button'
 
 const shortcuts: CityShortcut[] = [
-  { name: 'Ranking', image: 'trophy', detail: '#--' },
+  { name: 'Ranking', image: 'trophy' },
   { name: 'Eventos', image: 'event-calendar' },
   { name: 'Correio', image: 'mail' },
   { name: 'Conquistas', image: 'star' },
@@ -15,25 +15,25 @@ const shortcuts: CityShortcut[] = [
 export function CityShortcuts() {
   const scrollId = useId()
   const viewportRef = useRef<HTMLDivElement>(null)
-  const badgesRef = useRef<HTMLDivElement>(null)
+  const buttonsRef = useRef<HTMLDivElement>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
   const [hasOverflow, setHasOverflow] = useState(false)
   const [canScrollForward, setCanScrollForward] = useState(false)
 
   useEffect(() => {
     const viewport = viewportRef.current
-    const badges = badgesRef.current
-    if (!viewport || !badges) return
+    const buttons = buttonsRef.current
+    if (!viewport || !buttons) return
 
     function updateScrollState() {
-      if (!viewport || !badges) return
-      const overflowing = badges.offsetWidth > viewport.clientWidth
+      if (!viewport || !buttons) return
+      const overflowing = buttons.offsetWidth > viewport.clientWidth
       const hasMore =
         overflowing &&
         viewport.scrollWidth - viewport.clientWidth - viewport.scrollLeft > 1
 
       if (!hasMore && moreRef.current === document.activeElement) {
-        badges.querySelector<HTMLButtonElement>('button:last-child')?.focus({
+        buttons.querySelector<HTMLButtonElement>('button:last-child')?.focus({
           preventScroll: true,
         })
       }
@@ -43,7 +43,7 @@ export function CityShortcuts() {
 
     const observer = new ResizeObserver(updateScrollState)
     observer.observe(viewport)
-    observer.observe(badges)
+    observer.observe(buttons)
     viewport.addEventListener('scroll', updateScrollState, { passive: true })
     return () => {
       observer.disconnect()
@@ -72,7 +72,7 @@ export function CityShortcuts() {
         tabIndex={hasOverflow ? 0 : undefined}
         className={cn(
           'overflow-x-auto focus-visible:outline-2 focus-visible:outline-[var(--ring)]',
-          hasOverflow && 'scroll-pe-12 pe-12',
+          hasOverflow && 'scroll-pe-12',
         )}
         onFocus={(event) => {
           if (event.target instanceof HTMLButtonElement) {
@@ -80,14 +80,17 @@ export function CityShortcuts() {
           }
         }}
       >
-        <div ref={badgesRef} className="flex w-max gap-2 p-1">
+        <div
+          ref={buttonsRef}
+          className="grid min-w-[20.5rem] grid-cols-5 gap-1"
+        >
           {shortcuts.map((shortcut) => (
-            <CityShortcutBadge key={shortcut.image} {...shortcut} />
+            <CityShortcutButton key={shortcut.image} {...shortcut} />
           ))}
         </div>
       </div>
       {canScrollForward && (
-        <div className="pointer-events-none absolute end-0 top-0 flex h-12 w-14 items-center justify-end bg-linear-to-r from-transparent to-[var(--background)]">
+        <div className="pointer-events-none absolute end-0 top-0 flex h-16 w-14 items-center justify-end bg-linear-to-r from-transparent to-[var(--background)]">
           <Button
             ref={moreRef}
             variant="outline"
