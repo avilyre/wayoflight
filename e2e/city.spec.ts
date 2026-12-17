@@ -212,6 +212,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
       await expect(button.locator('img')).toHaveCSS('width', '32px')
     }
     await page.setViewportSize({ width: 320, height: 640 })
+    await expect(shortcuts).toHaveCSS('scrollbar-width', 'none')
     await expect(more).toBeVisible()
     const scrollLeft = () => shortcuts.evaluate((node) => node.scrollLeft)
     await shortcuts.focus()

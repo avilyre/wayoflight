@@ -71,7 +71,7 @@ export function CityShortcuts() {
         aria-label="Opções da cidade"
         tabIndex={hasOverflow ? 0 : undefined}
         className={cn(
-          'overflow-x-auto pt-1',
+          'overflow-x-auto pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
           hasOverflow && 'scroll-pe-12',
           canScrollForward &&
             'mask-[linear-gradient(to_right,black_calc(100%-3.5rem),transparent_calc(100%-2rem))]',
