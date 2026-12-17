@@ -52,7 +52,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   const main = page.getByRole('main')
   const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
   const enter = main.getByRole('link', { name: /Entrar/ })
-  const exit = main.getByRole('link', { name: 'Sair da cidade' })
+  const exit = main.getByRole('link', { name: 'Sair', exact: true })
   const cityArea = main.locator('.city-area')
   const cityScroll = main.locator('.city-scroll')
   const heading = main.getByRole('heading', { name: 'Vila de Oakhaven' })
@@ -87,13 +87,9 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await enter.click()
     await expect(page).toHaveURL(/\/game\/city$/)
     await expect(heading).toBeFocused()
-    await expect(exit).toHaveText('')
-    await expect(exit).toHaveCSS('width', '80px')
+    await expect(exit).toHaveText('Sair')
     await expect(exit).toHaveCSS('height', '80px')
-    const radius = await exit.evaluate(
-      (node) => getComputedStyle(node).borderTopLeftRadius,
-    )
-    expect(radius === '50%' || Number.parseFloat(radius) >= 40).toBe(true)
+    await expect(exit).toHaveCSS('border-radius', '8px')
     await expect(exit.locator('img')).toHaveAttribute(
       'src',
       /arrow-left\.webp$/,
@@ -101,7 +97,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     const exitBox = (await exit.boundingBox())!
     const rankingBox = (await main.getByRole('article').first().boundingBox())!
     expect(rankingBox.x - (exitBox.x + exitBox.width)).toBe(12)
-    expect(rankingBox.width).toBeGreaterThan(exitBox.width)
+    expect(rankingBox.width).toBeCloseTo(exitBox.width)
     await expect(main.getByRole('article').getByRole('heading')).toHaveText([
       'Ranking',
       'Chat',
