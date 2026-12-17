@@ -1,21 +1,35 @@
 import { randomBytes } from 'node:crypto'
 import process from 'node:process'
 import { resolve } from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+
+let cityPlayer: {
+  name: string
+  cookies: Awaited<ReturnType<BrowserContext['cookies']>>
+}
+
+test.beforeAll(async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL })
+  try {
+    const page = await context.newPage()
+    await prepareCityPage(page)
+    const name = await createCityPlayer(page)
+    cityPlayer = { name, cookies: await context.cookies() }
+  } finally {
+    await context.close()
+  }
+})
 
 test('shows Oakhaven and navigates between both protected areas', async ({
   page,
 }) => {
   test.setTimeout(60_000)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.addInitScript(() => {
-    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
-  })
+  await prepareCityPage(page)
 
   await page.goto('/game/city')
   await expect(page).toHaveURL(/\/login$/)
 
-  const characterName = await createCityPlayer(page, true)
+  await page.context().addCookies(cityPlayer.cookies)
 
   await page.goto('/game')
   await expect(page).toHaveURL(/\/game\/entrance$/)
@@ -149,7 +163,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
 
   await page.reload()
   await expect(page).toHaveURL(/\/game\/city$/)
-  await expect(navbar).toContainText(characterName)
+  await expect(navbar).toContainText(cityPlayer.name)
   await navbar.getByRole('button', { name: 'Configurações' }).click()
   const settings = page.getByRole('dialog', { name: 'Configurações' })
   await expect(settings).toBeVisible()
@@ -221,11 +235,8 @@ test('scrolls the city shortcuts and activates visible options', async ({
   page,
 }) => {
   test.setTimeout(60_000)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.addInitScript(() => {
-    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
-  })
-  await createCityPlayer(page)
+  await prepareCityPage(page)
+  await page.context().addCookies(cityPlayer.cookies)
   await page.goto('/game/city')
   await expect(page).toHaveURL(/\/game\/city$/)
   const main = page.getByRole('main')
@@ -334,7 +345,14 @@ test('scrolls the city shortcuts and activates visible options', async ({
   await expect(cityDescription).toBeVisible()
 })
 
-async function createCityPlayer(page: Page, verifyProtection = false) {
+async function prepareCityPage(page: Page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+  })
+}
+
+async function createCityPlayer(page: Page) {
   const suffix = randomBytes(6).toString('hex')
   const origin = new URL(test.info().project.use.baseURL!).origin
   const headers = { origin }
@@ -350,10 +368,8 @@ async function createCityPlayer(page: Page, verifyProtection = false) {
   })
   expect(login.status()).toBe(200)
 
-  if (verifyProtection) {
-    await page.goto('/game/city')
-    await expect(page).toHaveURL(/\/character-selection$/)
-  }
+  await page.goto('/game/city')
+  await expect(page).toHaveURL(/\/character-selection$/)
 
   const characterName =
     'Oak' + suffix.replace(/[0-9]/g, (digit) => 'ABCDEFGHIJ'[Number(digit)]!)
