@@ -17,7 +17,7 @@ export function CityShortcutButton({
     <Button
       variant="ghost"
       aria-description={hasNotification ? 'Nova notificação' : undefined}
-      className="h-16 min-w-11 flex-col gap-1 rounded-[var(--rounded-lg)] bg-transparent px-0 py-1 text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--panel-muted)] focus-visible:ring-inset active:bg-[var(--button-background-secondary)]"
+      className="h-16 min-w-11 flex-col gap-1 rounded-[var(--rounded-md)] bg-transparent px-0 py-1 text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--panel-muted)] focus-visible:ring-inset active:bg-[var(--button-background-secondary)]"
       onClick={() => toast(name)}
     >
       <img

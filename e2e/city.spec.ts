@@ -171,7 +171,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
       const bounds = (await button.boundingBox())!
       expect(bounds.width).toBeGreaterThanOrEqual(44)
       expect(bounds.height).toBe(64)
-      await expect(button).toHaveCSS('border-radius', '8px')
+      await expect(button).toHaveCSS('border-radius', '6px')
       await expect(button).toHaveCSS('border-color', 'rgb(101, 71, 45)')
       await expect(button.locator('img')).toHaveCSS('width', '32px')
     }
