@@ -55,7 +55,9 @@ export function CityShortcuts() {
             <CityShortcutButton
               key={shortcut.image}
               {...shortcut}
-              onClick={() => toast(shortcut.name)}
+              onClick={() =>
+                toast(shortcut.name, { style: { pointerEvents: 'none' } })
+              }
             />
           ))}
         </div>
