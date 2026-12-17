@@ -56,6 +56,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     name: 'Voltar aos arredores',
     exact: true,
   })
+  const shortcuts = main.getByRole('region', { name: 'Opções da cidade' })
   const cityArea = main.locator('.city-area')
   const cityScroll = main.locator('.city-scroll')
   const heading = main.getByRole('heading', { name: 'Vila de Oakhaven' })
@@ -106,11 +107,20 @@ test('shows Oakhaven and navigates between both protected areas', async ({
       'Ferreiro',
     ])
     await expect(main.getByRole('link')).toHaveCount(1)
-    await expect(
-      main
-        .getByRole('region', { name: 'Opções da cidade' })
-        .getByRole('button'),
-    ).toHaveCount(5)
+    await expect(shortcuts.getByRole('button')).toHaveCount(5)
+    const mail = shortcuts.getByRole('button', { name: 'Correio', exact: true })
+    await expect(mail).toHaveAccessibleDescription('Nova notificação')
+    const dot = shortcuts.locator('button > span[aria-hidden="true"]')
+    await expect(dot).toHaveCount(1)
+    await expect(dot).toHaveCSS('background-color', 'rgb(240, 68, 68)')
+    await expect(dot).toBeInViewport({ ratio: 1 })
+    const marker = (await dot.boundingBox())!
+    const box = (await mail.boundingBox())!
+    expect(marker.width).toBe(10)
+    expect(marker.height).toBe(10)
+    expect(marker.y).toBeLessThan(box.y)
+    expect(marker.y + marker.height).toBeGreaterThan(box.y)
+    expect(marker.x + marker.width).toBeCloseTo(box.x + box.width - 1, 0)
     await reviewArea('interior', width!)
     await expectLastCardAboveNavbar('interior', width!, height!)
 
@@ -145,7 +155,6 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   await reviewShortcuts()
 
   async function reviewShortcuts() {
-    const shortcuts = main.getByRole('region', { name: 'Opções da cidade' })
     const shortcutButtons = shortcuts.getByRole('button')
     const more = main.getByRole('button', { name: 'Ver mais opções da cidade' })
     const cityDescription = main.getByText(/Uma pequena vila cercada/)
@@ -161,7 +170,9 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     for (const button of await shortcutButtons.all()) {
       const bounds = (await button.boundingBox())!
       expect(bounds.width).toBeGreaterThanOrEqual(44)
-      expect(bounds.height).toBeGreaterThanOrEqual(44)
+      expect(bounds.height).toBe(64)
+      await expect(button).toHaveCSS('border-radius', '8px')
+      await expect(button).toHaveCSS('border-color', 'rgb(101, 71, 45)')
       await expect(button.locator('img')).toHaveCSS('width', '32px')
     }
     await page.setViewportSize({ width: 320, height: 640 })

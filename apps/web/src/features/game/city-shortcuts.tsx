@@ -7,7 +7,7 @@ import { CityShortcutButton, type CityShortcut } from './city-shortcut-button'
 const shortcuts: CityShortcut[] = [
   { name: 'Ranking', image: 'trophy' },
   { name: 'Eventos', image: 'event-calendar' },
-  { name: 'Correio', image: 'mail' },
+  { name: 'Correio', image: 'mail', hasNotification: true },
   { name: 'Conquistas', image: 'star' },
   { name: 'Armazém', image: 'chest' },
 ]
@@ -63,7 +63,7 @@ export function CityShortcuts() {
   }
 
   return (
-    <div className="relative min-w-0 has-[>:focus-visible]:outline-2 has-[>:focus-visible]:outline-[var(--ring)]">
+    <div className="relative -mt-1 min-w-0 has-[>:focus-visible]:outline-2 has-[>:focus-visible]:outline-[var(--ring)]">
       <div
         id={scrollId}
         ref={viewportRef}
@@ -71,7 +71,7 @@ export function CityShortcuts() {
         aria-label="Opções da cidade"
         tabIndex={hasOverflow ? 0 : undefined}
         className={cn(
-          'overflow-x-auto',
+          'overflow-x-auto pt-1',
           hasOverflow && 'scroll-pe-12',
           canScrollForward &&
             'mask-[linear-gradient(to_right,black_calc(100%-3.5rem),transparent_calc(100%-2rem))]',
@@ -92,7 +92,7 @@ export function CityShortcuts() {
         </div>
       </div>
       {canScrollForward && (
-        <div className="pointer-events-none absolute end-0 top-0 flex h-16 w-14 items-center justify-end">
+        <div className="pointer-events-none absolute end-0 bottom-0 flex h-16 w-14 items-center justify-end">
           <Button
             ref={moreRef}
             variant="outline"
