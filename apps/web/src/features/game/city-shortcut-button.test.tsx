@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import { CityShortcutButton } from './city-shortcut-button'
+
+afterEach(cleanup)
 
 it.each([
   [true, 'Nova notificação'],
