@@ -14,7 +14,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   await page.goto('/game/city')
   await expect(page).toHaveURL(/\/login$/)
 
-  await createCityPlayer(page, true)
+  const characterName = await createCityPlayer(page, true)
 
   await page.goto('/game')
   await expect(page).toHaveURL(/\/game\/entrance$/)
@@ -360,4 +360,5 @@ async function createCityPlayer(page: Page, verifyProtection = false) {
     data: { name: characterName, modelId: 'male-01', replaceCharacterId: null },
   })
   expect(creation.status()).toBe(201)
+  return characterName
 }
