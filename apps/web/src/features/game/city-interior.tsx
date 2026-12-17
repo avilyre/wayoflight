@@ -6,7 +6,7 @@ import { CityHeader } from './city-header'
 import { LocationCard } from './location-card'
 
 const entranceRow =
-  'flex min-h-20 min-w-0 items-center gap-2 rounded-[var(--rounded-lg)] border border-[var(--border)] px-2 py-2 min-[380px]:px-4'
+  'flex min-h-20 min-w-0 items-center gap-1 rounded-[var(--rounded-lg)] border border-[var(--border)] px-2 py-2 min-[380px]:gap-2 min-[380px]:px-4'
 
 export function CityInterior() {
   return (
@@ -24,13 +24,13 @@ export function CityInterior() {
             <img
               src={getGameImage('interface', 'arrow-left')}
               alt=""
-              className="size-8 shrink-0 object-contain min-[380px]:size-13"
+              className="size-7 shrink-0 object-contain min-[380px]:size-13"
             />
             <span className="min-w-0">
               <Text
                 as="span"
                 variant="headline-md"
-                className="block text-lg leading-tight"
+                className="block text-base leading-tight min-[380px]:text-lg"
               >
                 Entrada
               </Text>
@@ -43,13 +43,13 @@ export function CityInterior() {
             <img
               src={getGameImage('interface', 'trophy')}
               alt=""
-              className="size-8 shrink-0 object-contain min-[380px]:size-13"
+              className="size-7 shrink-0 object-contain min-[380px]:size-13"
             />
             <div className="min-w-0">
               <Text
                 as="h3"
                 variant="headline-md"
-                className="text-lg leading-tight"
+                className="text-base leading-tight min-[380px]:text-lg"
               >
                 Ranking
               </Text>
