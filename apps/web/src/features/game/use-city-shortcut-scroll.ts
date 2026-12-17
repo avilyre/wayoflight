@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export function useCityShortcutScroll() {
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -8,31 +8,35 @@ export function useCityShortcutScroll() {
   const [canScrollBack, setCanScrollBack] = useState(false)
   const [canScrollForward, setCanScrollForward] = useState(false)
 
-  useEffect(() => {
+  const updateScrollState = useCallback(() => {
     const viewport = viewportRef.current
     const buttons = buttonsRef.current
     if (!viewport || !buttons) return
 
-    const updateScrollState = () => {
-      const overflowing = buttons.offsetWidth > viewport.clientWidth
-      const hasPrevious = overflowing && viewport.scrollLeft > 1
-      const hasMore =
-        overflowing &&
-        viewport.scrollWidth - viewport.clientWidth - viewport.scrollLeft > 1
+    const overflowing = buttons.offsetWidth > viewport.clientWidth
+    const hasPrevious = overflowing && viewport.scrollLeft > 1
+    const hasMore =
+      overflowing &&
+      viewport.scrollWidth - viewport.clientWidth - viewport.scrollLeft > 1
 
-      if (!hasPrevious && previousRef.current === document.activeElement) {
-        buttons.querySelector<HTMLButtonElement>('button:first-child')?.focus({
-          preventScroll: true,
-        })
-      }
-      if (!hasMore && moreRef.current === document.activeElement) {
-        buttons.querySelector<HTMLButtonElement>('button:last-child')?.focus({
-          preventScroll: true,
-        })
-      }
-      setCanScrollBack(hasPrevious)
-      setCanScrollForward(hasMore)
+    if (!hasPrevious && previousRef.current === document.activeElement) {
+      buttons.querySelector<HTMLButtonElement>('button:first-child')?.focus({
+        preventScroll: true,
+      })
     }
+    if (!hasMore && moreRef.current === document.activeElement) {
+      buttons.querySelector<HTMLButtonElement>('button:last-child')?.focus({
+        preventScroll: true,
+      })
+    }
+    setCanScrollBack(hasPrevious)
+    setCanScrollForward(hasMore)
+  }, [])
+
+  useEffect(() => {
+    const viewport = viewportRef.current
+    const buttons = buttonsRef.current
+    if (!viewport || !buttons) return
 
     updateScrollState()
     const observer = new ResizeObserver(updateScrollState)
@@ -43,17 +47,19 @@ export function useCityShortcutScroll() {
       observer.disconnect()
       viewport.removeEventListener('scroll', updateScrollState)
     }
-  }, [])
+  }, [updateScrollState])
 
   function scrollPage(direction: -1 | 1) {
     const viewport = viewportRef.current
     if (!viewport) return
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
     viewport.scrollBy({
       left: direction * Math.max(1, viewport.clientWidth - 48),
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
+      behavior: reducedMotion ? 'instant' : 'smooth',
     })
+    if (reducedMotion) updateScrollState()
   }
 
   return {
