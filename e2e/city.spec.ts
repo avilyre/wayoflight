@@ -94,20 +94,18 @@ test('shows Oakhaven and navigates between both protected areas', async ({
       'src',
       /arrow-left\.webp$/,
     )
-    const exitBox = (await exit.boundingBox())!
-    const rankingBox = (await main.getByRole('article').first().boundingBox())!
-    expect(rankingBox.x - (exitBox.x + exitBox.width)).toBe(12)
-    expect(rankingBox.width).toBeCloseTo(exitBox.width)
     await expect(main.getByRole('article').getByRole('heading')).toHaveText([
-      'Ranking',
       'Chat',
       'Mercado',
       'Missões',
       'Ferreiro',
     ])
-    await expect(main.getByText('#--', { exact: true })).toBeVisible()
     await expect(main.getByRole('link')).toHaveCount(1)
-    await expect(main.getByRole('button')).toHaveCount(0)
+    await expect(
+      main
+        .getByRole('region', { name: 'Opções da cidade' })
+        .getByRole('button'),
+    ).toHaveCount(5)
     await reviewArea('interior', width!)
     await expectLastCardAboveNavbar('interior', width!, height!)
 
@@ -136,6 +134,75 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   const settings = page.getByRole('dialog', { name: 'Configurações' })
   await expect(settings).toBeVisible()
   await expectBackdrop(settings)
+
+  await settings.getByRole('button', { name: 'Voltar' }).click()
+  await expect(settings).toBeHidden()
+  await reviewShortcuts()
+
+  async function reviewShortcuts() {
+    const shortcuts = main.getByRole('region', { name: 'Opções da cidade' })
+    const badgeButtons = shortcuts.getByRole('button')
+    const more = main.getByRole('button', { name: 'Ver mais opções da cidade' })
+    const cityDescription = main.getByText(/Uma pequena vila cercada/)
+    await expect(cityDescription).toHaveCount(0)
+    await expect(badgeButtons).toHaveText([
+      'Ranking: #--',
+      'Eventos',
+      'Correio',
+      'Conquistas',
+      'Armazém',
+    ])
+
+    await page.setViewportSize({ width: 320, height: 640 })
+    await expect(more).toBeVisible()
+    const scrollLeft = () => shortcuts.evaluate((node) => node.scrollLeft)
+    await shortcuts.focus()
+    await shortcuts.press('ArrowRight')
+    await expect.poll(scrollLeft).toBeGreaterThan(0)
+    await shortcuts.evaluate((node) =>
+      node.scrollTo({ left: 0, behavior: 'instant' }),
+    )
+    await more.click()
+    await expect.poll(scrollLeft).toBeGreaterThan(0)
+    for (let step = 0; step < 3 && (await more.isVisible()); step++) {
+      await more.press('Enter')
+      await page.evaluate(() => new Promise(requestAnimationFrame))
+    }
+    await expect(more).toBeHidden()
+    await expect(badgeButtons.last()).toBeFocused()
+    await shortcuts.evaluate((node) =>
+      node.scrollTo({ left: 0, behavior: 'instant' }),
+    )
+    await expect(more).toBeVisible()
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(more).toBeHidden()
+    await expect.poll(scrollLeft).toBe(0)
+    apiRequests.length = 0
+    for (const [index, name] of [
+      'Ranking',
+      'Eventos',
+      'Correio',
+      'Conquistas',
+      'Armazém',
+    ].entries()) {
+      const button = badgeButtons.nth(index)
+      await expect(button.locator('img')).toBeVisible()
+      expect(
+        await button
+          .locator('img')
+          .evaluate((node: HTMLImageElement) => node.naturalWidth),
+      ).toBeGreaterThan(0)
+      await button.press('Enter')
+      await expect(
+        page.locator('[data-sonner-toast]').getByText(name, { exact: true }),
+      ).toBeVisible()
+      await expect(page).toHaveURL(/\/game\/city$/)
+    }
+    expect(apiRequests).toEqual([])
+    await exit.click()
+    await expect(cityDescription).toBeVisible()
+  }
 
   async function expectBackdrop(sheet: typeof navbar) {
     await expect

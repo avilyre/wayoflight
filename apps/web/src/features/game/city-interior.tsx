@@ -3,6 +3,7 @@ import { getGameImage } from '@/shared/lib/game-images'
 import { Text } from '@/shared/ui/text'
 import { indoorLocations } from './city-content'
 import { CityHeader } from './city-header'
+import { CityShortcuts } from './city-shortcuts'
 import { LocationCard } from './location-card'
 
 const entranceRow =
@@ -11,7 +12,7 @@ const entranceRow =
 export function CityInterior() {
   return (
     <div className="city-area city-area-interior">
-      <CityHeader label="Você está em" />
+      <CityHeader label="Você está em" details={<CityShortcuts />} />
       <div className="city-scroll">
         <section
           aria-label="Locais da cidade"
@@ -36,23 +37,6 @@ export function CityInterior() {
               </Text>
             </span>
           </Link>
-          <article className={entranceRow}>
-            <img
-              src={getGameImage('interface', 'trophy')}
-              alt=""
-              className="size-7 shrink-0 object-contain min-[380px]:size-13"
-            />
-            <div className="min-w-0">
-              <Text
-                as="h3"
-                variant="headline-md"
-                className="text-base leading-tight min-[380px]:text-lg"
-              >
-                Ranking
-              </Text>
-              <Text variant="body-sm">#--</Text>
-            </div>
-          </article>
           <LocationCard
             {...indoorLocations.chat}
             className="col-span-2 min-h-32"
