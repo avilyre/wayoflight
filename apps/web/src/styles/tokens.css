@@ -2,6 +2,9 @@
   /* Dark Medieval Fantasy · Antique Bronze · Warm Leather */
   --background: #201810;
   --background-overlay: rgba(12, 8, 5, 0.88);
+  --bottom-sheet-overlay: rgba(12, 8, 5, 0.75);
+  --player-navbar-height: 4.125rem;
+  --player-navbar-bottom: max(0.75rem, env(safe-area-inset-bottom));
   --city-shade: #000000;
   --canvas-glow:
     radial-gradient(

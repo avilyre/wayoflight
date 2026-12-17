@@ -1,13 +1,12 @@
 .city-area {
   overflow-x: clip;
-  --city-navbar-clearance: calc(
-    max(0.75rem, env(safe-area-inset-bottom)) + 4.125rem
+  --city-scroll-end: calc(
+    var(--player-navbar-bottom) + var(--player-navbar-height) + 1.5rem
   );
   display: flex;
   height: 100dvh;
   flex-direction: column;
   padding-top: max(1.5rem, env(safe-area-inset-top));
-  padding-bottom: var(--city-navbar-clearance);
 }
 
 .city-header,
@@ -24,14 +23,14 @@
   min-height: 0;
   flex: 1;
   overflow-y: auto;
-  padding-bottom: 1.5rem;
+  padding-bottom: var(--city-scroll-end);
+  scroll-padding-bottom: var(--city-scroll-end);
 }
 
 @media (max-height: 450px) {
   .city-area {
     overflow-y: auto;
-    height: calc(100dvh - var(--city-navbar-clearance));
-    padding-bottom: 0;
+    scroll-padding-bottom: var(--city-scroll-end);
   }
 
   .city-scroll {

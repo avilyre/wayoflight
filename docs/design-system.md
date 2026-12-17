@@ -52,6 +52,6 @@ The level-up overlay reproduces the Onmaway typography, backdrop and entry anima
 
 ## City
 
-Use the existing Cinzel, JetBrains Mono and Nunito Sans styles for the city title, area labels and descriptions. City cards use a cover image with a dark gradient and text at the bottom. The entry uses the door icon beside its title. Garden and forest place their icons above their titles. The outskirts switch to two columns at 380 px. The interior uses two columns, with Chat and the blacksmith spanning both. Both views use the available width and reserve space for the fixed player bar.
+Use the existing Cinzel, JetBrains Mono and Nunito Sans styles for the city title, area labels and descriptions. City cards use a cover image with a dark gradient and text at the bottom. The entry uses the door icon beside its title. Garden and forest place their icons above their titles. The outskirts switch to two columns at 380 px. The interior uses two columns, with Chat and the blacksmith spanning both. Both views use the full viewport behind the floating player bar. At the end of the scroll, the last card clears the bar by at least 24 px, including on short screens. The interior exit uses an 80 px circular outline link with an accessible name, and Ranking fills the rest of the row. The shared Bottom Sheet backdrop uses 75% opacity and a 4 px blur.
 
 Use native links for travel between these two views and static articles for informational cards. Animate the scrolling content on entry and honor reduced motion.

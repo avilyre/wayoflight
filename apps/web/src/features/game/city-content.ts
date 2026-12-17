@@ -50,7 +50,7 @@ export const indoorLocations = {
   },
   market: {
     image: 'market',
-    title: 'Mercado local',
+    title: 'Mercado',
     description: 'Compre e venda equipamentos.',
     icon: 'treasure',
   },

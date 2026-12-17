@@ -52,7 +52,9 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   const main = page.getByRole('main')
   const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
   const enter = main.getByRole('link', { name: /Entrar/ })
-  const exit = main.getByRole('link', { name: /Entrada Área externa/ })
+  const exit = main.getByRole('link', { name: 'Sair da cidade' })
+  const cityArea = main.locator('.city-area')
+  const cityScroll = main.locator('.city-scroll')
   const heading = main.getByRole('heading', { name: 'Vila de Oakhaven' })
 
   for (const [width, height] of [
@@ -81,14 +83,29 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     ).toBe(width! >= 380)
 
     await reviewArea('entrance', width!)
-    await expectLastCardAboveNavbar()
+    await expectLastCardAboveNavbar('entrance', width!, height!)
     await enter.click()
     await expect(page).toHaveURL(/\/game\/city$/)
     await expect(heading).toBeFocused()
+    await expect(exit).toHaveText('')
+    await expect(exit).toHaveCSS('width', '80px')
+    await expect(exit).toHaveCSS('height', '80px')
+    const radius = await exit.evaluate(
+      (node) => getComputedStyle(node).borderTopLeftRadius,
+    )
+    expect(radius === '50%' || Number.parseFloat(radius) >= 40).toBe(true)
+    await expect(exit.locator('img')).toHaveAttribute(
+      'src',
+      /arrow-left\.webp$/,
+    )
+    const exitBox = (await exit.boundingBox())!
+    const rankingBox = (await main.getByRole('article').first().boundingBox())!
+    expect(rankingBox.x - (exitBox.x + exitBox.width)).toBe(12)
+    expect(rankingBox.width).toBeGreaterThan(exitBox.width)
     await expect(main.getByRole('article').getByRole('heading')).toHaveText([
       'Ranking',
       'Chat',
-      'Mercado local',
+      'Mercado',
       'Missões',
       'Ferreiro',
     ])
@@ -96,11 +113,12 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await expect(main.getByRole('link')).toHaveCount(1)
     await expect(main.getByRole('button')).toHaveCount(0)
     await reviewArea('interior', width!)
-    await expectLastCardAboveNavbar()
+    await expectLastCardAboveNavbar('interior', width!, height!)
 
     await navbar.getByRole('button', { name: 'Inventário' }).click()
     const inventory = page.getByRole('dialog', { name: 'Inventário' })
     await expect(inventory).toBeVisible()
+    await expectBackdrop(inventory)
     await inventory.getByRole('button', { name: 'Voltar' }).click()
     await expect(inventory).toBeHidden()
     await exit.click()
@@ -119,9 +137,19 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   await expect(page).toHaveURL(/\/game\/city$/)
   await expect(navbar).toContainText(characterName)
   await navbar.getByRole('button', { name: 'Configurações' }).click()
-  await expect(
-    page.getByRole('dialog', { name: 'Configurações' }),
-  ).toBeVisible()
+  const settings = page.getByRole('dialog', { name: 'Configurações' })
+  await expect(settings).toBeVisible()
+  await expectBackdrop(settings)
+
+  async function expectBackdrop(sheet: typeof navbar) {
+    await expect
+      .poll(() =>
+        sheet.evaluate(
+          (node) => getComputedStyle(node, '::backdrop').backgroundColor,
+        ),
+      )
+      .toBe('rgba(12, 8, 5, 0.75)')
+  }
 
   async function reviewArea(area: string, width: number) {
     await expect(main.getByRole('link')).toHaveCount(1)
@@ -147,13 +175,28 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     }
   }
 
-  async function expectLastCardAboveNavbar() {
+  async function expectLastCardAboveNavbar(
+    area: string,
+    width: number,
+    height: number,
+  ) {
+    const scroller = height <= 450 ? cityArea : cityScroll
     const last = main.getByRole('article').last()
-    await main.locator('.city-area, .city-scroll').evaluateAll((nodes) => {
-      for (const node of nodes) node.scrollTop = node.scrollHeight
-    })
-    const card = await last.boundingBox()
-    const bar = await navbar.boundingBox()
-    expect(card!.y + card!.height).toBeLessThanOrEqual(bar!.y)
+    const bar = (await navbar.boundingBox())!
+    const viewport = (await scroller.boundingBox())!
+    expect(viewport.y + viewport.height).toBeCloseTo(height)
+    await expect(navbar).toHaveCSS('position', 'fixed')
+
+    await scroller.evaluate((node) => node.scrollTo(0, node.scrollHeight))
+    const card = (await last.boundingBox())!
+    expect(bar.y - (card.y + card.height)).toBeGreaterThanOrEqual(24)
+    expect(await navbar.boundingBox()).toEqual(bar)
+
+    const review = process.env.CITY_SCREENSHOTS
+    if (review) {
+      await page.screenshot({
+        path: resolve(review, `${area}-${width}-end.png`),
+      })
+    }
   }
 })
