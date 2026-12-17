@@ -1,10 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+} from 'react'
 
 export function useCityShortcutScroll() {
   const viewportRef = useRef<HTMLDivElement>(null)
   const buttonsRef = useRef<HTMLDivElement>(null)
   const previousRef = useRef<HTMLButtonElement>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
+  const restoringFocus = useRef(false)
   const [canScrollBack, setCanScrollBack] = useState(false)
   const [canScrollForward, setCanScrollForward] = useState(false)
 
@@ -19,15 +26,18 @@ export function useCityShortcutScroll() {
       overflowing &&
       viewport.scrollWidth - viewport.clientWidth - viewport.scrollLeft > 1
 
-    if (!hasPrevious && previousRef.current === document.activeElement) {
-      buttons.querySelector<HTMLButtonElement>('button:first-child')?.focus({
+    const focusTarget =
+      !hasPrevious && previousRef.current === document.activeElement
+        ? 'button:first-child'
+        : !hasMore && moreRef.current === document.activeElement
+          ? 'button:last-child'
+          : undefined
+    if (focusTarget) {
+      restoringFocus.current = true
+      buttons.querySelector<HTMLButtonElement>(focusTarget)?.focus({
         preventScroll: true,
       })
-    }
-    if (!hasMore && moreRef.current === document.activeElement) {
-      buttons.querySelector<HTMLButtonElement>('button:last-child')?.focus({
-        preventScroll: true,
-      })
+      restoringFocus.current = false
     }
     setCanScrollBack(hasPrevious)
     setCanScrollForward(hasMore)
@@ -62,6 +72,12 @@ export function useCityShortcutScroll() {
     if (reducedMotion) updateScrollState()
   }
 
+  function revealFocusedShortcut(event: FocusEvent<HTMLDivElement>) {
+    if (!restoringFocus.current && event.target instanceof HTMLButtonElement) {
+      event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+  }
+
   return {
     viewportRef,
     buttonsRef,
@@ -70,5 +86,6 @@ export function useCityShortcutScroll() {
     canScrollBack,
     canScrollForward,
     scrollPage,
+    revealFocusedShortcut,
   }
 }

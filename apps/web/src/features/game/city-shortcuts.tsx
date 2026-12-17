@@ -24,6 +24,7 @@ export function CityShortcuts() {
     canScrollBack,
     canScrollForward,
     scrollPage,
+    revealFocusedShortcut,
   } = useCityShortcutScroll()
   const hasOverflow = canScrollBack || canScrollForward
 
@@ -41,11 +42,7 @@ export function CityShortcuts() {
           'city-shortcuts-viewport overflow-x-auto pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
           hasOverflow && 'scroll-px-12',
         )}
-        onFocus={(event) => {
-          if (event.target instanceof HTMLButtonElement) {
-            event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-          }
-        }}
+        onFocus={revealFocusedShortcut}
       >
         <div
           ref={buttonsRef}
