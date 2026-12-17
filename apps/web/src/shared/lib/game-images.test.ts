@@ -11,6 +11,7 @@ import {
 it('resolves every catalog entry to a local WebP and covers the full interface collection', () => {
   for (const category of [
     'interface',
+    'city',
     'equipments',
     'materials',
     'tools',
@@ -24,6 +25,7 @@ it('resolves every catalog entry to a local WebP and covers the full interface c
   }
 
   for (const url of [
+    ...gameImages.city.map((key) => getGameImage('city', key)),
     ...gameImages.interface.map((key) => getGameImage('interface', key)),
     ...(['equipments', 'materials', 'tools'] as const).flatMap((category) =>
       gameImages[category].map((key) => getItemImage(`${category}/${key}`)!),

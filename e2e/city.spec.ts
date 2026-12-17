@@ -1,0 +1,159 @@
+import { randomBytes } from 'node:crypto'
+import process from 'node:process'
+import { resolve } from 'node:path'
+import { expect, test } from '@playwright/test'
+
+test('shows Oakhaven and navigates between both protected areas', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+  })
+
+  await page.goto('/game/city')
+  await expect(page).toHaveURL(/\/login$/)
+
+  const suffix = randomBytes(6).toString('hex')
+  const origin = new URL(test.info().project.use.baseURL!).origin
+  const headers = { origin }
+  const credentials = { username: `city_${suffix}`, password: 'travel123' }
+  const register = await page.request.post('/api/auth/register', {
+    headers,
+    data: { ...credentials, passwordConfirmation: credentials.password },
+  })
+  expect(register.status()).toBe(201)
+  const login = await page.request.post('/api/auth/login', {
+    headers,
+    data: credentials,
+  })
+  expect(login.status()).toBe(200)
+
+  await page.goto('/game/city')
+  await expect(page).toHaveURL(/\/character-selection$/)
+
+  const characterName =
+    'Oak' + suffix.replace(/[0-9]/g, (digit) => 'ABCDEFGHIJ'[Number(digit)]!)
+  const creation = await page.request.post('/api/characters', {
+    headers,
+    data: { name: characterName, modelId: 'male-01', replaceCharacterId: null },
+  })
+  expect(creation.status()).toBe(201)
+
+  await page.goto('/game')
+  await expect(page).toHaveURL(/\/game\/entrance$/)
+
+  const apiRequests: string[] = []
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (pathname.startsWith('/api/')) apiRequests.push(pathname)
+  })
+
+  const main = page.getByRole('main')
+  const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
+  const enter = main.getByRole('link', { name: /Entrar/ })
+  const exit = main.getByRole('link', { name: /Entrada Área externa/ })
+  const heading = main.getByRole('heading', { name: 'Vila de Oakhaven' })
+
+  for (const [width, height] of [
+    [320, 640],
+    [375, 812],
+    [380, 812],
+    [390, 844],
+    [430, 932],
+    [768, 1024],
+    [844, 390],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width: width!, height: height! })
+    await expect(heading).toBeVisible()
+    const outdoor = main.getByRole('article')
+    await expect(outdoor.getByRole('heading')).toHaveText([
+      'Jardim',
+      'Floresta',
+      'Mina',
+      'Ruínas',
+    ])
+    const garden = outdoor.first()
+    const forest = outdoor.nth(1)
+    expect(
+      (await garden.boundingBox())?.y === (await forest.boundingBox())?.y,
+    ).toBe(width! >= 380)
+
+    await reviewArea('entrance', width!)
+    await expectLastCardAboveNavbar()
+    await enter.click()
+    await expect(page).toHaveURL(/\/game\/city$/)
+    await expect(heading).toBeFocused()
+    await expect(main.getByRole('article').getByRole('heading')).toHaveText([
+      'Ranking',
+      'Chat',
+      'Mercado local',
+      'Missões',
+      'Ferreiro',
+    ])
+    await expect(main.getByText('#--', { exact: true })).toBeVisible()
+    await expect(main.getByRole('link')).toHaveCount(1)
+    await expect(main.getByRole('button')).toHaveCount(0)
+    await reviewArea('interior', width!)
+    await expectLastCardAboveNavbar()
+
+    await navbar.getByRole('button', { name: 'Inventário' }).click()
+    const inventory = page.getByRole('dialog', { name: 'Inventário' })
+    await expect(inventory).toBeVisible()
+    await inventory.getByRole('button', { name: 'Voltar' }).click()
+    await expect(inventory).toBeHidden()
+    await exit.click()
+    await expect(page).toHaveURL(/\/game\/entrance$/)
+  }
+
+  await page.goBack()
+  await expect(page).toHaveURL(/\/game\/city$/)
+  await page.goForward()
+  await expect(page).toHaveURL(/\/game\/entrance$/)
+  await enter.click()
+  await expect(page).toHaveURL(/\/game\/city$/)
+  expect(apiRequests).toEqual([])
+
+  await page.reload()
+  await expect(page).toHaveURL(/\/game\/city$/)
+  await expect(navbar).toContainText(characterName)
+  await navbar.getByRole('button', { name: 'Configurações' }).click()
+  await expect(
+    page.getByRole('dialog', { name: 'Configurações' }),
+  ).toBeVisible()
+
+  async function reviewArea(area: string, width: number) {
+    await expect(main.getByRole('link')).toHaveCount(1)
+    await expect(main.getByRole('dialog')).toHaveCount(0)
+    const art = main.locator('img[src^="/assets/city/"]')
+    await expect(art).toHaveCount(area === 'entrance' ? 5 : 4)
+    for (const image of await art.all()) {
+      await image.scrollIntoViewIfNeeded()
+      await expect
+        .poll(() =>
+          image.evaluate((node: HTMLImageElement) => node.naturalWidth),
+        )
+        .toBeGreaterThan(0)
+    }
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBe(width)
+    const review = process.env.CITY_SCREENSHOTS
+    if (review) {
+      await main.locator('.city-area').evaluate((node) => node.scrollTo(0, 0))
+      await main.locator('.city-scroll').evaluate((node) => node.scrollTo(0, 0))
+      await page.screenshot({ path: resolve(review, `${area}-${width}.png`) })
+    }
+  }
+
+  async function expectLastCardAboveNavbar() {
+    const last = main.getByRole('article').last()
+    await main.locator('.city-area, .city-scroll').evaluateAll((nodes) => {
+      for (const node of nodes) node.scrollTop = node.scrollHeight
+    })
+    const card = await last.boundingBox()
+    const bar = await navbar.boundingBox()
+    expect(card!.y + card!.height).toBeLessThanOrEqual(bar!.y)
+  }
+})

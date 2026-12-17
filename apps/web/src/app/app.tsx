@@ -11,6 +11,8 @@ import {
   type RouteObject,
 } from 'react-router'
 import { useLogout } from '@/features/auth/use-logout'
+import { CityEntrance } from '@/features/game/city-entrance'
+import { CityInterior } from '@/features/game/city-interior'
 import { GameScreen } from '@/features/game/game-screen'
 import { Toaster } from 'sonner'
 import { useFullscreen } from './use-fullscreen'
@@ -58,7 +60,7 @@ function CharacterMenu() {
         character && (
           <CharacterSummary
             character={character}
-            onPlay={() => void navigate('/game')}
+            onPlay={() => void navigate('/game/entrance')}
           />
         )
       }
@@ -79,6 +81,7 @@ function GameRoute() {
     <GameScreen
       key={character.id}
       player={character}
+      content={<Outlet />}
       mutateInventory={updateInventory}
       recoverInventory={(error) =>
         recoverInventory(error, character.id, {
@@ -134,6 +137,11 @@ export const routes: RouteObject[] = [
         path: 'game',
         loader: loadGame,
         element: <GameRoute />,
+        children: [
+          { index: true, element: <Navigate to="entrance" replace /> },
+          { path: 'entrance', element: <CityEntrance /> },
+          { path: 'city', element: <CityInterior /> },
+        ],
         errorElement: <SessionError report={showCharacterError} />,
       },
       {

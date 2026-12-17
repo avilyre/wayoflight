@@ -36,3 +36,7 @@ The first playable definitions are Espada Simples, Armadura Simples and Poção 
 ## Character progression
 
 Wayoflight applies the Onmaway level curve in the API and adopts its level-up overlay. The level cap is 30. The development and test starter kit includes XP stars and iron equipment for validating progression and modifiers.
+
+## City
+
+The outskirts and interior reuse nine original Onmaway illustrations from commit `6da822615dfd36e8b9b323e2a16e6187f5dc93f4`. The source files live under `images/cities/oakhaven` and `images/cities/dunmore` in the legacy web public directory. The two Dunmore files, `mine.png` and `stone-forest.png`, depict the mine and ruins of Oakhaven in the legacy catalog. The city artwork uses lossless WebP with the original dimensions. The original tavern illustration becomes `chat.webp`. Both screens use existing interface icons.

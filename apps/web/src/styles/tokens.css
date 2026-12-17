@@ -2,6 +2,7 @@
   /* Dark Medieval Fantasy · Antique Bronze · Warm Leather */
   --background: #201810;
   --background-overlay: rgba(12, 8, 5, 0.88);
+  --city-shade: #000000;
   --canvas-glow:
     radial-gradient(
       ellipse at 48% 42%,
