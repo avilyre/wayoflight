@@ -30,14 +30,13 @@
 @media (max-height: 450px) {
   .city-area {
     overflow-y: auto;
-    scroll-padding-bottom: var(--city-navbar-clearance);
+    height: calc(100dvh - var(--city-navbar-clearance));
     padding-bottom: 0;
   }
 
   .city-scroll {
     flex: none;
     overflow: visible;
-    padding-bottom: calc(var(--city-navbar-clearance) + 1.5rem);
   }
 }
 
