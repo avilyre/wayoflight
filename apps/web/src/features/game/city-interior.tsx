@@ -23,14 +23,11 @@ export function CityInterior() {
             Voltar aos arredores
           </Link>
         }
-        details={
-          <div className="space-y-2 pt-2">
-            <CityShortcuts />
-            <Separator className="opacity-70" />
-          </div>
-        }
+        showDescription={false}
       />
-      <div className="city-scroll">
+      <div className="city-scroll space-y-3 pt-1">
+        <CityShortcuts />
+        <Separator className="opacity-70" />
         <section
           aria-label="Locais da cidade"
           className="grid grid-cols-2 gap-3"

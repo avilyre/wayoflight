@@ -5,10 +5,10 @@ import { city } from './city-content'
 
 export function CityHeader({
   label,
-  details,
+  showDescription = true,
 }: {
   label: ReactNode
-  details?: ReactNode
+  showDescription?: boolean
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const navigationType = useNavigationType()
@@ -34,7 +34,7 @@ export function CityHeader({
       >
         {city.name}
       </h1>
-      {details ?? (
+      {showDescription && (
         <Text variant="body-sm" className="text-balance">
           {city.description}
         </Text>

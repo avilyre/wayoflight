@@ -84,7 +84,7 @@ export function CityShortcuts() {
       >
         <div
           ref={buttonsRef}
-          className="grid min-w-[20.5rem] grid-cols-5 gap-1"
+          className="grid min-w-[22.5rem] grid-cols-5 gap-3"
         >
           {shortcuts.map((shortcut) => (
             <CityShortcutButton key={shortcut.image} {...shortcut} />

@@ -59,6 +59,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   const shortcuts = main.getByRole('region', { name: 'Opções da cidade' })
   const cityArea = main.locator('.city-area')
   const cityScroll = main.locator('.city-scroll')
+  const divider = cityScroll.locator('[data-slot=separator]')
   const heading = main.getByRole('heading', { name: 'Vila de Oakhaven' })
 
   for (const [width, height] of [
@@ -122,7 +123,34 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     expect(marker.y + marker.height).toBeGreaterThan(box.y)
     expect(marker.x + marker.width / 2).toBeCloseTo(box.x + box.width, 0)
     await reviewArea('interior', width!)
+    await expect(
+      cityScroll.getByRole('region', { name: 'Opções da cidade' }),
+    ).toHaveCount(1)
+    const shortcutRow = (await shortcuts.boundingBox())!
+    const line = (await divider.boundingBox())!
+    const firstCard = (await cityScroll
+      .getByRole('article')
+      .first()
+      .boundingBox())!
+    const title = (await heading.boundingBox())!
+    expect(line.y - (shortcutRow.y + shortcutRow.height)).toBeCloseTo(12, 0)
+    expect(firstCard.y - (line.y + line.height)).toBeCloseTo(12, 0)
+
     await expectLastCardAboveNavbar('interior', width!, height!)
+    const scrollOffset =
+      height! <= 450
+        ? await cityArea.evaluate((node) => node.scrollTop)
+        : await cityScroll.evaluate((node) => node.scrollTop)
+    if (height! <= 640) expect(scrollOffset).toBeGreaterThan(0)
+    expect((await shortcuts.boundingBox())!.y).toBeCloseTo(
+      shortcutRow.y - scrollOffset,
+      0,
+    )
+    expect((await divider.boundingBox())!.y).toBeCloseTo(
+      line.y - scrollOffset,
+      0,
+    )
+    if (height! > 450) expect(await heading.boundingBox()).toEqual(title)
 
     await navbar.getByRole('button', { name: 'Inventário' }).click()
     const inventory = page.getByRole('dialog', { name: 'Inventário' })
@@ -167,6 +195,14 @@ test('shows Oakhaven and navigates between both protected areas', async ({
       'Armazém',
     ])
 
+    const buttonBounds = await Promise.all(
+      (await shortcutButtons.all()).map((button) => button.boundingBox()),
+    )
+    for (const [index, bounds] of buttonBounds.entries()) {
+      const next = buttonBounds[index + 1]
+      if (next) expect(next.x - (bounds!.x + bounds!.width)).toBeCloseTo(12, 0)
+    }
+
     for (const button of await shortcutButtons.all()) {
       const bounds = (await button.boundingBox())!
       expect(bounds.width).toBeGreaterThanOrEqual(44)
@@ -195,6 +231,8 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await expect(more).toBeVisible()
 
     await page.setViewportSize({ width: 390, height: 844 })
+    await expect(more).toBeVisible()
+    await page.setViewportSize({ width: 430, height: 932 })
     await expect(more).toBeHidden()
     await expect.poll(scrollLeft).toBe(0)
     apiRequests.length = 0
