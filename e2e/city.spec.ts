@@ -127,11 +127,11 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     expect(line.y - (shortcutRow.y + shortcutRow.height)).toBeCloseTo(12, 0)
     expect(firstCard.y - (line.y + line.height)).toBeCloseTo(12, 0)
 
+    const scroller = height! <= 450 ? cityArea : cityScroll
+    const initialScrollTop = await scroller.evaluate((node) => node.scrollTop)
     await expectLastCardAboveNavbar('interior', width!, height!)
-    const scrollOffset =
-      height! <= 450
-        ? await cityArea.evaluate((node) => node.scrollTop)
-        : await cityScroll.evaluate((node) => node.scrollTop)
+    const finalScrollTop = await scroller.evaluate((node) => node.scrollTop)
+    const scrollOffset = finalScrollTop - initialScrollTop
     if (height! <= 640) expect(scrollOffset).toBeGreaterThan(0)
     expect((await shortcuts.boundingBox())!.y).toBeCloseTo(
       shortcutRow.y - scrollOffset,
@@ -197,10 +197,17 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBe(width)
+    for (const scroller of [cityArea, cityScroll]) {
+      await scroller.evaluate((node) =>
+        node.scrollTo({ top: 0, behavior: 'instant' }),
+      )
+      await expect
+        .poll(() => scroller.evaluate((node) => node.scrollTop))
+        .toBe(0)
+    }
+
     const review = process.env.CITY_SCREENSHOTS
     if (review) {
-      await main.locator('.city-area').evaluate((node) => node.scrollTo(0, 0))
-      await main.locator('.city-scroll').evaluate((node) => node.scrollTo(0, 0))
       await page.screenshot({ path: resolve(review, `${area}-${width}.png`) })
     }
   }
@@ -217,7 +224,9 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     expect(viewport.y + viewport.height).toBeCloseTo(height)
     await expect(navbar).toHaveCSS('position', 'fixed')
 
-    await scroller.evaluate((node) => node.scrollTo(0, node.scrollHeight))
+    await scroller.evaluate((node) =>
+      node.scrollTo({ top: node.scrollHeight, behavior: 'instant' }),
+    )
     const card = (await last.boundingBox())!
     expect(bar.y - (card.y + card.height)).toBeGreaterThanOrEqual(24)
     expect(await navbar.boundingBox()).toEqual(bar)
