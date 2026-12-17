@@ -63,7 +63,7 @@ export function CityShortcuts() {
   }
 
   return (
-    <div className="relative min-w-0">
+    <div className="relative min-w-0 has-[>:focus-visible]:outline-2 has-[>:focus-visible]:outline-[var(--ring)]">
       <div
         id={scrollId}
         ref={viewportRef}
@@ -71,8 +71,10 @@ export function CityShortcuts() {
         aria-label="Opções da cidade"
         tabIndex={hasOverflow ? 0 : undefined}
         className={cn(
-          'overflow-x-auto focus-visible:outline-2 focus-visible:outline-[var(--ring)]',
+          'overflow-x-auto',
           hasOverflow && 'scroll-pe-12',
+          canScrollForward &&
+            'mask-[linear-gradient(to_right,black_calc(100%-3.5rem),transparent_calc(100%-2rem))]',
         )}
         onFocus={(event) => {
           if (event.target instanceof HTMLButtonElement) {
@@ -90,12 +92,12 @@ export function CityShortcuts() {
         </div>
       </div>
       {canScrollForward && (
-        <div className="pointer-events-none absolute end-0 top-0 flex h-16 w-14 items-center justify-end bg-linear-to-r from-transparent to-[var(--background)]">
+        <div className="pointer-events-none absolute end-0 top-0 flex h-16 w-14 items-center justify-end">
           <Button
             ref={moreRef}
             variant="outline"
             size="icon"
-            className="pointer-events-auto bg-[var(--background)]"
+            className="pointer-events-auto"
             aria-label="Ver mais opções da cidade"
             aria-controls={scrollId}
             onClick={scrollForward}
