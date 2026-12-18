@@ -87,7 +87,7 @@ Use the Button loading state for pending requests. It displays a centered spinne
 
 ## Database readiness
 
-`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, `characters` (including `inventory_revision`), and `character_items`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
+`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, `characters` (including `inventory_revision`), `character_items`, and `character_gathering`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
 
 ## Inventory
 
@@ -97,7 +97,7 @@ Character reads, creation and successful inventory commands return the same char
 
 Use `POST /api/characters/me/inventory/{equip,unequip,use,discard}` with `characterId`, `entryId` and `revision`. Include `quantity` for discard and for consuming multiple units. Omitted consumption quantities default to one. A batch restores HP up to the maximum and rejects quantities beyond the number of units needed to reach that maximum. Authentication and allowed origins apply to the commands. The API acquires the same account lock as character replacement, verifies the character and revision, then persists item and HP changes together. Successful commands increment the revision. Clients reconcile conflicts and uncertain results through the character read.
 
-New characters start at full HP. Development and test characters get the simple sword and armor, iron axe and armor, five healing potions and 9,000 XP stars during creation. Existing characters keep their HP and inventory.
+New characters start at full HP with the items configured in `starterKit` in every environment. The array is currently empty. Inventory tests seed their own fixtures.
 
 Each star grants 1 XP. The authoritative character rules require 20 × the current level to advance and carry the remaining XP between levels. Each level adds 4 current and maximum HP, 0.50 base strength and 0.25 base defense. Level 30 requires 8,700 total XP and resets the current-level balance to zero. XP item responses include `experiencePerUnit` and `maxUsefulQuantity`. The existing consumption command commits stock, progression and revision together. The effective attributes include gear modifiers, while the persisted attributes remain the level-based values.
 
@@ -115,3 +115,25 @@ Each star grants 1 XP. The authoritative character rules require 20 × the curre
 | INV-10 | 409  | Quantity exceeds the units needed to restore HP   |
 | INV-11 | 409  | Character has already reached the level cap       |
 | INV-12 | 409  | Quantity would waste XP beyond the level cap      |
+
+## Resource gathering
+
+Use `POST /api/characters/me/gathering/start` with `characterId`, `revision`, `locationId`, `resourceId` and integer `quantity` from 1 to 10. The API returns `gatheringId` `durationMs` and `readyAt`. Every listed resource can be collected manually at one second per point of effort.
+
+Send `gatheringId` and the one-based `sequence` to `POST /api/characters/me/gathering/collect`. A success returns `character`, `acquired`, `collected` and `nextInMs`, which is null when the batch is complete. The API checks elapsed time against PostgreSQL and atomically grants one unit using the locked inventory transaction. Repeating an accepted sequence returns its acquisition and the current character snapshot with no additional grant. The UI reads the cumulative count so repeated responses cannot inflate the feedback quantity. An early confirmation includes `remainingMs` so the UI can wait and try again.
+
+Send `gatheringId` to `POST /api/characters/me/gathering/stop` to close the batch and receive the current character snapshot, cumulative `collected` count, and cumulative `acquired` item. The item is null when no units were granted. Starting a new batch replaces the previous batch. The server grants items only when it accepts a unit confirmation. Gathering leaves experience unchanged.
+
+| Code   | HTTP   | Meaning                                           |
+| ------ | ------ | ------------------------------------------------- |
+| GAT-01 | 400    | Malformed gathering command                       |
+| GAT-02 | 404    | Unknown outdoor location                          |
+| GAT-03 | 404    | Resource unavailable at the location              |
+| GAT-04 | 403    | Character level is below the location requirement |
+| GAT-05 | 409    | Gathering batch is unavailable or closed          |
+| GAT-06 | 409    | Unit duration has not elapsed                     |
+| GAT-07 | 409    | Sequence skips an unconfirmed unit                |
+| GAT-08 | 500    | Gathering command failed                          |
+| GAT-09 | Client | Network failure                                   |
+
+The API also uses `AUTH-06` for expired sessions, `INV-01` for invalid quantities, `INV-03` for character or revision changes, and `INV-08` for a full backpack. Error toasts include the code. One item feedback overlay summarizes the confirmed gains when a batch ends, including partial gains. The game feedback queue accepts confirmed item grants from each operation and displays them alongside level-up feedback in arrival order.

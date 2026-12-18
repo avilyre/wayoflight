@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Panel } from './panel'
 
@@ -7,36 +7,53 @@ export function ListEntry({
   title,
   description,
   className,
+  onClick,
 }: {
   icon: ReactNode
   title: ReactNode
   description?: ReactNode
   className?: string
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
-  return (
-    <div
-      className={cn(
-        'flex items-center gap-3 rounded-full border border-[var(--border)] py-2 pl-2 pr-4 text-left',
-        className,
-      )}
-    >
+  const rowClass = cn(
+    'flex items-center gap-3 rounded-full border border-[var(--border)] py-2 pl-2 pr-4 text-left',
+    onClick && 'w-full cursor-pointer hover:border-[var(--gold-primary)]',
+    className,
+  )
+  const content = (
+    <>
       <Panel
+        as="span"
         variant="muted"
         padded={false}
         className="grid size-12 shrink-0 place-items-center rounded-full"
       >
         {icon}
       </Panel>
-      <div className="min-w-0 wrap-anywhere">
-        <p className="text-sm font-medium text-[var(--text-primary)]">
+      <span className="min-w-0 wrap-anywhere">
+        <span
+          data-slot="list-entry-title"
+          className="block text-sm font-medium text-[var(--text-primary)]"
+        >
           {title}
-        </p>
+        </span>
         {description && (
-          <div className="text-xs text-[var(--text-secondary)]">
+          <span
+            data-slot="list-entry-description"
+            className="block text-xs text-[var(--text-secondary)]"
+          >
             {description}
-          </div>
+          </span>
         )}
-      </div>
-    </div>
+      </span>
+    </>
+  )
+
+  return onClick ? (
+    <button type="button" onClick={onClick} className={rowClass}>
+      {content}
+    </button>
+  ) : (
+    <div className={rowClass}>{content}</div>
   )
 }

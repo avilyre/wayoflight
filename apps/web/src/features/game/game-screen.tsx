@@ -1,4 +1,4 @@
-import { LevelUpOverlay } from './level-up-overlay'
+import { GameFeedbackProvider } from './feedback/game-feedback'
 import { useState, type ReactNode } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
@@ -7,15 +7,28 @@ import { InventorySheet } from './inventory-sheet'
 import { ItemDetailSheet } from './item-detail-sheet'
 import type { Character } from '@/shared/lib/character'
 import { useInventory, type InventoryOperations } from './use-inventory'
+import {
+  GatheringPlayerContext,
+  type GatheringPlayer,
+} from './locations/gathering-player'
 import { PlayerNavbar } from './player-navbar'
 
 type Sheet = 'inventory' | 'settings'
 
-export function GameScreen({
+export function GameScreen(props: Parameters<typeof GameContent>[0]) {
+  return (
+    <GameFeedbackProvider key={props.player.id}>
+      <GameContent {...props} />
+    </GameFeedbackProvider>
+  )
+}
+
+function GameContent({
   player: initialPlayer,
   content,
   mutateInventory,
   recoverInventory,
+  reconcileGathering,
   onMenu,
   onLogout,
   logoutBusy,
@@ -23,27 +36,24 @@ export function GameScreen({
 }: InventoryOperations & {
   player: Character
   content?: ReactNode
+  reconcileGathering?: GatheringPlayer['reconcile']
   onMenu: () => void
   onLogout: () => void
   logoutBusy: boolean
   logoutError?: { message: string; code: string }
 }) {
   const [activeSheet, setActiveSheet] = useState<Sheet | null>(null)
-  const {
-    player,
-    entry,
-    selectItem,
-    act,
-    pending,
-    error,
-    levelUp,
-    dismissLevelUp,
-  } = useInventory(initialPlayer, { mutateInventory, recoverInventory })
+  const { player, applyCharacter, entry, selectItem, act, pending, error } =
+    useInventory(initialPlayer, { mutateInventory, recoverInventory })
   const close = () => setActiveSheet(null)
 
   return (
     <>
-      <main className="min-h-svh">{content}</main>
+      <GatheringPlayerContext.Provider
+        value={{ player, applyCharacter, reconcile: reconcileGathering }}
+      >
+        <main className="min-h-svh">{content}</main>
+      </GatheringPlayerContext.Provider>
       <PlayerNavbar
         player={player}
         onInventory={() => setActiveSheet('inventory')}
@@ -66,7 +76,6 @@ export function GameScreen({
           error={error}
         />
       )}
-      {levelUp && <LevelUpOverlay {...levelUp} onClose={dismissLevelUp} />}
       <BottomSheet
         open={activeSheet === 'settings'}
         title="Configurações"

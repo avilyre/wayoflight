@@ -17,9 +17,10 @@ export async function recoverInventory(
     onSessionExpired: () => void
     onCharacterChanged: () => void
   },
+  { silent = false } = {},
 ) {
   const feedback = characterErrorFeedback(error, 'INV-09')
-  if (feedback.code !== 'INV-08') showCharacterError(error, 'INV-09')
+  if (!silent && feedback.code !== 'INV-08') showCharacterError(error, 'INV-09')
   if (feedback.code === 'AUTH-06') {
     onSessionExpired()
   } else if (inventoryRefreshCodes.has(feedback.code)) {

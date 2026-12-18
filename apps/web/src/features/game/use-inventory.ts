@@ -1,3 +1,4 @@
+import { useGameFeedback } from './feedback/game-feedback'
 import { useRef, useState } from 'react'
 import type { Character, ItemAction } from '@/shared/lib/character'
 
@@ -23,10 +24,7 @@ export function useInventory(
   { mutateInventory, recoverInventory }: InventoryOperations,
 ) {
   const [player, setPlayer] = useState(initialPlayer)
-  const [levelUp, setLevelUp] = useState<{
-    before: Character
-    after: Character
-  } | null>(null)
+  const feedback = useGameFeedback()
   const [selected, setSelected] = useState<string | null>(null)
   const [pending, setPending] = useState<ItemAction | null>(null)
   const [error, setError] = useState<ItemFeedback | null>(null)
@@ -56,7 +54,7 @@ export function useInventory(
       )
       setPlayer(character)
       if (character.level > player.level)
-        setLevelUp({ before: player, after: character })
+        feedback?.showLevelUp(player, character)
       if (
         action === 'equip' ||
         action === 'unequip' ||
@@ -77,12 +75,17 @@ export function useInventory(
 
   return {
     player,
+    applyCharacter: (next: Character) =>
+      setPlayer((current) =>
+        current.id === next.id &&
+        current.inventoryRevision <= next.inventoryRevision
+          ? next
+          : current,
+      ),
     entry,
     selectItem,
     act,
     pending,
     error,
-    levelUp,
-    dismissLevelUp: () => setLevelUp(null),
   }
 }

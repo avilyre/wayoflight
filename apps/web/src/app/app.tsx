@@ -1,3 +1,4 @@
+import { GameToaster } from '@/shared/ui/game-toaster'
 import { recoverInventory } from '@/features/characters/inventory-recovery'
 import {
   createBrowserRouter,
@@ -18,7 +19,7 @@ import {
 import { CityEntrance } from '@/features/game/city-entrance'
 import { CityInterior } from '@/features/game/city-interior'
 import { GameScreen } from '@/features/game/game-screen'
-import { toast, Toaster } from 'sonner'
+import { toast } from 'sonner'
 import { useFullscreen } from './use-fullscreen'
 import { MainMenuScreen } from '@/features/main-menu/main-menu-screen'
 import { AuthForm } from '@/features/auth/auth-form'
@@ -109,6 +110,25 @@ function GameRoute() {
             void navigate('/character-selection', { replace: true }),
         })
       }
+      reconcileGathering={async (code) => {
+        if (code === 'AUTH-06') {
+          void navigate('/login', { replace: true })
+          return
+        }
+        const result = await recoverInventory(
+          new CharacterError(code === 'GAT-09' ? 'CHAR-10' : code),
+          character.id,
+          {
+            onSessionExpired: () => void navigate('/login', { replace: true }),
+            onCharacterChanged: () =>
+              void navigate('/character-selection', { replace: true }),
+          },
+          { silent: true },
+        )
+        return 'character' in result
+          ? (result.character ?? undefined)
+          : undefined
+      }}
       onMenu={() => void navigate('/character-selection')}
       onLogout={() => void logout()}
       logoutBusy={busy}
@@ -121,18 +141,7 @@ export const routes: RouteObject[] = [
   {
     element: (
       <>
-        <Toaster
-          position="top-center"
-          theme="dark"
-          visibleToasts={3}
-          duration={4000}
-          toastOptions={{
-            classNames: {
-              toast: 'game-toast',
-              description: 'game-toast-description',
-            },
-          }}
-        />
+        <GameToaster />
         <Outlet />
       </>
     ),

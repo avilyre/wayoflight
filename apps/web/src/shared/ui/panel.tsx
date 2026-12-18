@@ -32,11 +32,17 @@ const panelVariants = cva(
 )
 
 type PanelProps = React.ComponentProps<'div'> &
-  VariantProps<typeof panelVariants>
+  VariantProps<typeof panelVariants> & { as?: 'div' | 'span' }
 
-export function Panel({ className, variant, padded, ...props }: PanelProps) {
+export function Panel({
+  as: Element = 'div',
+  className,
+  variant,
+  padded,
+  ...props
+}: PanelProps) {
   return (
-    <div
+    <Element
       className={cn(panelVariants({ variant, padded }), className)}
       {...props}
     />

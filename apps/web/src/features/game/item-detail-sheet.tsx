@@ -104,23 +104,25 @@ export function ItemDetailSheet({
                 Descartar
               </Button>
             )}
-            <Button
-              variant="solid"
-              disabled={
-                pending !== null || (consumable && quantity > usefulQuantity)
-              }
-              loading={pending === action}
-              loadingLabel="Atualizando"
-              onClick={runPrimary}
-            >
-              {label}
-            </Button>
+            {entry.type !== 'material' && (
+              <Button
+                variant="solid"
+                disabled={
+                  pending !== null || (consumable && quantity > usefulQuantity)
+                }
+                loading={pending === action}
+                loadingLabel="Atualizando"
+                onClick={runPrimary}
+              >
+                {label}
+              </Button>
+            )}
           </>
         }
       >
         <div className="space-y-3 p-4">
           <ItemDescription entry={entry} />
-          {!consumable && (
+          {!consumable && entry.type !== 'material' && (
             <ItemAttributeComparison player={player} entry={entry} />
           )}
           {entry.stackable && (

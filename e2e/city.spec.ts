@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { loginFixtureAccount } from './account-fixture'
 import process from 'node:process'
 import { resolve } from 'node:path'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
@@ -315,6 +315,7 @@ test('scrolls the city shortcuts and activates visible options', async ({
   await shortcuts.evaluate((node) =>
     node.scrollTo({ left: 0, behavior: 'instant' }),
   )
+  await expect.poll(scrollLeft).toBe(0)
   await more.focus()
   await more.press('Enter')
   await expect.poll(scrollLeft).toBeGreaterThan(0)
@@ -365,7 +366,7 @@ test('scrolls the city shortcuts and activates visible options', async ({
   await expect(cityDescription).toBeVisible()
 })
 
-test('opens the location catalogs and keeps their rows read-only', async ({
+test('opens location catalogs and keeps invasion rows read-only', async ({
   page,
 }) => {
   await prepareCityPage(page)
@@ -422,7 +423,7 @@ test('opens the location catalogs and keeps their rows read-only', async ({
     await expect(sheet.locator('header img')).toHaveAttribute('src', artwork)
     expect(await sheet.boundingBox()).toEqual(inventoryBounds)
     const activeList = sheet.getByRole('tabpanel').getByRole('listitem')
-    const names = activeList.locator(':scope > div > div:last-child > p')
+    const names = activeList.locator('[data-slot=list-entry-title]')
     const resourceTab = sheet.getByRole('tab', { name: 'Recursos' })
     await expect(resourceTab).toHaveAttribute('aria-selected', 'true')
     await expect(names).toHaveText([...resources])
@@ -518,7 +519,7 @@ test('opens the location catalogs and keeps their rows read-only', async ({
     )
     await expect(names).toHaveText([...enemies])
     const enemyDetails = activeList.locator(
-      ':scope > div > div:last-child > div',
+      '[data-slot=list-entry-description]',
     )
     await expect(enemyDetails).toHaveCount(enemies.length)
     await expect(enemyDetails.first()).toHaveText(/.+/)
@@ -652,24 +653,9 @@ async function prepareCityPage(page: Page) {
 }
 
 async function createCityPlayer(page: Page) {
-  const suffix = randomBytes(6).toString('hex')
   const origin = new URL(test.info().project.use.baseURL!).origin
   const headers = { origin }
-  const credentials = { username: `city_${suffix}`, password: 'travel123' }
-  const register = await page.request.post('/api/auth/register', {
-    headers,
-    data: { ...credentials, passwordConfirmation: credentials.password },
-  })
-  expect(register.status()).toBe(201)
-  const login = await page.request.post('/api/auth/login', {
-    headers,
-    data: credentials,
-  })
-  expect(login.status()).toBe(200)
-
-  await page.goto('/game/city')
-  await expect(page).toHaveURL(/\/character-selection$/)
-
+  const suffix = await loginFixtureAccount(page.request, origin)
   const characterName =
     'Oak' + suffix.replace(/[0-9]/g, (digit) => 'ABCDEFGHIJ'[Number(digit)]!)
   const creation = await page.request.post('/api/characters', {
@@ -679,3 +665,124 @@ async function createCityPlayer(page: Page) {
   expect(creation.status()).toBe(201)
   return characterName
 }
+
+test('collects manual resources, shows one result per batch and preserves gains on reload', async ({
+  page,
+}) => {
+  test.setTimeout(60_000)
+  await prepareCityPage(page)
+  await page.context().addCookies(cityPlayer.cookies)
+  await page.goto('/game/entrance')
+  const outdoors = page.getByRole('region', { name: 'Arredores' })
+  for (const [place, material] of [
+    ['Floresta', 'Tronco de Madeira'],
+    ['Mina', 'Minério de Ferro'],
+    ['Ruínas', 'Fragmento de Osso'],
+  ]) {
+    await outdoors
+      .getByRole('button', { name: new RegExp('^' + place) })
+      .click()
+    const location = page.getByRole('dialog', { name: place })
+    await location
+      .getByRole('button', { name: new RegExp('^' + material) })
+      .click()
+    await expect(page.getByRole('dialog', { name: material })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+  }
+
+  await outdoors.getByRole('button', { name: /^Jardim/ }).click()
+  const garden = page.getByRole('dialog', { name: 'Jardim' })
+  await garden.getByRole('button', { name: /^Folhas/ }).click()
+  const modal = page.getByRole('dialog', { name: 'Folhas' })
+  const review = process.env.CITY_SCREENSHOTS
+  if (review) {
+    await page.screenshot({ path: resolve(review, 'gathering-mobile.png') })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.screenshot({ path: resolve(review, 'gathering-desktop.png') })
+    await page.setViewportSize({ width: 375, height: 812 })
+  }
+  await page.route('**/gathering/start', (route) =>
+    route.fulfill({ status: 409, json: { error: { code: 'INV-08' } } }),
+  )
+  await modal.getByRole('button', { name: 'Coletar' }).click()
+  await expect(
+    page.getByText('A mochila está cheia.', { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByText('INV-08', { exact: true })).toBeVisible()
+  await page.unroute('**/gathering/start')
+  await expect(modal.getByRole('button', { name: 'Coletar' })).toBeEnabled()
+  const slider = modal.getByRole('slider')
+  for (let step = 0; step < 4; step++) await slider.press('ArrowRight')
+  await modal.getByRole('button', { name: 'Coletar' }).click()
+  const result = page.getByRole('dialog', { name: 'Itens obtidos' })
+  await expect(modal.getByLabel('Unidades coletadas')).toHaveText('1')
+  await expect(result).toHaveCount(0)
+  await expect(result.getByText('Folhas ×5')).toBeVisible({ timeout: 30_000 })
+  await expect(modal).toBeHidden()
+  if (review) {
+    await page.screenshot({
+      path: resolve(review, 'gathering-result-mobile.png'),
+    })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.screenshot({
+      path: resolve(review, 'gathering-result-desktop.png'),
+    })
+    await page.setViewportSize({ width: 375, height: 812 })
+  }
+  await page.keyboard.press('Escape')
+  const resource = garden.getByRole('button', { name: /^Folhas/ })
+  await expect(resource).toBeFocused()
+
+  await resource.click()
+  await slider.press('ArrowRight')
+  await modal.getByRole('button', { name: 'Coletar' }).click()
+  await expect(modal.getByLabel('Unidades coletadas')).toHaveText('1')
+  await modal.getByRole('button', { name: 'Parar' }).click()
+  const partial = page.getByRole('dialog', { name: 'Item obtido', exact: true })
+  await expect(partial.getByText('Folhas ×1')).toBeVisible()
+  await partial.getByText('Folhas ×1').click()
+  await expect(modal.getByRole('button', { name: 'Coletar' })).toBeEnabled()
+  await modal.getByRole('slider').press('ArrowLeft')
+  await modal.getByRole('button', { name: 'Coletar' }).click()
+  await expect(partial.getByText('Folhas ×1')).toBeVisible()
+  await expect(modal).toBeHidden()
+  await page.reload()
+  await expect(partial).toHaveCount(0)
+  const response = await page.request.get('/api/characters/me')
+  const { character } = await response.json()
+  expect(character.experience).toBe(0)
+  expect(character.inventory).toEqual([
+    expect.objectContaining({ itemId: 'mat_leaves', quantity: 7 }),
+  ])
+})
+
+test('recovers a committed gathering unit after losing confirmation responses', async ({
+  page,
+}) => {
+  await prepareCityPage(page)
+  await page.context().addCookies(cityPlayer.cookies)
+  await page.goto('/game/entrance')
+  await page.getByRole('button', { name: /^Jardim / }).click()
+  const garden = page.getByRole('dialog', { name: 'Jardim' })
+  await garden.getByRole('button', { name: /^Folhas/ }).click()
+  const modal = page.getByRole('dialog', { name: 'Folhas', exact: true })
+  await modal.getByRole('slider').press('ArrowRight')
+  let confirmations = 0
+  await page.route('**/gathering/collect', async (route) => {
+    const response = await route.fetch()
+    expect(response.ok()).toBe(true)
+    confirmations++
+    await route.abort()
+  })
+  await modal.getByRole('button', { name: 'Coletar' }).click()
+  const feedback = page.getByRole('dialog', {
+    name: 'Item obtido',
+    exact: true,
+  })
+  await expect(feedback.getByText('Folhas ×1')).toBeVisible()
+  expect(confirmations).toBe(2)
+  await expect(page.getByText('GAT-09', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(modal.getByRole('button', { name: 'Coletar' })).toBeEnabled()
+})

@@ -25,7 +25,7 @@ export function presentInventory(
         ),
       }),
       projectedAttributes:
-        definition.type !== 'consumable'
+        'modifiers' in definition
           ? effectiveAttributes(
               base,
               projectEquipment(

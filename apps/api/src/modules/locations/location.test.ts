@@ -17,9 +17,8 @@ it('preserves the catalog and resolves each ordered association', () => {
   ])
   expect(materials.mat_iron_ore.gathering).toEqual({
     effort: 10,
-    toolType: 'pickaxe',
   })
-  expect(materials.mat_bone).not.toHaveProperty('gathering')
+  expect(materials.mat_bone.gathering).toEqual({ effort: 3 })
   expect(outdoorLocations.map((location) => location.enemyIds.at(-1))).toEqual([
     'enemy_king_slime',
     'enemy_king_wolf',

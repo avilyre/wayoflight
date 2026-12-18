@@ -1,5 +1,7 @@
 import type { Attributes } from '../characters/character-stats.js'
 
+import { materials } from './material-catalog.js'
+
 export type Slot = 'weapon' | 'armor'
 
 type Definition = {
@@ -7,6 +9,7 @@ type Definition = {
   description: string
   image: string
 } & (
+  | { type: 'material'; stackable: true }
   | { type: Slot; stackable: false; modifiers: Partial<Attributes> }
   | { type: 'consumable'; stackable: true; healing: number }
   | { type: 'consumable'; stackable: true; experiencePerUnit: number }
@@ -84,8 +87,17 @@ const catalog = new Map<string, Definition>([
   ],
 ])
 
+const materialDefinitions = new Map<string, Definition>(
+  Object.entries(materials).map(
+    ([id, { name, description, image, type, stackable }]) => [
+      id,
+      { name, description, image, type, stackable },
+    ],
+  ),
+)
+
 export function itemDefinition(id: string) {
-  const definition = catalog.get(id)
+  const definition = catalog.get(id) ?? materialDefinitions.get(id)
   if (!definition) throw new Error(`Unknown catalog item: ${id}`)
   return definition
 }

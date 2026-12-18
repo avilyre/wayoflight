@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { loginFixtureAccount } from './account-fixture'
 import { resolve } from 'node:path'
 import process from 'node:process'
 import { expect, test } from '@playwright/test'
@@ -16,25 +16,8 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
   await expect(authBack).toHaveCSS('width', '40px')
   const chevronPath = await authBack.locator('svg path').getAttribute('d')
 
-  const suffix = randomBytes(6).toString('hex')
   const origin = new URL(test.info().project.use.baseURL!).origin
-  const credentials = { username: `player_${suffix}`, password: 'travel123' }
-  expect(
-    (
-      await page.request.post('/api/auth/register', {
-        headers: { origin },
-        data: { ...credentials, passwordConfirmation: credentials.password },
-      })
-    ).status(),
-  ).toBe(201)
-  expect(
-    (
-      await page.request.post('/api/auth/login', {
-        headers: { origin },
-        data: credentials,
-      })
-    ).status(),
-  ).toBe(200)
+  const suffix = await loginFixtureAccount(page.request, origin)
 
   await page.goto('/game')
   await expect(page).toHaveURL(/\/character-selection$/)

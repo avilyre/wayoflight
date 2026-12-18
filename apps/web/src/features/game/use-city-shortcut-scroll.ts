@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type FocusEvent,
+  type KeyboardEvent,
 } from 'react'
 
 export function useCityShortcutScroll() {
@@ -65,11 +66,26 @@ export function useCityShortcutScroll() {
     const reducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches
-    viewport.scrollBy({
-      left: direction * Math.max(1, viewport.clientWidth - 48),
+    const page = Math.max(1, viewport.clientWidth - 48)
+    const end = viewport.scrollWidth - viewport.clientWidth
+    const target = viewport.scrollLeft + direction * page
+    const left = target < 48 ? 0 : target > end - 48 ? end : target
+    viewport.scrollTo({
+      left,
       behavior: reducedMotion ? 'instant' : 'smooth',
     })
     if (reducedMotion) updateScrollState()
+  }
+
+  function scrollFromKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget) return
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    event.currentTarget.scrollBy({
+      left: event.key === 'ArrowLeft' ? -24 : 24,
+      behavior: 'instant',
+    })
+    updateScrollState()
   }
 
   function revealFocusedShortcut(event: FocusEvent<HTMLDivElement>) {
@@ -86,6 +102,7 @@ export function useCityShortcutScroll() {
     canScrollBack,
     canScrollForward,
     scrollPage,
+    scrollFromKeyboard,
     revealFocusedShortcut,
   }
 }

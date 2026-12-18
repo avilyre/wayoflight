@@ -45,7 +45,7 @@ The Playwright game test checks the protected route, entry from character select
 
 ### Inventory validation
 
-The local API development command enables the starter kit. Use `NODE_ENV=test` for the built E2E server. CI smoke-tests the production image, then uses the same image with a separate database and the test environment for Playwright.
+Inventory tests create their own item fixtures. Use `NODE_ENV=test` for the built E2E server. CI smoke-tests the production image, then uses the same image with a separate database and the test environment for Playwright.
 
 The browser tests that need a wounded character use `E2E_DATABASE_URL` to seed only the character created by the test in the disposable database serving the E2E instance.
 

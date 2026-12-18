@@ -24,6 +24,7 @@ export function CityShortcuts() {
     canScrollBack,
     canScrollForward,
     scrollPage,
+    scrollFromKeyboard,
     revealFocusedShortcut,
   } = useCityShortcutScroll()
   const hasOverflow = canScrollBack || canScrollForward
@@ -43,6 +44,7 @@ export function CityShortcuts() {
           hasOverflow && 'scroll-px-12',
         )}
         onFocus={revealFocusedShortcut}
+        onKeyDown={scrollFromKeyboard}
       >
         <div
           ref={buttonsRef}
