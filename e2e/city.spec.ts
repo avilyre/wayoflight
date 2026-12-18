@@ -742,3 +742,90 @@ test('collects manual resources, shows each confirmed item and preserves gains o
     expect.objectContaining({ itemId: 'mat_leaves', quantity: 1 }),
   ])
 })
+
+for (const hasTouch of [true, false]) {
+  test.describe(
+    hasTouch ? 'touch acquisition toasts' : 'mouse acquisition toasts',
+    () => {
+      test.use({ hasTouch })
+
+      test('expands notifications over the active dialog and keeps them after closing it', async ({
+        page,
+      }) => {
+        await prepareCityPage(page)
+        await page.context().addCookies(cityPlayer.cookies)
+        await page.goto('/game/entrance')
+        const { character } = await (
+          await page.request.get('/api/characters/me')
+        ).json()
+        await page.route('**/gathering/start', (route) =>
+          route.fulfill({
+            json: { gatheringId: 'toast-test', durationMs: 100 },
+          }),
+        )
+        await page.route('**/gathering/collect', (route) => {
+          const { sequence } = route.request().postDataJSON()
+          return route.fulfill({
+            json: {
+              character,
+              acquired: {
+                itemId: 'mat_leaves',
+                name: 'Folhas',
+                image: 'materials/leaves',
+                stackable: true,
+                quantity: 1,
+              },
+              collected: sequence,
+              nextInMs: sequence === 1 ? 100 : 20_000,
+            },
+          })
+        })
+        await page.route('**/gathering/stop', (route) =>
+          route.fulfill({ json: { character } }),
+        )
+        await page.getByRole('button', { name: /^Jardim / }).click()
+        const garden = page.getByRole('dialog', { name: 'Jardim', exact: true })
+        await garden.getByRole('button', { name: /^Folhas/ }).click()
+        const modal = page.getByRole('dialog', { name: 'Folhas' })
+        const slider = modal.getByRole('slider')
+        await slider.focus()
+        await slider.press('ArrowRight')
+        await slider.press('ArrowRight')
+        await modal.getByRole('button', { name: 'Coletar' }).click()
+
+        const cards = modal.locator('[data-sonner-toast][data-visible=true]')
+        const newest = cards.first()
+        await expect(cards).toHaveCount(2)
+        await expect(cards.first()).toHaveAttribute('data-expanded', 'false')
+        if (hasTouch) await newest.tap()
+        else await newest.hover()
+        await expect(cards.first()).toHaveAttribute('data-expanded', 'true')
+        await expect(cards.last()).toHaveAttribute('data-expanded', 'true')
+        await expect
+          .poll(async () => {
+            const positions = await cards.evaluateAll((elements) =>
+              elements.map((element) => element.getBoundingClientRect()),
+            )
+            return positions[0]!.bottom < positions[1]!.top
+          })
+          .toBe(true)
+
+        const title = modal.getByRole('heading', { name: 'Folhas' })
+        if (hasTouch) await title.tap()
+        else await title.hover()
+        await expect(cards.first()).toHaveAttribute('data-expanded', 'false')
+        const stop = modal.getByRole('button', { name: 'Parar' })
+        if (hasTouch) await stop.tap()
+        else await stop.click()
+        await expect(
+          modal.getByRole('button', { name: 'Coletar' }),
+        ).toBeEnabled()
+        await page.keyboard.press('Escape')
+        await expect(modal).toBeHidden()
+        await expect(
+          garden.getByText('Folhas x1', { exact: true }),
+        ).toHaveCount(2)
+      })
+    },
+  )
+}

@@ -1,5 +1,4 @@
 import { toast } from 'sonner'
-import { raiseGameToasts } from '@/shared/ui/game-toaster'
 import { GatheringError } from './gathering-api'
 
 const messages: Record<string, string> = {
@@ -22,7 +21,6 @@ const messages: Record<string, string> = {
 
 export function showGatheringError(error: unknown) {
   const code = error instanceof GatheringError ? error.code : 'GAT-08'
-  raiseGameToasts()
   toast.error(messages[code] ?? messages['GAT-08'], {
     description: code,
     id: code,
