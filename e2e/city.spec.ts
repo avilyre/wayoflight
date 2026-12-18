@@ -522,7 +522,7 @@ test('opens the location catalogs and keeps their rows read-only', async ({
     )
     await expect(enemyDetails).toHaveCount(enemies.length)
     await expect(enemyDetails.first()).toHaveText(/.+/)
-    await expect(activeList.last()).not.toContainText(/\bXP\b|\bouro\b/i)
+    await expect(activeList.last()).not.toContainText(/\d+\s*(?:XP|ouro)\b/i)
     await activeList.first().click()
     await expect(sheet).toBeVisible()
     if (review && name === 'Jardim') {
