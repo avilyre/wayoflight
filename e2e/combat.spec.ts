@@ -5,6 +5,10 @@ import { createPool } from '../apps/api/src/database'
 import { loginFixtureAccount } from './account-fixture'
 
 async function fighter(page: Page, origin: string, full = false) {
+  // The combat review resizes the browser, while the fullscreen suite tests native entry.
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+  })
   const suffix = await loginFixtureAccount(page.request, origin)
   const name =
     'Combat' +
