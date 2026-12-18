@@ -113,6 +113,7 @@ export function useCombat(
     failed,
     leave,
     onSessionExpired,
+    revision: player.inventoryRevision,
   })
   useEffect(() => {
     latest.current = {
@@ -121,6 +122,7 @@ export function useCombat(
       failed,
       leave,
       onSessionExpired,
+      revision: player.inventoryRevision,
     }
   })
 
@@ -145,7 +147,8 @@ export function useCombat(
       .then(() => gameCommand('rewards'))
       .then((response) => {
         if (cancelled) return
-        latest.current.applyCharacter(response.character)
+        if (response.character.inventoryRevision > latest.current.revision)
+          latest.current.applyCharacter(response.character)
         setReward(response.reward ?? null)
         setReady(true)
       })
