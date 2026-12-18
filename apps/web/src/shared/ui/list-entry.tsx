@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Panel } from './panel'
 
@@ -13,19 +13,15 @@ export function ListEntry({
   title: ReactNode
   description?: ReactNode
   className?: string
-  onClick?: () => void
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
-  const Element = onClick ? 'button' : 'div'
-  return (
-    <Element
-      type={onClick ? 'button' : undefined}
-      onClick={onClick}
-      className={cn(
-        'flex items-center gap-3 rounded-full border border-[var(--border)] py-2 pl-2 pr-4 text-left',
-        onClick && 'w-full cursor-pointer hover:border-[var(--gold-primary)]',
-        className,
-      )}
-    >
+  const rowClass = cn(
+    'flex items-center gap-3 rounded-full border border-[var(--border)] py-2 pl-2 pr-4 text-left',
+    onClick && 'w-full cursor-pointer hover:border-[var(--gold-primary)]',
+    className,
+  )
+  const content = (
+    <>
       <Panel
         as="span"
         variant="muted"
@@ -50,6 +46,14 @@ export function ListEntry({
           </span>
         )}
       </span>
-    </Element>
+    </>
+  )
+
+  return onClick ? (
+    <button type="button" onClick={onClick} className={rowClass}>
+      {content}
+    </button>
+  ) : (
+    <div className={rowClass}>{content}</div>
   )
 }

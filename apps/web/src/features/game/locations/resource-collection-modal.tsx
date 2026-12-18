@@ -13,10 +13,12 @@ const circumference = 2 * Math.PI * radius
 export function ResourceCollectionModal({
   locationId,
   resource,
+  trigger,
   onClose,
 }: {
   locationId: string
   resource: LocationResource
+  trigger: HTMLButtonElement
   onClose: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -26,23 +28,28 @@ export function ResourceCollectionModal({
   const [quantity, setQuantity] = useState(1)
   function close() {
     dialog.current?.close()
+    trigger.focus()
     onClose()
   }
 
-  const collection = useResourceCollection(locationId, resource.id, close)
+  const collection = useResourceCollection(
+    locationId,
+    resource.id,
+    close,
+    trigger,
+  )
   const busy = collection.status !== 'idle'
   const canStop =
     collection.status === 'collecting' || collection.status === 'starting'
 
   useEffect(() => {
     const element = dialog.current
-    const trigger = document.activeElement
     element?.showModal()
     return () => {
       element?.close()
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
+      if (trigger.isConnected) trigger.focus()
     }
-  }, [])
+  }, [trigger])
 
   function dismiss() {
     if (canStop) collection.stop()

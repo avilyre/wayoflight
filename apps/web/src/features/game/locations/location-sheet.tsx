@@ -15,7 +15,7 @@ function LocationList({
 }: {
   entries: readonly LocationResource[]
   empty: string
-  onSelect?: (entry: LocationResource) => void
+  onSelect?: (entry: LocationResource, trigger: HTMLButtonElement) => void
 }) {
   if (!entries.length) {
     return (
@@ -38,7 +38,9 @@ function LocationList({
               />
             }
             title={entry.name}
-            onClick={onSelect && (() => onSelect(entry))}
+            onClick={
+              onSelect && ((event) => onSelect(entry, event.currentTarget))
+            }
             description={entry.description}
           />
         </li>
@@ -54,7 +56,10 @@ export function LocationSheet({
   location: OutdoorLocation
   onClose: () => void
 }) {
-  const [resource, setResource] = useState<LocationResource | null>(null)
+  const [resource, setResource] = useState<{
+    entry: LocationResource
+    trigger: HTMLButtonElement
+  } | null>(null)
   const [tab, setTab] = useState('resources')
 
   return (
@@ -90,7 +95,7 @@ export function LocationSheet({
           <Tabs.Content value="resources">
             <LocationList
               entries={location.resources}
-              onSelect={setResource}
+              onSelect={(entry, trigger) => setResource({ entry, trigger })}
               empty="Nenhum recurso disponível."
             />
           </Tabs.Content>
@@ -105,7 +110,8 @@ export function LocationSheet({
       {resource && (
         <ResourceCollectionModal
           locationId={location.id}
-          resource={resource}
+          resource={resource.entry}
+          trigger={resource.trigger}
           onClose={() => setResource(null)}
         />
       )}

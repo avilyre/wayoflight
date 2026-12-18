@@ -21,6 +21,7 @@ export function useResourceCollection(
   locationId: string,
   resourceId: string,
   onClose: () => void,
+  trigger: HTMLElement,
 ) {
   const feedback = useGameFeedback()
   const game = useContext(GatheringPlayerContext)
@@ -143,7 +144,11 @@ export function useResourceCollection(
         setCount(0)
         setStatus('idle')
         if (completed) onClose()
-        if (acquired) feedback?.showItemsAcquired([acquired])
+        if (acquired)
+          feedback?.showItemsAcquired(
+            [acquired],
+            completed ? trigger : undefined,
+          )
       }
     }
   }

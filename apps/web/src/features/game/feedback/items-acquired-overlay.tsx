@@ -6,9 +6,11 @@ import type { AcquiredItem } from './acquired-item'
 
 export function ItemsAcquiredOverlay({
   items,
+  returnFocus,
   onClose,
 }: {
   items: readonly AcquiredItem[]
+  returnFocus?: HTMLElement
   onClose: () => void
 }) {
   const single = items.length === 1 && items[0]?.quantity === 1
@@ -18,6 +20,7 @@ export function ItemsAcquiredOverlay({
       heading={single ? 'Item obtido' : 'Itens obtidos'}
       closeLabel="Fechar feedback de itens"
       onClose={onClose}
+      returnFocus={returnFocus}
     >
       <ul
         aria-label="Itens recebidos"

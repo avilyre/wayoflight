@@ -12,11 +12,18 @@ import { ItemsAcquiredOverlay } from './items-acquired-overlay'
 import { LevelUpOverlay } from './level-up-overlay'
 
 type GameFeedback =
-  | { type: 'items-acquired'; items: readonly AcquiredItem[] }
+  | {
+      type: 'items-acquired'
+      items: readonly AcquiredItem[]
+      returnFocus?: HTMLElement
+    }
   | { type: 'level-up'; before: Character; after: Character }
 
 const FeedbackContext = createContext<{
-  showItemsAcquired: (items: readonly AcquiredItem[]) => void
+  showItemsAcquired: (
+    items: readonly AcquiredItem[],
+    returnFocus?: HTMLElement,
+  ) => void
   showLevelUp: (before: Character, after: Character) => void
 } | null>(null)
 
@@ -39,10 +46,14 @@ export function GameFeedbackProvider({ children }: { children: ReactNode }) {
   return (
     <FeedbackContext.Provider
       value={{
-        showItemsAcquired(items) {
+        showItemsAcquired(items, returnFocus) {
           const consolidated = consolidateAcquiredItems(items)
           if (consolidated.length)
-            enqueue({ type: 'items-acquired', items: consolidated })
+            enqueue({
+              type: 'items-acquired',
+              items: consolidated,
+              returnFocus,
+            })
         },
         showLevelUp(before, after) {
           enqueue({ type: 'level-up', before, after })
@@ -62,6 +73,7 @@ export function GameFeedbackProvider({ children }: { children: ReactNode }) {
         <ItemsAcquiredOverlay
           key={active.id}
           items={active.items}
+          returnFocus={active.returnFocus}
           onClose={dismiss}
         />
       )}

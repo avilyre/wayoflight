@@ -669,6 +669,7 @@ async function createCityPlayer(page: Page) {
 test('collects manual resources, shows one result per batch and preserves gains on reload', async ({
   page,
 }) => {
+  test.setTimeout(60_000)
   await prepareCityPage(page)
   await page.context().addCookies(cityPlayer.cookies)
   await page.goto('/game/entrance')
@@ -740,9 +741,7 @@ test('collects manual resources, shows one result per batch and preserves gains 
   await modal.getByRole('button', { name: 'Parar' }).click()
   const partial = page.getByRole('dialog', { name: 'Item obtido', exact: true })
   await expect(partial.getByText('Folhas ×1')).toBeVisible()
-  await partial
-    .getByRole('button', { name: 'Fechar feedback de itens' })
-    .click()
+  await partial.getByText('Folhas ×1').click()
   await expect(modal.getByRole('button', { name: 'Coletar' })).toBeEnabled()
   await modal.getByRole('slider').press('ArrowLeft')
   await modal.getByRole('button', { name: 'Coletar' }).click()

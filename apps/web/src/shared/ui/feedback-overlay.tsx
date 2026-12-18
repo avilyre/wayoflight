@@ -6,11 +6,13 @@ export function FeedbackOverlay({
   closeLabel,
   children,
   onClose,
+  returnFocus,
 }: {
   heading: string
   closeLabel: string
   children: ReactNode
   onClose: () => void
+  returnFocus?: HTMLElement
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useId()
@@ -20,6 +22,7 @@ export function FeedbackOverlay({
     element.showModal()
     return () => {
       element.close()
+      if (returnFocus?.isConnected) returnFocus.focus()
       const dialogs = [...document.querySelectorAll('dialog[open]')]
       const parent = dialogs.at(-1)
       if (parent && !parent.contains(document.activeElement))
@@ -31,7 +34,7 @@ export function FeedbackOverlay({
           .querySelector<HTMLElement>('[aria-label="Painel do jogador"] button')
           ?.focus()
     }
-  }, [])
+  }, [returnFocus])
 
   return (
     <dialog
