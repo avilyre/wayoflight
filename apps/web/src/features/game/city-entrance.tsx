@@ -44,7 +44,6 @@ export function CityEntrance() {
                 title={location.name}
                 image={location.image}
                 description={location.description}
-                icon={location.icon}
                 className="min-h-40"
                 titleClassName="text-lg"
               />

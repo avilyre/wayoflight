@@ -406,44 +406,90 @@ test('opens the location catalogs and keeps their rows read-only', async ({
     ],
   ] as const
 
+  const review = process.env.CITY_SCREENSHOTS
+  if (review) {
+    await page.screenshot({ path: resolve(review, 'arredores.png') })
+  }
+
   for (const [name, resources, enemies] of locations) {
     const card = page.getByRole('button', { name: new RegExp(`^${name} `) })
+    const cardImages = card.locator('img')
+    await expect(cardImages).toHaveCount(1)
+    const artwork = (await cardImages.getAttribute('src'))!
     await card.click()
     const sheet = page.getByRole('dialog', { name, exact: true })
     await expect(sheet).toBeVisible()
+    await expect(sheet.locator('header img')).toHaveAttribute('src', artwork)
     expect(await sheet.boundingBox()).toEqual(inventoryBounds)
     const activeList = sheet.getByRole('tabpanel').getByRole('listitem')
     const names = activeList.locator(':scope > div > div:last-child > p')
     const resourceTab = sheet.getByRole('tab', { name: 'Recursos' })
     await expect(resourceTab).toHaveAttribute('aria-selected', 'true')
     await expect(names).toHaveText([...resources])
-    const review = process.env.CITY_SCREENSHOTS
+    if (review && name === 'Floresta') {
+      await page.screenshot({ path: resolve(review, 'floresta-recursos.png') })
+    }
     if (name === 'Jardim') {
       const tabList = sheet.getByRole('tablist')
+      const fit = await tabList.evaluate((list) => {
+        const tabs = Array.from(list.children) as HTMLElement[]
+        const style = getComputedStyle(list)
+        const innerWidth =
+          list.clientWidth -
+          parseFloat(style.paddingLeft) -
+          parseFloat(style.paddingRight)
+        const [first, second] = tabs.map(
+          (tab) => tab.getBoundingClientRect().width,
+        )
+        const twoOverflow = list.scrollWidth - list.clientWidth
+        tabs[1]!.hidden = true
+        const one = tabs[0]!.getBoundingClientRect().width
+        const oneOverflow = list.scrollWidth - list.clientWidth
+        tabs[1]!.hidden = false
+        return {
+          innerWidth,
+          first,
+          second,
+          gap: parseFloat(style.columnGap),
+          one,
+          oneOverflow,
+          twoOverflow,
+        }
+      })
+      expect(fit.first).toBeCloseTo(fit.second!)
+      expect(fit.first! + fit.second! + fit.gap).toBeCloseTo(fit.innerWidth)
+      expect(fit.one).toBeCloseTo(fit.innerWidth)
+      expect(fit.oneOverflow).toBe(0)
+      expect(fit.twoOverflow).toBe(0)
       if (review) {
         await page.screenshot({ path: resolve(review, 'jardim-recursos.png') })
       }
-      await tabList.evaluate((list) => {
-        const sample = list.lastElementChild!.cloneNode(true) as HTMLElement
-        sample.removeAttribute('id')
-        sample.setAttribute('data-test-sample', '')
-        sample.textContent = 'Outra aba'
-        list.append(sample)
-      })
-      const tabBounds = await tabList.getByRole('tab').evaluateAll((tabs) =>
-        tabs.map((tab) => {
-          const { x, width, right } = tab.getBoundingClientRect()
-          return { x, width, right }
-        }),
-      )
-      const listRight =
-        (await tabList.boundingBox())!.x + (await tabList.boundingBox())!.width
-      expect(tabBounds[0]!.width).toBeCloseTo(tabBounds[2]!.width)
-      expect(tabBounds[1]!.right).toBeLessThan(listRight)
-      expect(tabBounds[2]!.x).toBeLessThan(listRight)
-      expect(tabBounds[2]!.right).toBeGreaterThan(listRight)
-      if (review) {
-        await page.screenshot({ path: resolve(review, 'abas-com-rolagem.png') })
+      for (const count of [3, 4]) {
+        await tabList.evaluate((list) => {
+          const sample = list.lastElementChild!.cloneNode(true) as HTMLElement
+          sample.removeAttribute('id')
+          sample.setAttribute('data-test-sample', '')
+          sample.textContent = 'Outra aba'
+          list.append(sample)
+        })
+        const tabBounds = await tabList.getByRole('tab').evaluateAll((tabs) =>
+          tabs.map((tab) => {
+            const { x, width, right } = tab.getBoundingClientRect()
+            return { x, width, right }
+          }),
+        )
+        const bounds = (await tabList.boundingBox())!
+        const listRight = bounds.x + bounds.width
+        expect(tabBounds).toHaveLength(count)
+        expect(tabBounds[0]!.width).toBeCloseTo(tabBounds.at(-1)!.width)
+        expect(tabBounds[1]!.right).toBeLessThan(listRight)
+        expect(tabBounds[2]!.x).toBeLessThan(listRight)
+        expect(tabBounds[2]!.right).toBeGreaterThan(listRight)
+        if (review && count === 3) {
+          await page.screenshot({
+            path: resolve(review, 'abas-com-rolagem.png'),
+          })
+        }
       }
       await tabList.evaluate((list) => {
         list.scrollLeft = list.scrollWidth
@@ -452,8 +498,17 @@ test('opens the location catalogs and keeps their rows read-only', async ({
         0,
       )
       await tabList.evaluate((list) => {
-        list.querySelector('[data-test-sample]')?.remove()
+        list
+          .querySelectorAll('[data-test-sample]')
+          .forEach((sample) => sample.remove())
       })
+      const radii = await activeList.first().evaluate((item) => {
+        const row = item.firstElementChild!
+        return [row, row.firstElementChild!].map((element) =>
+          parseFloat(getComputedStyle(element).borderTopLeftRadius),
+        )
+      })
+      expect(radii.every((radius) => radius > 1000)).toBe(true)
     }
     await resourceTab.focus()
     await resourceTab.press('ArrowRight')
@@ -462,7 +517,12 @@ test('opens the location catalogs and keeps their rows read-only', async ({
       'true',
     )
     await expect(names).toHaveText([...enemies])
-    await expect(activeList.last()).toContainText(/XP.*ouro/)
+    const enemyDetails = activeList.locator(
+      ':scope > div > div:last-child > div',
+    )
+    await expect(enemyDetails).toHaveCount(enemies.length)
+    await expect(enemyDetails.first()).toHaveText(/.+/)
+    await expect(activeList.last()).not.toContainText(/\bXP\b|\bouro\b/i)
     await activeList.first().click()
     await expect(sheet).toBeVisible()
     if (review && name === 'Jardim') {

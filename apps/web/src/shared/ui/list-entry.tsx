@@ -16,14 +16,14 @@ export function ListEntry({
   return (
     <div
       className={cn(
-        'flex items-center gap-3 rounded-[var(--rounded-md)] border border-[var(--border)] p-2 text-left',
+        'flex items-center gap-3 rounded-full border border-[var(--border)] py-2 pl-2 pr-4 text-left',
         className,
       )}
     >
       <Panel
         variant="muted"
         padded={false}
-        className="grid size-12 shrink-0 place-items-center rounded-[var(--rounded-md)]"
+        className="grid size-12 shrink-0 place-items-center rounded-full"
       >
         {icon}
       </Panel>

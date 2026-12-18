@@ -36,7 +36,7 @@ function TabsTrigger({
     >
       <Button
         variant="outline"
-        className="w-[calc((100%-2*0.5rem)/2.25)] flex-none overflow-hidden data-[state=active]:border-transparent data-[state=active]:bg-[var(--button-background)] data-[state=active]:text-[var(--button-foreground)]"
+        className="basis-[calc((100%-2*0.5rem)/2.25)] grow shrink-0 overflow-hidden data-[state=active]:border-transparent data-[state=active]:bg-[var(--button-background)] data-[state=active]:text-[var(--button-foreground)]"
       >
         <span className="truncate">{children}</span>
       </Button>

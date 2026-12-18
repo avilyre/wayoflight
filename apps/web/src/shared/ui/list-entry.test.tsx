@@ -7,17 +7,11 @@ it('renders the complete description and image without adding an interactive row
     <ListEntry
       icon={<img src="/slime.webp" alt="Ícone do Slime" />}
       title="Slime"
-      description={
-        <>
-          <p>Uma criatura gelatinosa.</p>
-          <p>4 XP · 2–4 ouro</p>
-        </>
-      }
+      description="Uma criatura gelatinosa."
     />,
   )
   expect(screen.getByText('Slime')).toBeTruthy()
   expect(screen.getByText('Uma criatura gelatinosa.')).toBeTruthy()
-  expect(screen.getByText('4 XP · 2–4 ouro')).toBeTruthy()
   expect(screen.getByRole('img').getAttribute('src')).toBe('/slime.webp')
   expect(screen.queryByRole('button')).toBeNull()
 })
