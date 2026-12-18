@@ -6,6 +6,7 @@ import {
   getCharacterImage,
   getGameImage,
   getItemImage,
+  resolveGameImage,
 } from './game-images'
 
 it('resolves every catalog entry to a local WebP and covers the full interface collection', () => {
@@ -14,6 +15,7 @@ it('resolves every catalog entry to a local WebP and covers the full interface c
     'city',
     'equipments',
     'materials',
+    'enemies',
     'tools',
   ] as const) {
     const files = readdirSync(
@@ -25,6 +27,7 @@ it('resolves every catalog entry to a local WebP and covers the full interface c
   }
 
   for (const url of [
+    ...gameImages.enemies.map((key) => getGameImage('enemies', key)),
     ...gameImages.city.map((key) => getGameImage('city', key)),
     ...gameImages.interface.map((key) => getGameImage('interface', key)),
     ...(['equipments', 'materials', 'tools'] as const).flatMap((category) =>
@@ -38,4 +41,16 @@ it('resolves every catalog entry to a local WebP and covers the full interface c
     expect(data.readUInt32LE(4) + 8).toBe(data.length)
   }
   expect(getCharacterImage('missing', 'body')).toBeUndefined()
+})
+
+it('resolves only registered location artwork, resource and enemy keys', () => {
+  expect(resolveGameImage('city/mine')).toBe('/assets/city/mine.webp')
+  expect(resolveGameImage('materials/stone')).toBe(
+    '/assets/materials/stone.webp',
+  )
+  expect(resolveGameImage('enemies/king_goblin')).toBe(
+    '/assets/enemies/king_goblin.webp',
+  )
+  expect(resolveGameImage('enemies/../wolf')).toBeUndefined()
+  expect(resolveGameImage('https://example.com/wolf.webp')).toBeUndefined()
 })

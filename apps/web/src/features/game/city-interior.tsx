@@ -25,7 +25,7 @@ export function CityInterior() {
         }
         showDescription={false}
       />
-      <div className="city-scroll space-y-3 pt-1">
+      <div className="city-scroll content-enter space-y-3 pt-1">
         <CityShortcuts />
         <Separator className="opacity-70" />
         <section

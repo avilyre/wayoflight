@@ -1,13 +1,8 @@
-import type { gameImages } from '@/shared/lib/game-images'
-
-export type CityImage = (typeof gameImages.city)[number]
-export type InterfaceImage = (typeof gameImages.interface)[number]
-
 export type LocationArtwork = {
-  image: CityImage
+  image: string
   title: string
   description: string
-  icon?: InterfaceImage
+  icon?: string
 }
 
 export const city = {
@@ -16,54 +11,29 @@ export const city = {
     'Uma pequena vila cercada por florestas densas e colinas rochosas. Os moradores vivem com medo das criaturas que rondam os arredores.',
 }
 
-export const outdoorLocations: readonly LocationArtwork[] = [
-  {
-    image: 'garden',
-    title: 'Jardim',
-    description: 'Grama baixa e cheia de surpresas.',
-    icon: 'search_grass',
-  },
-  {
-    image: 'forest',
-    title: 'Floresta',
-    description: 'Densa floresta e misteriosa',
-    icon: 'forest',
-  },
-  {
-    image: 'mine',
-    title: 'Mina',
-    description: 'Um lugar escuro e perigoso.',
-  },
-  {
-    image: 'ruins',
-    title: 'Ruínas',
-    description: 'Um lugar cheio de perigos',
-  },
-]
-
 export const indoorLocations = {
   chat: {
-    image: 'chat',
+    image: 'city/chat',
     title: 'Chat',
     description: 'Converse com outros aventureiros.',
-    icon: 'chat',
+    icon: 'interface/chat',
   },
   market: {
-    image: 'market',
+    image: 'city/market',
     title: 'Mercado',
     description: 'Compre e venda equipamentos.',
-    icon: 'treasure',
+    icon: 'interface/treasure',
   },
   missions: {
-    image: 'missions',
+    image: 'city/missions',
     title: 'Missões',
     description: 'Aceite missões e receba recompensas.',
-    icon: 'quest',
+    icon: 'interface/quest',
   },
   blacksmith: {
-    image: 'blacksmith',
+    image: 'city/blacksmith',
     title: 'Ferreiro',
     description: 'Evolua seus equipamentos.',
-    icon: 'anvil',
+    icon: 'interface/anvil',
   },
 } satisfies Record<string, LocationArtwork>

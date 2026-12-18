@@ -11,10 +11,14 @@ import {
   type RouteObject,
 } from 'react-router'
 import { useLogout } from '@/features/auth/use-logout'
+import {
+  getLocations,
+  LocationError,
+} from '@/features/game/locations/location-api'
 import { CityEntrance } from '@/features/game/city-entrance'
 import { CityInterior } from '@/features/game/city-interior'
 import { GameScreen } from '@/features/game/game-screen'
-import { Toaster } from 'sonner'
+import { toast, Toaster } from 'sonner'
 import { useFullscreen } from './use-fullscreen'
 import { MainMenuScreen } from '@/features/main-menu/main-menu-screen'
 import { AuthForm } from '@/features/auth/auth-form'
@@ -72,6 +76,21 @@ const loadGame = protectedCharacterLoader(async (signal) => {
   const { character } = await getCharacter(signal)
   return character ?? redirect('/character-selection')
 })
+
+async function loadLocations({ request }: LoaderFunctionArgs) {
+  try {
+    return await getLocations(request.signal)
+  } catch (error) {
+    if (error instanceof LocationError && error.code === 'AUTH-06')
+      return redirect('/login')
+    throw error
+  }
+}
+
+function reportLocationError(error: unknown) {
+  const code = error instanceof LocationError ? error.code : 'LOC-02'
+  toast.error('Não foi possível carregar os arredores.', { description: code })
+}
 
 function GameRoute() {
   const character = useLoaderData() as Character
@@ -139,7 +158,12 @@ export const routes: RouteObject[] = [
         element: <GameRoute />,
         children: [
           { index: true, element: <Navigate to="entrance" replace /> },
-          { path: 'entrance', element: <CityEntrance /> },
+          {
+            path: 'entrance',
+            loader: loadLocations,
+            element: <CityEntrance />,
+            errorElement: <SessionError report={reportLocationError} />,
+          },
           { path: 'city', element: <CityInterior /> },
         ],
         errorElement: <SessionError report={showCharacterError} />,

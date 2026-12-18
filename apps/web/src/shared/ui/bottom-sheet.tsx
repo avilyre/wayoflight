@@ -6,7 +6,10 @@ import { Text } from './text'
 interface BottomSheetProps {
   open: boolean
   title: string
+  eyebrow?: ReactNode
   subtitle?: string
+  tabs?: ReactNode
+  contentKey?: string
   icon?: ReactNode
   size?: 'content' | 'expanded'
   children: ReactNode
@@ -18,7 +21,10 @@ interface BottomSheetProps {
 export function BottomSheet({
   open,
   title,
+  eyebrow,
   subtitle,
+  tabs,
+  contentKey,
   icon,
   size = 'content',
   children,
@@ -74,6 +80,11 @@ export function BottomSheet({
         <header className="flex shrink-0 items-center gap-3 border-b border-[var(--border)] p-4">
           {icon}
           <div className="min-w-0">
+            {eyebrow && (
+              <Text variant="label-mono" tone="tertiary">
+                {eyebrow}
+              </Text>
+            )}
             <Text
               id={titleId}
               as="h2"
@@ -89,7 +100,11 @@ export function BottomSheet({
             )}
           </div>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {tabs && <div className="shrink-0 px-3 pt-2">{tabs}</div>}
+        <div
+          key={contentKey}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
           {children}
         </div>
         <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-3">
