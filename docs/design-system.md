@@ -57,3 +57,5 @@ Use the existing Cinzel, JetBrains Mono and Nunito Sans styles for the city titl
 Use native links for travel between these two views and static articles for informational cards. Animate the scrolling content on entry and honor reduced motion.
 
 Outdoor cards show location artwork without an overlay icon and open the same expanded Bottom Sheet used by inventory. The location label and a crop of that artwork appear in the header. One or two tabs fill the available width. With three or more tabs, the horizontal scroll area shows two full tabs and part of the next one. Focusing a tab with the keyboard brings it into view. Resource and enemy rows share the pill-shaped `ListEntry` with a circular icon container and descriptions that wrap on narrow screens.
+
+Active tab content uses the same 360 ms entrance animation as the city interior. The content fades in while moving up and scaling to its final size on first display and each tab change. The tab bar stays in place. The animation respects the user's reduced-motion preference.

@@ -44,9 +44,26 @@ function TabsTrigger({
   )
 }
 
+function TabsContent({
+  asChild,
+  children,
+  className,
+  ...props
+}: ComponentProps<typeof Primitive.Content>) {
+  return (
+    <Primitive.Content
+      {...props}
+      asChild={asChild}
+      className={cn('tabs-panel', asChild && 'tabs-panel-as-child', className)}
+    >
+      {asChild ? children : <div className="content-enter">{children}</div>}
+    </Primitive.Content>
+  )
+}
+
 export const Tabs = {
   Root: Primitive.Root,
   List: TabsList,
   Trigger: TabsTrigger,
-  Content: Primitive.Content,
+  Content: TabsContent,
 }

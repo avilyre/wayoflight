@@ -40,19 +40,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .city-area-interior .city-scroll {
-    animation: city-interior-in 360ms cubic-bezier(0.22, 0.85, 0.24, 1) both;
-  }
-
   .city-area-exterior .city-scroll {
     animation: city-exterior-in 360ms cubic-bezier(0.22, 0.85, 0.24, 1) both;
-  }
-
-  @keyframes city-interior-in {
-    from {
-      opacity: 0;
-      transform: translateY(10px) scale(0.98);
-    }
   }
 
   @keyframes city-exterior-in {

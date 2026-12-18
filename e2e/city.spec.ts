@@ -539,6 +539,93 @@ test('opens the location catalogs and keeps their rows read-only', async ({
   expect(requests).toEqual([])
 })
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`shows tab content with reduced motion set to ${reducedMotion}`, async ({
+    page,
+  }) => {
+    await prepareCityPage(page)
+    await page.emulateMedia({ reducedMotion })
+    await page.setViewportSize({ width: 375, height: 480 })
+    await page.context().addCookies(cityPlayer.cookies)
+    await page.addInitScript(() => {
+      document.addEventListener('animationstart', (event) => {
+        if (
+          event.animationName === 'content-enter' &&
+          event.target instanceof HTMLElement
+        ) {
+          event.target.dataset.enterStarted = 'true'
+        }
+      })
+    })
+    await page.goto('/game/entrance')
+    await page.getByRole('button', { name: /^Jardim / }).click()
+    const sheet = page.getByRole('dialog', { name: 'Jardim', exact: true })
+    const bar = sheet.getByRole('tablist')
+    const resources = bar.getByRole('tab', { name: 'Recursos' })
+    const invasion = bar.getByRole('tab', { name: 'Invasão' })
+    const panel = sheet.getByRole('tabpanel')
+    const content = panel.locator('.content-enter')
+    const animates = reducedMotion === 'no-preference'
+
+    async function expectEntrance() {
+      await expect(content).toHaveCSS(
+        'animation-name',
+        animates ? 'content-enter' : 'none',
+      )
+      if (animates) {
+        await expect(content).toHaveCSS('animation-duration', '0.36s')
+        await expect(content).toHaveAttribute('data-enter-started', 'true')
+      }
+    }
+
+    await expectEntrance()
+    await expect(resources).toHaveAttribute('aria-selected', 'true')
+    await expect(sheet).toHaveCSS(
+      'transform',
+      animates ? 'matrix(1, 0, 0, 1, 0, 0)' : 'none',
+    )
+    const scroller = sheet.locator('.overscroll-contain')
+    await scroller.evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+    })
+    expect(
+      await scroller.evaluate((element) => element.scrollTop),
+    ).toBeGreaterThan(0)
+    const fixedRegions = [sheet.locator('header'), bar, sheet.locator('footer')]
+    const fixedBounds = await Promise.all(
+      fixedRegions.map((region) => region.boundingBox()),
+    )
+
+    await resources.focus()
+    await resources.press('ArrowRight')
+    await expect(invasion).toBeFocused()
+    expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0)
+    await expect(panel).toHaveAccessibleName('Invasão')
+    await expectEntrance()
+
+    await invasion.press('ArrowLeft')
+    await resources.press('ArrowRight')
+    await expect(panel).toHaveCount(1)
+    await expect(panel).toHaveAccessibleName('Invasão')
+    await expectEntrance()
+    expect(
+      await Promise.all(fixedRegions.map((region) => region.boundingBox())),
+    ).toEqual(fixedBounds)
+
+    await resources.click()
+    await expect(panel).toHaveAccessibleName('Recursos')
+    await expectEntrance()
+
+    await sheet.getByRole('button', { name: 'Voltar' }).click()
+    await page.getByRole('link', { name: /^Entrar / }).click()
+    const city = page.locator('.city-area-interior .city-scroll')
+    await expect(city).toHaveCSS(
+      'animation-name',
+      animates ? 'content-enter' : 'none',
+    )
+  })
+}
+
 test('retries a failed location request', async ({ page }) => {
   await prepareCityPage(page)
   await page.context().addCookies(cityPlayer.cookies)
