@@ -75,11 +75,26 @@ it('validates gathering commands and grants each elapsed unit at most once', asy
       },
     })
   }
-  expect((await command('stop', { gatheringId })).statusCode).toBe(200)
+  const stopped = await command('stop', { gatheringId })
+  expect(stopped.statusCode).toBe(200)
+  expect(stopped.json()).toMatchObject({
+    collected: 1,
+    acquired: { itemId: 'mat_water', quantity: 1 },
+  })
+  expect((await command('stop', { gatheringId })).json()).toEqual(
+    stopped.json(),
+  )
   await rejects(command('collect', { ...unit, sequence: 2 }), 409, 'GAT-05')
   expect((await read(cookie)).json().character.inventory).toMatchObject([
     { itemId: 'mat_water', quantity: 1 },
   ])
+
+  const next = await command('start', { ...start, revision: 1 })
+  expect(next.statusCode).toBe(200)
+  const nextId = next.json().gatheringId
+  const empty = await command('stop', { gatheringId: nextId })
+  expect(empty.statusCode).toBe(200)
+  expect(empty.json()).toMatchObject({ collected: 0, acquired: null })
 })
 
 it('allows gathering into an existing stack with a full backpack and rolls back a rejected grant', async () => {

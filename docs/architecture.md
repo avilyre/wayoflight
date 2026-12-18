@@ -120,9 +120,9 @@ Each star grants 1 XP. The authoritative character rules require 20 × the curre
 
 Use `POST /api/characters/me/gathering/start` with `characterId`, `revision`, `locationId`, `resourceId` and integer `quantity` from 1 to 10. The API returns `gatheringId` `durationMs` and `readyAt`. Every listed resource can be collected manually at one second per point of effort.
 
-Send `gatheringId` and the one-based `sequence` to `POST /api/characters/me/gathering/collect`. A success returns `character`, `acquired`, `collected` and `nextInMs`, which is null when the batch is complete. The API checks elapsed time against PostgreSQL and atomically grants one unit using the locked inventory transaction. Repeating an accepted sequence returns its acquisition and the current character snapshot with no additional grant. The UI uses the gathering ID and sequence to identify the toast. An early confirmation includes `remainingMs` so the UI can wait and try again.
+Send `gatheringId` and the one-based `sequence` to `POST /api/characters/me/gathering/collect`. A success returns `character`, `acquired`, `collected` and `nextInMs`, which is null when the batch is complete. The API checks elapsed time against PostgreSQL and atomically grants one unit using the locked inventory transaction. Repeating an accepted sequence returns its acquisition and the current character snapshot with no additional grant. The UI reads the cumulative count so repeated responses cannot inflate the feedback quantity. An early confirmation includes `remainingMs` so the UI can wait and try again.
 
-Send `gatheringId` to `POST /api/characters/me/gathering/stop` to close the batch and receive the current character snapshot. Starting a new batch replaces the previous batch. The server grants items only when it accepts a unit confirmation. Gathering leaves experience unchanged.
+Send `gatheringId` to `POST /api/characters/me/gathering/stop` to close the batch and receive the current character snapshot, cumulative `collected` count, and cumulative `acquired` item. The item is null when no units were granted. Starting a new batch replaces the previous batch. The server grants items only when it accepts a unit confirmation. Gathering leaves experience unchanged.
 
 | Code   | HTTP   | Meaning                                           |
 | ------ | ------ | ------------------------------------------------- |
@@ -136,4 +136,4 @@ Send `gatheringId` to `POST /api/characters/me/gathering/stop` to close the batc
 | GAT-08 | 500    | Gathering command failed                          |
 | GAT-09 | Client | Network failure                                   |
 
-The API also uses `AUTH-06` for expired sessions, `INV-01` for invalid quantities, `INV-03` for character or revision changes, and `INV-08` for a full backpack. Error toasts include the code. Each confirmed unit produces an acquisition toast with the item icon and name. Stackable items include the amount gained, including x1.
+The API also uses `AUTH-06` for expired sessions, `INV-01` for invalid quantities, `INV-03` for character or revision changes, and `INV-08` for a full backpack. Error toasts include the code. One item feedback overlay summarizes the confirmed gains when a batch ends, including partial gains. The game feedback queue accepts confirmed item grants from each operation and displays them alongside level-up feedback in arrival order.

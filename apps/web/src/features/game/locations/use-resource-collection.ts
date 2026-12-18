@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import { showItemAcquiredToast } from '../item-acquired-toast'
+import type { AcquiredItem } from '../feedback/acquired-item'
+import { useGameFeedback } from '../feedback/game-feedback'
 import { GatheringError, gatheringApi } from './gathering-api'
 import { showGatheringError } from './gathering-feedback'
 import { GatheringPlayerContext } from './gathering-player'
@@ -21,6 +22,7 @@ export function useResourceCollection(
   resourceId: string,
   onClose: () => void,
 ) {
+  const feedback = useGameFeedback()
   const game = useContext(GatheringPlayerContext)
   const current = useRef<AbortController | null>(null)
   const cycle = useRef<{ ends: number; duration: number } | null>(null)
@@ -29,7 +31,13 @@ export function useResourceCollection(
   >('idle')
   const [count, setCount] = useState(0)
   const [progress, setProgress] = useState(0)
-  useEffect(() => () => current.current?.abort(), [])
+  useEffect(
+    () => () => {
+      current.current?.abort()
+      current.current = null
+    },
+    [],
+  )
 
   useEffect(() => {
     if (status !== 'collecting') return
@@ -56,6 +64,7 @@ export function useResourceCollection(
     setProgress(0)
     let gatheringId: string | undefined
     let completed = false
+    let acquired: AcquiredItem | null = null
 
     try {
       const started = await gatheringApi.start({
@@ -98,11 +107,10 @@ export function useResourceCollection(
         if (signal.aborted && signal.reason !== 'stop') break
         game.applyCharacter(result.character)
         setCount(result.collected)
-        showItemAcquiredToast(result.acquired, `${gatheringId}:${sequence}`)
+        acquired = { ...result.acquired, quantity: result.collected }
         if (signal.aborted) break
         if (result.nextInMs === null) {
           completed = true
-          onClose()
           break
         }
         nextInMs = result.nextInMs
@@ -118,6 +126,7 @@ export function useResourceCollection(
         try {
           const result = await gatheringApi.stop(gatheringId)
           game.applyCharacter(result.character)
+          acquired = result.acquired
         } catch (error) {
           if (signal.aborted && signal.reason === 'stop') {
             if (!(error instanceof GatheringError && error.code === 'GAT-05')) {
@@ -127,11 +136,15 @@ export function useResourceCollection(
           }
         }
       }
-      current.current = null
-      cycle.current = null
-      setProgress(0)
-      setCount(0)
-      setStatus('idle')
+      if (current.current === controller) {
+        current.current = null
+        cycle.current = null
+        setProgress(0)
+        setCount(0)
+        setStatus('idle')
+        if (completed) onClose()
+        if (acquired) feedback?.showItemsAcquired([acquired])
+      }
     }
   }
 

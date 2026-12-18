@@ -1,3 +1,4 @@
+import { loginFixtureAccount } from './account-fixture'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { access } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -15,19 +16,7 @@ const test = base.extend<{ inventorySession: string }>({
     if (!exists) {
       const request = await playwright.request.newContext({ baseURL })
       try {
-        const headers = { origin: new URL(baseURL!).origin }
-        const suffix = randomBytes(6).toString('hex')
-        const credentials = { username: `bag_${suffix}`, password: 'travel123' }
-        const registration = await request.post('/api/auth/register', {
-          headers,
-          data: { ...credentials, passwordConfirmation: credentials.password },
-        })
-        expect(registration.status()).toBe(201)
-        const login = await request.post('/api/auth/login', {
-          headers,
-          data: credentials,
-        })
-        expect(login.status()).toBe(200)
+        await loginFixtureAccount(request, new URL(baseURL!).origin)
         await request.storageState({ path: state })
       } finally {
         await request.dispose()

@@ -1,16 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Toaster, useSonner } from 'sonner'
+import { Toaster } from 'sonner'
 
 function GatheringToaster() {
   const [host] = useState(() => document.createElement('div'))
   const layer = useRef<HTMLDivElement>(null)
-  const [touchExpanded, setTouchExpanded] = useState(false)
-  const { toasts } = useSonner()
-  const hasToasts = toasts.some(({ toasterId }) => toasterId === 'gathering')
-
-  if (!hasToasts && touchExpanded) setTouchExpanded(false)
-
   useEffect(() => {
     const popover = layer.current!
     function placeLayer() {
@@ -23,16 +17,6 @@ function GatheringToaster() {
         parent.append(host)
       }
       if (!popover.matches(':popover-open')) popover.showPopover()
-    }
-
-    function handlePointer(event: PointerEvent) {
-      const target = event.target
-      const card =
-        target instanceof Element &&
-        target.closest('[data-sonner-toast][data-visible="true"]')
-      if (!card || !popover.contains(card)) setTouchExpanded(false)
-      else if (event.pointerType === 'touch' || event.pointerType === 'pen')
-        setTouchExpanded(true)
     }
 
     placeLayer()
@@ -49,10 +33,8 @@ function GatheringToaster() {
       attributes: true,
       attributeFilter: ['open'],
     })
-    document.addEventListener('pointerdown', handlePointer, true)
     return () => {
       observer.disconnect()
-      document.removeEventListener('pointerdown', handlePointer, true)
       host.remove()
     }
   }, [host])
@@ -66,12 +48,12 @@ function GatheringToaster() {
       <Toaster
         id="gathering"
         position="top-center"
+        visibleToasts={1}
         theme="dark"
         duration={4000}
-        expand={touchExpanded}
         toastOptions={{
           classNames: {
-            toast: 'game-toast data-[visible=true]:pointer-events-auto',
+            toast: 'game-toast',
             description: 'game-toast-description',
           },
         }}

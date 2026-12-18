@@ -1,6 +1,6 @@
 import type { Character } from '@/shared/lib/character'
 
-import type { AcquiredItem } from '../acquired-item'
+import type { AcquiredItem } from '../feedback/acquired-item'
 
 export class GatheringError extends Error {
   constructor(
@@ -52,5 +52,9 @@ export const gatheringApi = {
       nextInMs: number | null
     }>('collect', { gatheringId, sequence }),
   stop: (gatheringId: string) =>
-    send<{ character: Character }>('stop', { gatheringId }),
+    send<{
+      character: Character
+      collected: number
+      acquired: AcquiredItem | null
+    }>('stop', { gatheringId }),
 }

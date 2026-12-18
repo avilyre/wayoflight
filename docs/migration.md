@@ -44,3 +44,5 @@ The outskirts and interior reuse nine original Onmaway illustrations from commit
 ## Outdoor location catalogs
 
 The four outskirts locations use 17 material definitions and 11 enemy definitions from Onmaway commit `6da8226`. Ten original enemy WebP files are served from the web app, with the two wolves sharing one image. Each location keeps its original resource order. Rei Lobo joins the forest and Rei Goblin joins the mine. All four bosses appear without a mission requirement. Enemy definitions are reusable across locations and features. Legacy drops for items still pending migration remain catalog references for a future rewards implementation.
+
+Gathering uses the shared game feedback overlay for the confirmed batch total. The same queue can present item grants from future game features.

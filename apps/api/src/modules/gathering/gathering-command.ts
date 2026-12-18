@@ -128,7 +128,14 @@ export async function executeGathering(
           'UPDATE character_gathering SET stopped = true WHERE character_id = $1',
           [character.id],
         )
-        return { character: presentCharacter(character, character.entries) }
+        return {
+          character: presentCharacter(character, character.entries),
+          collected: gathering.collected,
+          acquired:
+            gathering.collected > 0
+              ? describeAcquisition(gathering.item_id, gathering.collected)
+              : null,
+        }
       }
 
       const { collected, target, remaining_ms: remainingMs } = gathering

@@ -24,7 +24,12 @@ export function ResourceCollectionModal({
   const title = useId()
   const slider = useId()
   const [quantity, setQuantity] = useState(1)
-  const collection = useResourceCollection(locationId, resource.id, onClose)
+  function close() {
+    dialog.current?.close()
+    onClose()
+  }
+
+  const collection = useResourceCollection(locationId, resource.id, close)
   const busy = collection.status !== 'idle'
   const canStop =
     collection.status === 'collecting' || collection.status === 'starting'
@@ -41,7 +46,7 @@ export function ResourceCollectionModal({
 
   function dismiss() {
     if (canStop) collection.stop()
-    else if (!busy) onClose()
+    else if (!busy) close()
   }
 
   return (
@@ -136,7 +141,10 @@ export function ResourceCollectionModal({
               Parar
             </Button>
           ) : (
-            <Button onClick={() => void collection.start(quantity)}>
+            <Button
+              data-feedback-focus
+              onClick={() => void collection.start(quantity)}
+            >
               Coletar
             </Button>
           )}

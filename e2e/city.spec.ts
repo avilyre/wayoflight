@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { loginFixtureAccount } from './account-fixture'
 import process from 'node:process'
 import { resolve } from 'node:path'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
@@ -315,6 +315,7 @@ test('scrolls the city shortcuts and activates visible options', async ({
   await shortcuts.evaluate((node) =>
     node.scrollTo({ left: 0, behavior: 'instant' }),
   )
+  await expect.poll(scrollLeft).toBe(0)
   await more.focus()
   await more.press('Enter')
   await expect.poll(scrollLeft).toBeGreaterThan(0)
@@ -652,24 +653,9 @@ async function prepareCityPage(page: Page) {
 }
 
 async function createCityPlayer(page: Page) {
-  const suffix = randomBytes(6).toString('hex')
   const origin = new URL(test.info().project.use.baseURL!).origin
   const headers = { origin }
-  const credentials = { username: `city_${suffix}`, password: 'travel123' }
-  const register = await page.request.post('/api/auth/register', {
-    headers,
-    data: { ...credentials, passwordConfirmation: credentials.password },
-  })
-  expect(register.status()).toBe(201)
-  const login = await page.request.post('/api/auth/login', {
-    headers,
-    data: credentials,
-  })
-  expect(login.status()).toBe(200)
-
-  await page.goto('/game/city')
-  await expect(page).toHaveURL(/\/character-selection$/)
-
+  const suffix = await loginFixtureAccount(page.request, origin)
   const characterName =
     'Oak' + suffix.replace(/[0-9]/g, (digit) => 'ABCDEFGHIJ'[Number(digit)]!)
   const creation = await page.request.post('/api/characters', {
@@ -680,7 +666,7 @@ async function createCityPlayer(page: Page) {
   return characterName
 }
 
-test('collects manual resources, shows each confirmed item and preserves gains on reload', async ({
+test('collects manual resources, shows one result per batch and preserves gains on reload', async ({
   page,
 }) => {
   await prepareCityPage(page)
@@ -725,107 +711,79 @@ test('collects manual resources, shows each confirmed item and preserves gains o
   await expect(page.getByText('INV-08', { exact: true })).toBeVisible()
   await page.unroute('**/gathering/start')
   await expect(modal.getByRole('button', { name: 'Coletar' })).toBeEnabled()
-  await modal.getByRole('slider').focus()
-  await page.keyboard.press('ArrowRight')
+  const slider = modal.getByRole('slider')
+  for (let step = 0; step < 4; step++) await slider.press('ArrowRight')
   await modal.getByRole('button', { name: 'Coletar' }).click()
-  await expect(page.getByText('Folhas x1', { exact: true })).toBeVisible()
+  const result = page.getByRole('dialog', { name: 'Itens obtidos' })
   await expect(modal.getByLabel('Unidades coletadas')).toHaveText('1')
-  if (review)
-    await page.screenshot({ path: resolve(review, 'gathering-confirmed.png') })
+  await expect(result).toHaveCount(0)
+  await expect(result.getByText('Folhas ×5')).toBeVisible({ timeout: 30_000 })
+  await expect(modal).toBeHidden()
+  if (review) {
+    await page.screenshot({
+      path: resolve(review, 'gathering-result-mobile.png'),
+    })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.screenshot({
+      path: resolve(review, 'gathering-result-desktop.png'),
+    })
+    await page.setViewportSize({ width: 375, height: 812 })
+  }
+  await page.keyboard.press('Escape')
+  const resource = garden.getByRole('button', { name: /^Folhas/ })
+  await expect(resource).toBeFocused()
+
+  await resource.click()
+  await slider.press('ArrowRight')
+  await modal.getByRole('button', { name: 'Coletar' }).click()
+  await expect(modal.getByLabel('Unidades coletadas')).toHaveText('1')
   await modal.getByRole('button', { name: 'Parar' }).click()
+  const partial = page.getByRole('dialog', { name: 'Item obtido', exact: true })
+  await expect(partial.getByText('Folhas ×1')).toBeVisible()
+  await partial
+    .getByRole('button', { name: 'Fechar feedback de itens' })
+    .click()
   await expect(modal.getByRole('button', { name: 'Coletar' })).toBeEnabled()
+  await modal.getByRole('slider').press('ArrowLeft')
+  await modal.getByRole('button', { name: 'Coletar' }).click()
+  await expect(partial.getByText('Folhas ×1')).toBeVisible()
+  await expect(modal).toBeHidden()
   await page.reload()
+  await expect(partial).toHaveCount(0)
   const response = await page.request.get('/api/characters/me')
   const { character } = await response.json()
   expect(character.experience).toBe(0)
   expect(character.inventory).toEqual([
-    expect.objectContaining({ itemId: 'mat_leaves', quantity: 1 }),
+    expect.objectContaining({ itemId: 'mat_leaves', quantity: 7 }),
   ])
 })
 
-for (const hasTouch of [true, false]) {
-  test.describe(
-    hasTouch ? 'touch acquisition toasts' : 'mouse acquisition toasts',
-    () => {
-      test.use({ hasTouch })
-
-      test('expands notifications over the active dialog and keeps them after closing it', async ({
-        page,
-      }) => {
-        await prepareCityPage(page)
-        await page.context().addCookies(cityPlayer.cookies)
-        await page.goto('/game/entrance')
-        const { character } = await (
-          await page.request.get('/api/characters/me')
-        ).json()
-        await page.route('**/gathering/start', (route) =>
-          route.fulfill({
-            json: { gatheringId: 'toast-test', durationMs: 100 },
-          }),
-        )
-        await page.route('**/gathering/collect', (route) => {
-          const { sequence } = route.request().postDataJSON()
-          return route.fulfill({
-            json: {
-              character,
-              acquired: {
-                itemId: 'mat_leaves',
-                name: 'Folhas',
-                image: 'materials/leaves',
-                stackable: true,
-                quantity: 1,
-              },
-              collected: sequence,
-              nextInMs: sequence === 1 ? 100 : 20_000,
-            },
-          })
-        })
-        await page.route('**/gathering/stop', (route) =>
-          route.fulfill({ json: { character } }),
-        )
-        await page.getByRole('button', { name: /^Jardim / }).click()
-        const garden = page.getByRole('dialog', { name: 'Jardim', exact: true })
-        await garden.getByRole('button', { name: /^Folhas/ }).click()
-        const modal = page.getByRole('dialog', { name: 'Folhas' })
-        const slider = modal.getByRole('slider')
-        await slider.focus()
-        await slider.press('ArrowRight')
-        await slider.press('ArrowRight')
-        await modal.getByRole('button', { name: 'Coletar' }).click()
-
-        const cards = modal.locator('[data-sonner-toast][data-visible=true]')
-        const newest = cards.first()
-        await expect(cards).toHaveCount(2)
-        await expect(cards.first()).toHaveAttribute('data-expanded', 'false')
-        if (hasTouch) await newest.tap()
-        else await newest.hover()
-        await expect(cards.first()).toHaveAttribute('data-expanded', 'true')
-        await expect(cards.last()).toHaveAttribute('data-expanded', 'true')
-        await expect
-          .poll(async () => {
-            const positions = await cards.evaluateAll((elements) =>
-              elements.map((element) => element.getBoundingClientRect()),
-            )
-            return positions[0]!.bottom < positions[1]!.top
-          })
-          .toBe(true)
-
-        const title = modal.getByRole('heading', { name: 'Folhas' })
-        if (hasTouch) await title.tap()
-        else await title.hover()
-        await expect(cards.first()).toHaveAttribute('data-expanded', 'false')
-        const stop = modal.getByRole('button', { name: 'Parar' })
-        if (hasTouch) await stop.tap()
-        else await stop.click()
-        await expect(
-          modal.getByRole('button', { name: 'Coletar' }),
-        ).toBeEnabled()
-        await page.keyboard.press('Escape')
-        await expect(modal).toBeHidden()
-        await expect(
-          garden.getByText('Folhas x1', { exact: true }),
-        ).toHaveCount(2)
-      })
-    },
-  )
-}
+test('recovers a committed gathering unit after losing confirmation responses', async ({
+  page,
+}) => {
+  await prepareCityPage(page)
+  await page.context().addCookies(cityPlayer.cookies)
+  await page.goto('/game/entrance')
+  await page.getByRole('button', { name: /^Jardim / }).click()
+  const garden = page.getByRole('dialog', { name: 'Jardim' })
+  await garden.getByRole('button', { name: /^Folhas/ }).click()
+  const modal = page.getByRole('dialog', { name: 'Folhas', exact: true })
+  await modal.getByRole('slider').press('ArrowRight')
+  let confirmations = 0
+  await page.route('**/gathering/collect', async (route) => {
+    const response = await route.fetch()
+    expect(response.ok()).toBe(true)
+    confirmations++
+    await route.abort()
+  })
+  await modal.getByRole('button', { name: 'Coletar' }).click()
+  const feedback = page.getByRole('dialog', {
+    name: 'Item obtido',
+    exact: true,
+  })
+  await expect(feedback.getByText('Folhas ×1')).toBeVisible()
+  expect(confirmations).toBe(2)
+  await expect(page.getByText('GAT-09', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(modal.getByRole('button', { name: 'Coletar' })).toBeEnabled()
+})
