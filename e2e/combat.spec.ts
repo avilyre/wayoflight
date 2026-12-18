@@ -142,17 +142,23 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   })
   await detail.getByRole('button', { name: 'Descartar', exact: true }).click()
   await page
-    .getByRole('button', { name: /Confirmar|Descartar/ })
-    .last()
+    .getByRole('dialog', { name: 'Descartar item?' })
+    .getByRole('button', { name: 'Descartar', exact: true })
     .click()
-  if (await detail.isVisible())
-    await detail.getByRole('button', { name: 'Voltar' }).click()
+  await expect(detail).toBeHidden()
   await inventory.getByRole('button', { name: 'Voltar' }).click()
   await expect(
     rewards.getByRole('button', { name: 'Inventário', exact: true }),
   ).toBeFocused()
-  await claim.click()
+  const [claimed] = await Promise.all([
+    page.waitForResponse('**/api/characters/me/rewards/claim'),
+    claim.click(),
+  ])
+  expect(claimed.status()).toBe(200)
   await expect(claim).toBeDisabled()
+  await expect(
+    rewards.getByRole('button', { name: 'Inventário', exact: true }),
+  ).toBeEnabled()
   const hasPending = await rewards
     .getByRole('button', { name: /^Pegar / })
     .evaluateAll((buttons) =>
