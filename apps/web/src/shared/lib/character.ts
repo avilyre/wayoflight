@@ -11,6 +11,7 @@ export type InventoryEntry = {
   equippedSlot: GearSlot | null
   projectedAttributes: Attributes | null
 } & (
+  | { type: 'material'; stackable: true }
   | { type: GearSlot; stackable: false; modifiers: Partial<Attributes> }
   | { type: 'consumable'; stackable: true; healing: number }
   | {

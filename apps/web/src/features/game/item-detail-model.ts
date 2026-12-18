@@ -14,9 +14,11 @@ export function getItemDetailModel(
   const consumable = entry.type === 'consumable'
   const type = consumable
     ? 'Consumível'
-    : entry.type === 'weapon'
-      ? 'Arma'
-      : 'Armadura'
+    : entry.type === 'material'
+      ? 'Material'
+      : entry.type === 'weapon'
+        ? 'Arma'
+        : 'Armadura'
   const action: Exclude<ItemAction, 'discard'> = consumable
     ? 'use'
     : equipped

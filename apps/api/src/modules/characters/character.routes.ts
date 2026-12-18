@@ -2,6 +2,7 @@ import { characterRequestFailure as failure } from '../character-request-failure
 import { randomInt } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import type { Pool } from 'pg'
+import { gatheringRoutes } from '../gathering/gathering.routes.js'
 import { inventoryRoutes } from '../inventory/inventory.routes.js'
 import { commandBodyLimitBytes, uuidPattern } from '../request-validation.js'
 import {
@@ -91,6 +92,7 @@ export const characterRoutes: FastifyPluginAsync<CharacterOptions> = async (
   })
 
   await app.register(inventoryRoutes, { pool, sessionUser })
+  await app.register(gatheringRoutes, { pool, sessionUser })
 
   app.get('/creation', async (request, reply) => {
     const user = await sessionUser(request)

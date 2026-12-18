@@ -365,7 +365,7 @@ test('scrolls the city shortcuts and activates visible options', async ({
   await expect(cityDescription).toBeVisible()
 })
 
-test('opens the location catalogs and keeps their rows read-only', async ({
+test('opens location catalogs and keeps invasion rows read-only', async ({
   page,
 }) => {
   await prepareCityPage(page)
@@ -422,7 +422,7 @@ test('opens the location catalogs and keeps their rows read-only', async ({
     await expect(sheet.locator('header img')).toHaveAttribute('src', artwork)
     expect(await sheet.boundingBox()).toEqual(inventoryBounds)
     const activeList = sheet.getByRole('tabpanel').getByRole('listitem')
-    const names = activeList.locator(':scope > div > div:last-child > p')
+    const names = activeList.locator('[data-slot=list-entry-title]')
     const resourceTab = sheet.getByRole('tab', { name: 'Recursos' })
     await expect(resourceTab).toHaveAttribute('aria-selected', 'true')
     await expect(names).toHaveText([...resources])
@@ -518,7 +518,7 @@ test('opens the location catalogs and keeps their rows read-only', async ({
     )
     await expect(names).toHaveText([...enemies])
     const enemyDetails = activeList.locator(
-      ':scope > div > div:last-child > div',
+      '[data-slot=list-entry-description]',
     )
     await expect(enemyDetails).toHaveCount(enemies.length)
     await expect(enemyDetails.first()).toHaveText(/.+/)
@@ -679,3 +679,66 @@ async function createCityPlayer(page: Page) {
   expect(creation.status()).toBe(201)
   return characterName
 }
+
+test('collects manual resources, shows each confirmed item and preserves gains on reload', async ({
+  page,
+}) => {
+  await prepareCityPage(page)
+  await page.context().addCookies(cityPlayer.cookies)
+  await page.goto('/game/entrance')
+  const outdoors = page.getByRole('region', { name: 'Arredores' })
+  for (const [place, material] of [
+    ['Floresta', 'Tronco de Madeira'],
+    ['Mina', 'Minério de Ferro'],
+    ['Ruínas', 'Fragmento de Osso'],
+  ]) {
+    await outdoors
+      .getByRole('button', { name: new RegExp('^' + place) })
+      .click()
+    const location = page.getByRole('dialog', { name: place })
+    await location
+      .getByRole('button', { name: new RegExp('^' + material) })
+      .click()
+    await expect(page.getByRole('dialog', { name: material })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+  }
+
+  await outdoors.getByRole('button', { name: /^Jardim/ }).click()
+  const garden = page.getByRole('dialog', { name: 'Jardim' })
+  await garden.getByRole('button', { name: /^Folhas/ }).click()
+  const modal = page.getByRole('dialog', { name: 'Folhas' })
+  const review = process.env.CITY_SCREENSHOTS
+  if (review) {
+    await page.screenshot({ path: resolve(review, 'gathering-mobile.png') })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.screenshot({ path: resolve(review, 'gathering-desktop.png') })
+    await page.setViewportSize({ width: 375, height: 812 })
+  }
+  await page.route('**/gathering/start', (route) =>
+    route.fulfill({ status: 409, json: { error: { code: 'INV-08' } } }),
+  )
+  await modal.getByRole('button', { name: 'Coletar' }).click()
+  await expect(
+    page.getByText('A mochila está cheia.', { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByText('INV-08', { exact: true })).toBeVisible()
+  await page.unroute('**/gathering/start')
+  await expect(modal.getByRole('button', { name: 'Coletar' })).toBeEnabled()
+  await modal.getByRole('slider').focus()
+  await page.keyboard.press('ArrowRight')
+  await modal.getByRole('button', { name: 'Coletar' }).click()
+  await expect(page.getByText('Folhas x1', { exact: true })).toBeVisible()
+  await expect(modal.getByLabel('Unidades coletadas')).toHaveText('1')
+  if (review)
+    await page.screenshot({ path: resolve(review, 'gathering-confirmed.png') })
+  await modal.getByRole('button', { name: 'Parar' }).click()
+  await expect(modal.getByRole('button', { name: 'Coletar' })).toBeEnabled()
+  await page.reload()
+  const response = await page.request.get('/api/characters/me')
+  const { character } = await response.json()
+  expect(character.experience).toBe(0)
+  expect(character.inventory).toEqual([
+    expect.objectContaining({ itemId: 'mat_leaves', quantity: 1 }),
+  ])
+})

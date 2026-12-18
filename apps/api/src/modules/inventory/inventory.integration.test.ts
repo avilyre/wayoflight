@@ -1,14 +1,40 @@
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { integrationContext } from '../../test/integration-context.js'
 
 const { app, pool, origin, signIn, create, read } = integrationContext()
 
+async function createWithInventory(cookie: string, name: string) {
+  const response = await create(cookie, name)
+  expect(response.statusCode).toBe(201)
+  const { character } = response.json()
+  await pool.query(
+    `INSERT INTO character_items (id, character_id, item_id, quantity, created_at)
+     SELECT id, $1, item, quantity, statement_timestamp() + position * interval '1 millisecond'
+     FROM unnest($2::uuid[], $3::text[], $4::int[]) WITH ORDINALITY AS items(id, item, quantity, position)`,
+    [
+      character.id,
+      Array.from({ length: 6 }, () => randomUUID()),
+      [
+        'weapon_simple_sword',
+        'armor_simple',
+        'cons_health_potion',
+        'cons_experience',
+        'weapon_iron_axe',
+        'armor_iron',
+      ],
+      [1, 1, 5, 9000, 1, 1],
+    ],
+  )
+  return (await read(cookie)).json().character
+}
+
 describe('inventory commands', () => {
   it('serializes inventory commands and preserves the official character across requests', async () => {
     const cookie = await signIn('traveler')
     const otherCookie = await signIn('pilgrim')
-    const { character } = (await create(cookie, 'Eldrin')).json()
-    const other = (await create(otherCookie, 'Tarin')).json().character
+    const character = await createWithInventory(cookie, 'Eldrin')
+    const other = await createWithInventory(otherCookie, 'Tarin')
     const [sword, , potion] = character.inventory
     await pool.query('UPDATE characters SET current_hp = 5 WHERE id = $1', [
       character.id,
@@ -99,7 +125,7 @@ describe('inventory commands', () => {
 
   it('swaps gear in a full backpack and blocks consuming at maximum HP', async () => {
     const cookie = await signIn('traveler')
-    const { character } = (await create(cookie, 'Eldrin')).json()
+    const character = await createWithInventory(cookie, 'Eldrin')
     const [sword, , potion] = character.inventory
     await pool.query('UPDATE characters SET current_hp = 5 WHERE id = $1', [
       character.id,
@@ -152,7 +178,7 @@ describe('inventory commands', () => {
 
   it('keeps the HTTP contract and rolls back an item change if updating HP fails', async () => {
     const cookie = await signIn('traveler')
-    const { character } = (await create(cookie, 'Eldrin')).json()
+    const character = await createWithInventory(cookie, 'Eldrin')
     const [sword, , potion] = character.inventory
     const payload = {
       characterId: character.id,
@@ -222,7 +248,7 @@ describe('inventory commands', () => {
 
 it('persists XP and stock together, rejects excess, and serializes competing uses', async () => {
   const cookie = await signIn('traveler')
-  const { character } = (await create(cookie, 'Eldrin')).json()
+  const character = await createWithInventory(cookie, 'Eldrin')
   const stars = character.inventory.find(
     (item: { itemId: string }) => item.itemId === 'cons_experience',
   )

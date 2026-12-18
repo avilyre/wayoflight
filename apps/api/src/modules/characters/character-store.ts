@@ -146,14 +146,9 @@ export async function createCharacter(
     const character = result.rows[0]
     if (!character) throw new Error('Character insert did not return a row')
     let entries: Entry[] = []
-    if (
-      process.env.NODE_ENV === 'development' ||
-      process.env.NODE_ENV === 'test'
-    ) {
-      for (const [itemId, quantity] of starterKit)
-        entries = addItem(entries, itemId, quantity, randomUUID)
-      await persistEntries(client, character.id, [], entries)
-    }
+    for (const [itemId, quantity] of starterKit)
+      entries = addItem(entries, itemId, quantity, randomUUID)
+    await persistEntries(client, character.id, [], entries)
     const response = presentCharacter(character, entries)
     await client.query('COMMIT')
     return { outcome: 'created', character: response } as const

@@ -1,3 +1,4 @@
+import { ResourceCollectionModal } from './resource-collection-modal'
 import { useState } from 'react'
 import { resolveGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
@@ -10,9 +11,11 @@ import type { LocationResource, OutdoorLocation } from './location-api'
 function LocationList({
   entries,
   empty,
+  onSelect,
 }: {
   entries: readonly LocationResource[]
   empty: string
+  onSelect?: (entry: LocationResource) => void
 }) {
   if (!entries.length) {
     return (
@@ -35,6 +38,7 @@ function LocationList({
               />
             }
             title={entry.name}
+            onClick={onSelect && (() => onSelect(entry))}
             description={entry.description}
           />
         </li>
@@ -50,6 +54,7 @@ export function LocationSheet({
   location: OutdoorLocation
   onClose: () => void
 }) {
+  const [resource, setResource] = useState<LocationResource | null>(null)
   const [tab, setTab] = useState('resources')
 
   return (
@@ -85,6 +90,7 @@ export function LocationSheet({
           <Tabs.Content value="resources">
             <LocationList
               entries={location.resources}
+              onSelect={setResource}
               empty="Nenhum recurso disponível."
             />
           </Tabs.Content>
@@ -96,6 +102,13 @@ export function LocationSheet({
           </Tabs.Content>
         </div>
       </BottomSheet>
+      {resource && (
+        <ResourceCollectionModal
+          locationId={location.id}
+          resource={resource}
+          onClose={() => setResource(null)}
+        />
+      )}
     </Tabs.Root>
   )
 }

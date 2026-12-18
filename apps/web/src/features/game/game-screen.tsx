@@ -7,6 +7,10 @@ import { InventorySheet } from './inventory-sheet'
 import { ItemDetailSheet } from './item-detail-sheet'
 import type { Character } from '@/shared/lib/character'
 import { useInventory, type InventoryOperations } from './use-inventory'
+import {
+  GatheringPlayerContext,
+  type GatheringPlayer,
+} from './locations/gathering-player'
 import { PlayerNavbar } from './player-navbar'
 
 type Sheet = 'inventory' | 'settings'
@@ -16,6 +20,7 @@ export function GameScreen({
   content,
   mutateInventory,
   recoverInventory,
+  reconcileGathering,
   onMenu,
   onLogout,
   logoutBusy,
@@ -23,6 +28,7 @@ export function GameScreen({
 }: InventoryOperations & {
   player: Character
   content?: ReactNode
+  reconcileGathering?: GatheringPlayer['reconcile']
   onMenu: () => void
   onLogout: () => void
   logoutBusy: boolean
@@ -31,6 +37,7 @@ export function GameScreen({
   const [activeSheet, setActiveSheet] = useState<Sheet | null>(null)
   const {
     player,
+    applyCharacter,
     entry,
     selectItem,
     act,
@@ -43,7 +50,11 @@ export function GameScreen({
 
   return (
     <>
-      <main className="min-h-svh">{content}</main>
+      <GatheringPlayerContext.Provider
+        value={{ player, applyCharacter, reconcile: reconcileGathering }}
+      >
+        <main className="min-h-svh">{content}</main>
+      </GatheringPlayerContext.Provider>
       <PlayerNavbar
         player={player}
         onInventory={() => setActiveSheet('inventory')}

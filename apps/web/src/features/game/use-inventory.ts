@@ -77,6 +77,13 @@ export function useInventory(
 
   return {
     player,
+    applyCharacter: (next: Character) =>
+      setPlayer((current) =>
+        current.id === next.id &&
+        current.inventoryRevision <= next.inventoryRevision
+          ? next
+          : current,
+      ),
     entry,
     selectItem,
     act,

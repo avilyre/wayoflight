@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { access } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import process from 'node:process'
@@ -62,11 +62,6 @@ test.beforeEach(async ({ page, baseURL }, info) => {
     },
   })
   expect(created.status()).toBe(201)
-  if (
-    info.title.startsWith('renders') ||
-    info.title.startsWith('validates progression')
-  )
-    return
   const connection = process.env.E2E_DATABASE_URL
   if (!connection)
     throw new Error(
@@ -75,9 +70,31 @@ test.beforeEach(async ({ page, baseURL }, info) => {
   const pool = createPool(connection, { schema: 'public' })
   try {
     const { character } = await created.json()
-    await pool.query('UPDATE characters SET current_hp = 5 WHERE id = $1', [
-      character.id,
-    ])
+    await pool.query(
+      `INSERT INTO character_items (id, character_id, item_id, quantity, created_at)
+       SELECT id, $1, item, quantity, statement_timestamp() + position * interval '1 millisecond'
+       FROM unnest($2::uuid[], $3::text[], $4::int[]) WITH ORDINALITY AS items(id, item, quantity, position)`,
+      [
+        character.id,
+        Array.from({ length: 6 }, () => randomUUID()),
+        [
+          'weapon_simple_sword',
+          'armor_simple',
+          'cons_health_potion',
+          'cons_experience',
+          'weapon_iron_axe',
+          'armor_iron',
+        ],
+        [1, 1, 5, 9000, 1, 1],
+      ],
+    )
+    if (
+      !info.title.startsWith('renders') &&
+      !info.title.startsWith('validates progression')
+    )
+      await pool.query('UPDATE characters SET current_hp = 5 WHERE id = $1', [
+        character.id,
+      ])
   } finally {
     await pool.end()
   }
@@ -103,7 +120,7 @@ async function openInventory(page: Page) {
   return { navbar, open, bag, items, gear }
 }
 
-test('renders the starter kit and persists equipment across reloads', async ({
+test('renders the inventory fixture and persists equipment across reloads', async ({
   page,
 }) => {
   const { navbar, open, bag, items, gear } = await openInventory(page)

@@ -5,7 +5,7 @@ interface MaterialDefinition {
   value: number
   stackable: true
   image: string
-  gathering?: { effort: number; toolType: 'axe' | 'pickaxe' | 'canteen' | null }
+  gathering?: { effort: number }
 }
 
 export const materials = {
@@ -16,7 +16,7 @@ export const materials = {
     value: 2,
     stackable: true,
     image: 'materials/wood_sticky',
-    gathering: { effort: 5, toolType: null },
+    gathering: { effort: 5 },
   },
   mat_stone: {
     name: 'Pedra',
@@ -25,7 +25,7 @@ export const materials = {
     value: 2,
     stackable: true,
     image: 'materials/stone',
-    gathering: { effort: 3, toolType: null },
+    gathering: { effort: 3 },
   },
   mat_gold_ore: {
     name: 'Minério de Ouro',
@@ -34,7 +34,7 @@ export const materials = {
     value: 8,
     stackable: true,
     image: 'materials/gold_ore',
-    gathering: { effort: 10, toolType: 'pickaxe' },
+    gathering: { effort: 10 },
   },
   mat_wood_trunk: {
     name: 'Tronco de Madeira',
@@ -43,7 +43,7 @@ export const materials = {
     value: 3,
     stackable: true,
     image: 'materials/wood_trunk',
-    gathering: { effort: 15, toolType: 'axe' },
+    gathering: { effort: 15 },
   },
   mat_leaves: {
     name: 'Folhas',
@@ -52,7 +52,7 @@ export const materials = {
     value: 1,
     stackable: true,
     image: 'materials/leaf',
-    gathering: { effort: 2, toolType: null },
+    gathering: { effort: 2 },
   },
   mat_water: {
     name: 'Água',
@@ -61,7 +61,7 @@ export const materials = {
     value: 1,
     stackable: true,
     image: 'materials/drop_water',
-    gathering: { effort: 4, toolType: 'canteen' },
+    gathering: { effort: 4 },
   },
   mat_leather: {
     name: 'Couro',
@@ -86,7 +86,7 @@ export const materials = {
     value: 4,
     stackable: true,
     image: 'materials/iron_ore',
-    gathering: { effort: 10, toolType: 'pickaxe' },
+    gathering: { effort: 10 },
   },
   mat_bone: {
     name: 'Fragmento de Osso',
@@ -95,6 +95,7 @@ export const materials = {
     value: 3,
     stackable: true,
     image: 'materials/bone',
+    gathering: { effort: 3 },
   },
   mat_fur: {
     name: 'Pelo',
@@ -119,7 +120,7 @@ export const materials = {
     value: 2,
     stackable: true,
     image: 'materials/flax',
-    gathering: { effort: 4, toolType: null },
+    gathering: { effort: 4 },
   },
   mat_rope: {
     name: 'Corda',
@@ -136,7 +137,7 @@ export const materials = {
     value: 2,
     stackable: true,
     image: 'materials/white-flower',
-    gathering: { effort: 2, toolType: null },
+    gathering: { effort: 2 },
   },
   mat_cloth: {
     name: 'Tecido',

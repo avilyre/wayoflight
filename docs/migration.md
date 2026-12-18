@@ -35,7 +35,7 @@ The first playable definitions are Espada Simples, Armadura Simples and Poção 
 
 ## Character progression
 
-Wayoflight applies the Onmaway level curve in the API and adopts its level-up overlay. The level cap is 30. The development and test starter kit includes XP stars and iron equipment for validating progression and modifiers.
+Wayoflight applies the Onmaway level curve in the API and adopts its level-up overlay. The level cap is 30. Inventory tests seed XP stars and iron equipment to validate progression and modifiers.
 
 ## City
 

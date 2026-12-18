@@ -105,7 +105,11 @@ export function projectEquipment(
   const isEquipped = entry.equippedSlot !== null
   const alreadyEquipped = action === 'equip' && isEquipped
   const alreadyUnequipped = action === 'unequip' && !isEquipped
-  if (type === 'consumable' || alreadyEquipped || alreadyUnequipped)
+  if (
+    (type !== 'weapon' && type !== 'armor') ||
+    alreadyEquipped ||
+    alreadyUnequipped
+  )
     throw new InventoryError('INV-05')
   return entries.map((candidate) => {
     if (candidate.id === entry.id)
@@ -157,7 +161,7 @@ export function effectiveAttributes(
   const modifiers = entries.flatMap((entry) => {
     if (!entry.equippedSlot) return []
     const item = itemDefinition(entry.itemId)
-    return item.type === 'consumable' ? [] : [item.modifiers]
+    return 'modifiers' in item ? [item.modifiers] : []
   })
   return effectiveStats(base, modifiers)
 }
