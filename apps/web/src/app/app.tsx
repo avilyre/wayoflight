@@ -129,6 +129,11 @@ function GameRoute() {
           ? (result.character ?? undefined)
           : undefined
       }}
+      onCombatExit={() => {
+        if (window.location.pathname !== '/game/entrance')
+          void navigate('/game/entrance', { replace: true })
+      }}
+      onSessionExpired={() => void navigate('/login', { replace: true })}
       onMenu={() => void navigate('/character-selection')}
       onLogout={() => void logout()}
       logoutBusy={busy}

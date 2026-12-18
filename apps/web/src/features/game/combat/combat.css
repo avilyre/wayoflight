@@ -1,0 +1,103 @@
+.combat-screen {
+  padding-bottom: calc(
+    var(--player-navbar-height) + var(--player-navbar-bottom) + 1rem
+  );
+}
+.combat-search-dot {
+  width: 12px;
+  height: 12px;
+  background: var(--text-secondary);
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .combat-search-image {
+    animation: combat-zoom 3s ease-in-out infinite alternate;
+  }
+  .combat-search-dot {
+    animation: combat-dot 1.4s ease-in-out infinite both;
+  }
+  .combat-search-dot:nth-child(2) {
+    animation-delay: 160ms;
+  }
+  .combat-search-dot:nth-child(3) {
+    animation-delay: 320ms;
+  }
+  .combat-enemy {
+    animation: combat-idle 2.4s ease-in-out infinite;
+  }
+  .combat-enemy[data-motion='attack'] {
+    animation:
+      combat-impact 400ms ease-out,
+      combat-idle 2.4s 400ms ease-in-out infinite;
+  }
+  .combat-enemy[data-motion='hit'] {
+    animation:
+      combat-lunge 600ms ease-out,
+      combat-idle 2.4s 600ms ease-in-out infinite;
+  }
+  .combat-enemy[data-motion='defeat'] {
+    animation: combat-defeat 600ms ease-out forwards;
+  }
+  .combat-flash {
+    animation: combat-flash 350ms ease-out both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .combat-enemy[data-motion='defeat'],
+  .combat-flash {
+    opacity: 0;
+  }
+}
+@keyframes combat-zoom {
+  to {
+    transform: scale(1.08);
+  }
+}
+@keyframes combat-dot {
+  0%,
+  80%,
+  100% {
+    transform: rotate(45deg) scale(0.6);
+    opacity: 0.3;
+  }
+  40% {
+    transform: rotate(45deg) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes combat-idle {
+  50% {
+    transform: scale(1.02);
+  }
+}
+@keyframes combat-impact {
+  25% {
+    transform: translate(-12px, -10px) scale(0.86);
+    filter: brightness(2);
+  }
+  50% {
+    transform: translate(10px, -6px) scale(0.9);
+  }
+}
+@keyframes combat-lunge {
+  20% {
+    transform: translateY(-8px) scale(0.9);
+  }
+  50% {
+    transform: translateY(24px) scale(1.4);
+  }
+}
+@keyframes combat-defeat {
+  to {
+    opacity: 0;
+    transform: scaleX(1.5);
+  }
+}
+@keyframes combat-flash {
+  from {
+    opacity: 0.28;
+  }
+  to {
+    opacity: 0;
+  }
+}

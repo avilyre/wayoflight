@@ -12,6 +12,7 @@ type Definition = {
   | { type: 'material'; stackable: true }
   | { type: Slot; stackable: false; modifiers: Partial<Attributes> }
   | { type: 'consumable'; stackable: true; healing: number }
+  | { type: 'consumable'; stackable: true; opensChest: true }
   | { type: 'consumable'; stackable: true; experiencePerUnit: number }
 )
 
@@ -101,3 +102,87 @@ export function itemDefinition(id: string) {
   if (!definition) throw new Error(`Unknown catalog item: ${id}`)
   return definition
 }
+
+const combatGear = [
+  [
+    'weapon_reinforced_sword',
+    'Espada Reforçada',
+    'adventure_sword',
+    'weapon',
+    { strength: 5 },
+  ],
+  [
+    'weapon_iron_sword',
+    'Espada de Ferro',
+    'long_sword',
+    'weapon',
+    { strength: 7 },
+  ],
+  [
+    'weapon_steel_sword',
+    'Espada de Aço',
+    'steel_sword',
+    'weapon',
+    { strength: 9 },
+  ],
+  [
+    'weapon_compound_bow',
+    'Arco Composto',
+    'compound_bow',
+    'weapon',
+    { strength: 4, speed: 5 },
+  ],
+  [
+    'armor_reinforced',
+    'Armadura Reforçada',
+    'leather_armor',
+    'armor',
+    { defense: 5 },
+  ],
+  [
+    'cloak_explorer',
+    'Capa do Explorador',
+    'adventure_cloak',
+    'armor',
+    { defense: 1.5, speed: 5 },
+  ],
+  [
+    'armor_steel',
+    'Armadura de Aço',
+    'steel_armor',
+    'armor',
+    { defense: 12, speed: -4 },
+  ],
+] as const
+
+for (const [id, name, image, type, modifiers] of combatGear)
+  catalog.set(id, {
+    name,
+    description: name + '.',
+    image: 'equipments/' + image,
+    type,
+    stackable: false,
+    modifiers,
+  })
+
+for (const [id, name, image, healing] of [
+  ['cons_health_medium_potion', 'Poção de Vida Média', 'health_potion', 60],
+  ['cons_honey', 'Mel', 'honey', 12],
+] as const)
+  catalog.set(id, {
+    name,
+    description: `Recupera até ${healing} HP.`,
+    image: 'materials/' + image,
+    type: 'consumable',
+    stackable: true,
+    healing,
+  })
+
+catalog.set('item_chest', {
+  name: 'Baú da Masmorra',
+  description: 'Contém um item aleatório.',
+  image: 'interface/chest',
+  type: 'consumable',
+  stackable: true,
+  opensChest: true,
+})

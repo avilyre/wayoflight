@@ -68,3 +68,5 @@ The browser tests that need a wounded character use `E2E_DATABASE_URL` to seed o
 | Discard a star after reaching the cap          | Stock decreases while XP and attributes stay the same                                              |
 
 Set `INVENTORY_REVIEW_DIR` to an absolute output directory for browser screenshots. The reviewed captures live in [docs/review/inventory](review/inventory).
+
+The combat tests use the existing API fixtures with disposable accounts. Set `COMBAT_SCREENSHOTS` to an absolute directory when running `pnpm test:e2e e2e/combat.spec.ts` to capture the search, battle, rewards and inventory states for review.

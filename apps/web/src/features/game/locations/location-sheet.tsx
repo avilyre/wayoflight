@@ -1,5 +1,6 @@
+import { CombatContext } from '../combat/combat-context'
 import { ResourceCollectionModal } from './resource-collection-modal'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { resolveGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { ListEntry } from '@/shared/ui/list-entry'
@@ -60,12 +61,13 @@ export function LocationSheet({
     entry: LocationResource
     trigger: HTMLButtonElement
   } | null>(null)
+  const combat = useContext(CombatContext)
   const [tab, setTab] = useState('resources')
 
   return (
     <Tabs.Root value={tab} onValueChange={setTab} className="contents">
       <BottomSheet
-        open
+        open={!combat?.hideLocation}
         size="expanded"
         title={location.name}
         eyebrow="Localização"
@@ -102,6 +104,9 @@ export function LocationSheet({
           <Tabs.Content value="invasion">
             <LocationList
               entries={location.enemies}
+              onSelect={(entry, trigger) =>
+                combat?.start(location, entry, trigger)
+              }
               empty="Nenhum inimigo disponível."
             />
           </Tabs.Content>

@@ -1,6 +1,6 @@
 export type Attributes = Record<'strength' | 'defense' | 'speed', number>
 export type GearSlot = 'weapon' | 'armor'
-export type ItemAction = 'equip' | 'unequip' | 'use' | 'discard'
+export type ItemAction = 'equip' | 'unequip' | 'use' | 'discard' | 'open'
 
 export type InventoryEntry = {
   id: string
@@ -14,6 +14,7 @@ export type InventoryEntry = {
   | { type: 'material'; stackable: true }
   | { type: GearSlot; stackable: false; modifiers: Partial<Attributes> }
   | { type: 'consumable'; stackable: true; healing: number }
+  | { type: 'consumable'; stackable: true; opensChest: true }
   | {
       type: 'consumable'
       stackable: true

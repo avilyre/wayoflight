@@ -22,8 +22,10 @@ describe('database deployment', () => {
     )
     expect(tables.map(({ tablename }) => tablename)).toEqual([
       'auth_attempts',
+      'character_combat',
       'character_gathering',
       'character_items',
+      'character_rewards',
       'characters',
       'schema_migrations',
       'sessions',
@@ -49,6 +51,7 @@ describe('database deployment', () => {
         { name: '002-retired-test.sql' },
         { name: '003-inventory.sql' },
         { name: '004-gathering.sql' },
+        { name: '005-combat.sql' },
       ])
     } finally {
       await pool.query(

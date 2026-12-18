@@ -79,6 +79,8 @@ it('renders official status and opens the inventory with focus restoration', () 
       mutateInventory={vi.fn()}
       recoverInventory={vi.fn()}
       onMenu={vi.fn()}
+      onCombatExit={() => {}}
+      onSessionExpired={() => {}}
       onLogout={vi.fn()}
       logoutBusy={false}
     />,
@@ -148,6 +150,8 @@ it('exposes both settings actions and blocks dismissal during logout', () => {
       mutateInventory={vi.fn()}
       recoverInventory={vi.fn()}
       onMenu={onMenu}
+      onCombatExit={() => {}}
+      onSessionExpired={() => {}}
       onLogout={onLogout}
       logoutBusy={logoutBusy}
       logoutError={
