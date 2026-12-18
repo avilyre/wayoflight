@@ -229,6 +229,7 @@ function Initiative({
   const [sample, setSample] = useState({ battle, time: battle.now })
   useEffect(() => {
     const started = performance.now()
+    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
     let frame: number
     function advance() {
       const time = Math.min(
@@ -236,7 +237,7 @@ function Initiative({
         battle.now + performance.now() - started,
       )
       setSample({ battle, time })
-      if (time < battle.initiative.readyAt)
+      if (motion.matches && time < battle.initiative.readyAt)
         frame = requestAnimationFrame(advance)
     }
     frame = requestAnimationFrame(advance)
