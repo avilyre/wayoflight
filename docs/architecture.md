@@ -54,7 +54,11 @@ Concurrent requests for one account serialize on the account lock. A stale confi
 
 The protected game layout owns the player bar and inventory. Its loader checks the session and reads `GET /api/characters/me`. A missing character redirects to character selection. Settings use the existing account logout flow.
 
-Continuing, creating or replacing a character opens the outskirts at `/game/entrance`. The game index redirects there as well. The two child routes, `/game/entrance` and `/game/city`, share the game layout and its character state. Entering and exiting the city change the URL. Location names, descriptions and artwork are static web content. The location cards and ranking preview are informational.
+Continuing, creating or replacing a character opens the outskirts at `/game/entrance`. The game index redirects there as well. The two child routes, `/game/entrance` and `/game/city`, share the game layout and its character state. Entering and exiting the city change the URL. The entrance loader reads `GET /api/locations`. The authenticated response contains `{ locations }` with each location's name, description, artwork keys, and ordered resource and enemy previews. The interior cards and ranking preview are informational.
+
+The API keeps static material, enemy and location catalogs. Locations reference materials and enemies by ID. Multiple locations can reference the same definition, and other game features can use those definitions independently. Gathering settings, enemy attributes and loot tables stay on the server. The location read cannot change character state.
+
+`GET /api/locations` returns 200 for a valid session, 401 with `AUTH-06` for a missing or expired session, and 500 with `LOC-01` when the lookup fails.
 
 ## API error codes
 

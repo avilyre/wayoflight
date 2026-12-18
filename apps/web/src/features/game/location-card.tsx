@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { cn } from '@/shared/lib/cn'
-import { getGameImage } from '@/shared/lib/game-images'
+import { resolveGameImage } from '@/shared/lib/game-images'
 import { Panel } from '@/shared/ui/panel'
 import { Text } from '@/shared/ui/text'
 import type { LocationArtwork } from './city-content'
@@ -14,11 +14,13 @@ export function LocationCard({
   titleClassName,
   className,
   to,
+  onClick,
 }: LocationArtwork & {
   iconPosition?: 'left' | 'top'
   titleClassName?: string
   className?: string
   to?: string
+  onClick?: () => void
 }) {
   const frame = cn(
     'relative isolate flex min-w-0 items-end overflow-hidden rounded-[var(--rounded-lg)] border border-[var(--border)] bg-[var(--panel-background)]',
@@ -27,7 +29,7 @@ export function LocationCard({
   const content = (
     <>
       <img
-        src={getGameImage('city', image)}
+        src={resolveGameImage(image)}
         alt=""
         loading={to ? 'eager' : 'lazy'}
         className="absolute inset-0 -z-20 size-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
@@ -53,7 +55,7 @@ export function LocationCard({
             className="grid size-12 shrink-0 place-items-center rounded-[var(--rounded-md)]"
           >
             <img
-              src={getGameImage('interface', icon)}
+              src={resolveGameImage(icon)}
               alt=""
               className="size-10 object-contain"
             />
@@ -61,7 +63,7 @@ export function LocationCard({
         )}
         <div className="min-w-0">
           <Text
-            as={to ? 'span' : 'h3'}
+            as={to || onClick ? 'span' : 'h3'}
             variant="headline-md"
             className={cn('block leading-tight', titleClassName)}
           >
@@ -89,6 +91,17 @@ export function LocationCard({
     >
       {content}
     </Link>
+  ) : onClick ? (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        frame,
+        'group cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
+      )}
+    >
+      {content}
+    </button>
   ) : (
     <article className={frame}>{content}</article>
   )

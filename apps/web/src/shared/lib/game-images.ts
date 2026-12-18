@@ -69,6 +69,18 @@ export const gameImages = {
     'wood_sticky',
     'wood_trunk',
   ],
+  enemies: [
+    'slime',
+    'wolf',
+    'bee',
+    'bandit',
+    'goblin',
+    'skull',
+    'king_slime',
+    'king_wolf',
+    'king_goblin',
+    'king_skull',
+  ],
   tools: ['axe', 'canteen', 'pickaxe'],
   interface: interfaceImages,
   city: [
@@ -115,4 +127,13 @@ export function getItemImage(key: string) {
     return
   if (gameImages[category].some((image) => image === name))
     return `/assets/${category}/${name}.webp`
+}
+
+export function resolveGameImage(key: string) {
+  const [category, name, extra] = key.split('/')
+  if (extra !== undefined || !name) return
+  if (!category || !Object.hasOwn(gameImages, category)) return
+  const images: readonly string[] =
+    gameImages[category as keyof typeof gameImages]
+  if (images.includes(name)) return `/assets/${category}/${name}.webp`
 }

@@ -40,3 +40,7 @@ Wayoflight applies the Onmaway level curve in the API and adopts its level-up ov
 ## City
 
 The outskirts and interior reuse nine original Onmaway illustrations from commit `6da822615dfd36e8b9b323e2a16e6187f5dc93f4`. The source files live under `images/cities/oakhaven` and `images/cities/dunmore` in the legacy web public directory. The two Dunmore files, `mine.png` and `stone-forest.png`, depict the mine and ruins of Oakhaven in the legacy catalog. The city artwork uses lossless WebP with the original dimensions. The original tavern illustration becomes `chat.webp`. Both screens use existing interface icons.
+
+## Outdoor location catalogs
+
+The four outskirts locations use 17 material definitions and 11 enemy definitions from Onmaway commit `6da8226`. Ten original enemy WebP files are served from the web app, with the two wolves sharing one image. Each location keeps its original resource order. Rei Lobo joins the forest and Rei Goblin joins the mine. All four bosses appear without a mission requirement. Enemy definitions are reusable across locations and features. Legacy drops for items still pending migration remain catalog references for a future rewards implementation.

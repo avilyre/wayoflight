@@ -65,13 +65,20 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   ]) {
     await page.setViewportSize({ width: width!, height: height! })
     await expect(heading).toBeVisible()
-    const outdoor = main.getByRole('article')
-    await expect(outdoor.getByRole('heading')).toHaveText([
+    const outdoor = main
+      .getByRole('region', { name: 'Arredores' })
+      .getByRole('button')
+    await expect(outdoor).toHaveCount(4)
+    for (const [index, name] of [
       'Jardim',
       'Floresta',
       'Mina',
       'Ruínas',
-    ])
+    ].entries()) {
+      await expect(outdoor.nth(index)).toHaveAccessibleName(
+        new RegExp(`^${name} `),
+      )
+    }
     const garden = outdoor.first()
     const forest = outdoor.nth(1)
     expect(
@@ -159,7 +166,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
   await expect(page).toHaveURL(/\/game\/entrance$/)
   await enter.click()
   await expect(page).toHaveURL(/\/game\/city$/)
-  expect(apiRequests).toEqual([])
+  expect(apiRequests).toEqual(Array<string>(9).fill('/api/locations'))
 
   await page.reload()
   await expect(page).toHaveURL(/\/game\/city$/)
@@ -218,7 +225,11 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     height: number,
   ) {
     const scroller = height <= 450 ? cityArea : cityScroll
-    const last = main.getByRole('article').last()
+    const last = (
+      area === 'entrance'
+        ? main.getByRole('region', { name: 'Arredores' }).getByRole('button')
+        : main.getByRole('article')
+    ).last()
     const bar = (await navbar.boundingBox())!
     const viewport = (await scroller.boundingBox())!
     expect(viewport.y + viewport.height).toBeCloseTo(height)
@@ -352,6 +363,138 @@ test('scrolls the city shortcuts and activates visible options', async ({
   expect(apiRequests).toEqual([])
   await exit.click()
   await expect(cityDescription).toBeVisible()
+})
+
+test('opens the location catalogs and keeps their rows read-only', async ({
+  page,
+}) => {
+  await prepareCityPage(page)
+  await page.context().addCookies(cityPlayer.cookies)
+  await page.goto('/game/entrance')
+
+  const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
+  await navbar.getByRole('button', { name: 'Inventário' }).click()
+  const inventory = page.getByRole('dialog', { name: 'Inventário' })
+  const inventoryBounds = await inventory.boundingBox()
+  await inventory.getByRole('button', { name: 'Voltar' }).click()
+
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/'))
+      requests.push(request.method())
+  })
+  const locations = [
+    [
+      'Jardim',
+      ['Folhas', 'Água', 'Graveto', 'Pedra', 'Linho', 'Flor'],
+      ['Slime', 'Lobo', 'Rei Slime'],
+    ],
+    [
+      'Floresta',
+      ['Tronco de Madeira', 'Pedra', 'Linho'],
+      ['Lobo Selvagem', 'Abelha Selvagem', 'Rei Lobo'],
+    ],
+    [
+      'Mina',
+      ['Minério de Ferro', 'Minério de Ouro', 'Pedra'],
+      ['Goblin', 'Rei Goblin'],
+    ],
+    [
+      'Ruínas',
+      ['Fragmento de Osso', 'Pedra'],
+      ['Esqueleto', 'Bandido', 'Rei Esqueleto'],
+    ],
+  ] as const
+
+  for (const [name, resources, enemies] of locations) {
+    const card = page.getByRole('button', { name: new RegExp(`^${name} `) })
+    await card.click()
+    const sheet = page.getByRole('dialog', { name, exact: true })
+    await expect(sheet).toBeVisible()
+    expect(await sheet.boundingBox()).toEqual(inventoryBounds)
+    const activeList = sheet.getByRole('tabpanel').getByRole('listitem')
+    const names = activeList.locator(':scope > div > div:last-child > p')
+    const resourceTab = sheet.getByRole('tab', { name: 'Recursos' })
+    await expect(resourceTab).toHaveAttribute('aria-selected', 'true')
+    await expect(names).toHaveText([...resources])
+    const review = process.env.CITY_SCREENSHOTS
+    if (name === 'Jardim') {
+      const tabList = sheet.getByRole('tablist')
+      if (review) {
+        await page.screenshot({ path: resolve(review, 'jardim-recursos.png') })
+      }
+      await tabList.evaluate((list) => {
+        const sample = list.lastElementChild!.cloneNode(true) as HTMLElement
+        sample.removeAttribute('id')
+        sample.setAttribute('data-test-sample', '')
+        sample.textContent = 'Outra aba'
+        list.append(sample)
+      })
+      const tabBounds = await tabList.getByRole('tab').evaluateAll((tabs) =>
+        tabs.map((tab) => {
+          const { x, width, right } = tab.getBoundingClientRect()
+          return { x, width, right }
+        }),
+      )
+      const listRight =
+        (await tabList.boundingBox())!.x + (await tabList.boundingBox())!.width
+      expect(tabBounds[0]!.width).toBeCloseTo(tabBounds[2]!.width)
+      expect(tabBounds[1]!.right).toBeLessThan(listRight)
+      expect(tabBounds[2]!.x).toBeLessThan(listRight)
+      expect(tabBounds[2]!.right).toBeGreaterThan(listRight)
+      if (review) {
+        await page.screenshot({ path: resolve(review, 'abas-com-rolagem.png') })
+      }
+      await tabList.evaluate((list) => {
+        list.scrollLeft = list.scrollWidth
+      })
+      expect(await tabList.evaluate((list) => list.scrollLeft)).toBeGreaterThan(
+        0,
+      )
+      await tabList.evaluate((list) => {
+        list.querySelector('[data-test-sample]')?.remove()
+      })
+    }
+    await resourceTab.focus()
+    await resourceTab.press('ArrowRight')
+    await expect(sheet.getByRole('tab', { name: 'Invasão' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await expect(names).toHaveText([...enemies])
+    await expect(activeList.last()).toContainText(/XP.*ouro/)
+    await activeList.first().click()
+    await expect(sheet).toBeVisible()
+    if (review && name === 'Jardim') {
+      await page.screenshot({ path: resolve(review, 'jardim-invasao.png') })
+    }
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+    await expect(card).toBeFocused()
+    await card.press('Enter')
+    await expect(resourceTab).toHaveAttribute('aria-selected', 'true')
+    await sheet.getByRole('button', { name: 'Voltar' }).click()
+    await expect(page).toHaveURL(/\/game\/entrance$/)
+  }
+  expect(requests).toEqual([])
+})
+
+test('retries a failed location request', async ({ page }) => {
+  await prepareCityPage(page)
+  await page.context().addCookies(cityPlayer.cookies)
+  await page.route(
+    '**/api/locations',
+    (route) =>
+      route.fulfill({
+        status: 500,
+        json: { error: { code: 'LOC-01' } },
+      }),
+    { times: 1 },
+  )
+  await page.goto('/game/entrance')
+  await expect(page.getByText('LOC-01')).toBeVisible()
+  await page.getByRole('button', { name: 'Tentar novamente' }).click()
+  await expect(page.getByRole('button', { name: /^Jardim / })).toBeVisible()
 })
 
 async function prepareCityPage(page: Page) {

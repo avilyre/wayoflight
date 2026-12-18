@@ -1,4 +1,5 @@
 import { characterRoutes } from '../characters/character.routes.js'
+import { locationRoutes } from '../locations/location.routes.js'
 import cookie from '@fastify/cookie'
 import { createHash, randomBytes } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
@@ -198,6 +199,8 @@ export const authRoutes: FastifyPluginAsync<AuthOptions> = async (
     )
     return result.rows[0]
   }
+
+  await app.register(locationRoutes, { sessionUser })
 
   await app.register(characterRoutes, {
     prefix: '/characters',
