@@ -1,3 +1,4 @@
+import { cn } from '@/shared/lib/cn'
 import { Separator } from '@/shared/ui/separator'
 import { useRef, useState } from 'react'
 import { getGameImage, getItemImage } from '@/shared/lib/game-images'
@@ -107,9 +108,14 @@ export function RewardOverlay({
           ))}
         </ul>
         {reward.source === 'combat' && (
-          <Separator className="mt-4 opacity-70" />
+          <Separator className="my-6 opacity-70" />
         )}
-        <footer className="mt-4 flex items-center justify-center gap-3">
+        <footer
+          className={cn(
+            'flex items-center justify-center gap-3',
+            reward.source === 'chest' && 'mt-4',
+          )}
+        >
           {reward.source === 'combat' ? (
             <Button
               variant="outline"
