@@ -27,7 +27,7 @@ export function CombatScreen({
     if (fighting) heading.current?.focus()
   }, [fighting])
   if (!encounter) return null
-  const scene = resolveGameImage(encounter.location.image)
+  const scene = resolveGameImage(encounter.sceneImage)
   if (!fighting) {
     return (
       <FeedbackOverlay
@@ -45,7 +45,7 @@ export function CombatScreen({
           <div className="relative mt-4 h-44 overflow-hidden rounded-[var(--rounded-lg)]">
             <img
               src={scene}
-              alt={encounter.location.name}
+              alt={encounter.sceneName}
               className="combat-search-image size-full object-cover"
             />
           </div>
@@ -108,15 +108,7 @@ export function CombatScreen({
           !settling && (
             <div className="flex flex-wrap justify-center gap-2">
               {result === 'won' && (
-                <Button
-                  onClick={() =>
-                    void combat.start(
-                      encounter.location,
-                      encounter.enemy,
-                      encounter.trigger,
-                    )
-                  }
-                >
+                <Button onClick={() => void combat.start(encounter)}>
                   Batalhar novamente
                 </Button>
               )}

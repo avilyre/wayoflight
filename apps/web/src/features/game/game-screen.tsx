@@ -1,3 +1,4 @@
+import { GameEffectsProvider } from './effects/game-effects'
 import { CombatContext } from './combat/combat-context'
 import { CombatScreen } from './combat/combat-screen'
 import { RewardOverlay } from './combat/reward-overlay'
@@ -23,9 +24,11 @@ type Sheet = 'inventory' | 'settings'
 
 export function GameScreen(props: Parameters<typeof GameContent>[0]) {
   return (
-    <GameFeedbackProvider key={props.player.id}>
-      <GameContent {...props} />
-    </GameFeedbackProvider>
+    <GameEffectsProvider key={props.player.id}>
+      <GameFeedbackProvider>
+        <GameContent {...props} />
+      </GameFeedbackProvider>
+    </GameEffectsProvider>
   )
 }
 
@@ -69,10 +72,11 @@ function GameContent({
       setLocationVersion((version) => version + 1)
       onCombatExit()
     },
+    close,
     onSessionExpired,
   )
   const inCombat = Boolean(combat.encounter && !combat.result)
-  const combatVisible = combat.battle?.phase === 'fighting'
+  const overlayActive = Boolean(combat.encounter)
   const openInventory = () => setActiveSheet('inventory')
 
   async function itemAction(action: ItemAction, quantity?: number) {
@@ -118,14 +122,13 @@ function GameContent({
       >
         <CombatContext.Provider
           value={{
-            start: (location, enemy, trigger) =>
-              void combat.start(location, enemy, trigger),
-            hideLocation: combatVisible,
+            start: (encounter) => void combat.start(encounter),
+            overlayActive,
           }}
         >
           <main
             key={locationVersion}
-            inert={combatVisible}
+            inert={overlayActive}
             className="min-h-svh"
           >
             {content}

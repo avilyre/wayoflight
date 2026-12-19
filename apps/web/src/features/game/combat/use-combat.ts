@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { Character } from '@/shared/lib/character'
-import type {
-  OutdoorLocation,
-  LocationResource,
-} from '../locations/location-api'
+import type { Encounter } from './combat-context'
+import { useGameEffects } from '../effects/game-effects'
 import { useGameFeedback } from '../feedback/game-feedback'
 import {
   gameCommand,
@@ -34,11 +32,6 @@ export function reportGameCommand(error: unknown) {
   return code
 }
 
-type Encounter = {
-  location: OutdoorLocation
-  enemy: LocationResource
-  trigger: HTMLElement
-}
 type Action =
   | { action: 'attack' | 'flee' }
   | { action: 'use'; entryId: string; quantity: number }
@@ -46,7 +39,8 @@ type Action =
 export function useCombat(
   player: Character,
   applyCharacter: (player: Character) => void,
-  leave: () => void,
+  onDefeat: () => void,
+  closeCombatSheets: () => void,
   onSessionExpired: () => void,
 ) {
   const [pageId] = useState(() => crypto.randomUUID())
@@ -63,6 +57,9 @@ export function useCombat(
     null,
   )
   const feedback = useGameFeedback()
+  const play = useGameEffects()
+  const lastDamage = useRef<string>(undefined)
+  const returnFocus = useRef<HTMLElement>(undefined)
   const [ready, setReady] = useState(false)
 
   const abort = useCallback(
@@ -73,12 +70,45 @@ export function useCombat(
     [pageId],
   )
 
+  function dismiss(restoreFocus = true) {
+    if (restoreFocus) returnFocus.current = encounter?.trigger
+    setEncounter(undefined)
+    setBattle(undefined)
+    setResult(undefined)
+    closeCombatSheets()
+  }
+
+  useEffect(() => {
+    if (encounter || !returnFocus.current) return
+    const frame = requestAnimationFrame(() => {
+      const trigger = returnFocus.current
+      returnFocus.current = undefined
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [encounter])
+
   // Keep timers and network callbacks bound to the current encounter.
   const receive = (response: CombatResponse) => {
     applyCharacter(response.character)
+    const snapshot = response.battle
+    const damageKey =
+      response.result === 'lost'
+        ? `${active.current}:lost`
+        : snapshot?.event?.kind === 'hit' && (snapshot.event.amount ?? 0) > 0
+          ? `${snapshot.id}:${snapshot.revision}`
+          : undefined
+    if (damageKey && lastDamage.current !== damageKey) {
+      lastDamage.current = damageKey
+      play?.('damage')
+    }
     if (response.battle) setBattle(response.battle)
     if (!response.result) return
     active.current = undefined
+    if (response.result === 'fled') {
+      dismiss()
+      return
+    }
     setResult(response.result)
     if (response.result === 'won' && response.reward) {
       if (response.character.level > player.level)
@@ -101,9 +131,7 @@ export function useCombat(
         abandoned.current = id
         void reconcileAbandoned()
       }
-      setEncounter(undefined)
-      setBattle(undefined)
-      leave()
+      dismiss()
     }
   }
 
@@ -111,8 +139,7 @@ export function useCombat(
     applyCharacter,
     receive,
     failed,
-    leave,
-    onSessionExpired,
+    dismiss,
     revision: player.inventoryRevision,
   })
   useEffect(() => {
@@ -120,8 +147,7 @@ export function useCombat(
       applyCharacter,
       receive,
       failed,
-      leave,
-      onSessionExpired,
+      dismiss,
       revision: player.inventoryRevision,
     }
   })
@@ -166,9 +192,7 @@ export function useCombat(
       abandoned.current = active.current
       abandon()
       active.current = undefined
-      setBattle(undefined)
-      setEncounter(undefined)
-      latest.current.leave()
+      latest.current.dismiss()
     }
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) {
@@ -236,16 +260,13 @@ export function useCombat(
     return () => window.clearTimeout(timer)
   }, [wonId])
 
-  async function start(
-    location: OutdoorLocation,
-    enemy: LocationResource,
-    trigger: HTMLElement,
-  ) {
+  async function start(next: Encounter) {
     if (!ready || active.current || operation.current || reward) return
     const id = crypto.randomUUID()
     active.current = id
     operation.current = true
-    setEncounter({ location, enemy, trigger })
+    returnFocus.current = undefined
+    setEncounter(next)
     setBattle(undefined)
     setResult(undefined)
     try {
@@ -254,18 +275,18 @@ export function useCombat(
         battleId: id,
         characterId: player.id,
         revision: player.inventoryRevision,
-        locationId: location.id,
-        enemyId: enemy.id,
+        locationId: next.locationId,
+        enemyId: next.enemyId,
       })
       if (active.current === id) receive(response)
       else void abort(id)
     } catch (error) {
       if (active.current === id) {
         active.current = undefined
+        returnFocus.current = next.trigger
         setEncounter(undefined)
         failed(error, false)
         void abort(id)
-        trigger.focus()
       }
     } finally {
       operation.current = false
@@ -286,8 +307,17 @@ export function useCombat(
       })
       if (active.current !== id) return false
       receive(response)
-      if (action.action === 'use' && response.character.level > player.level)
-        feedback?.showLevelUp(player, response.character)
+      if (action.action === 'use') {
+        const item = player.inventory.find(({ id }) => id === action.entryId)
+        if (
+          item &&
+          'healing' in item &&
+          response.character.currentHp > player.currentHp
+        )
+          play?.('heal')
+        if (response.character.level > player.level)
+          feedback?.showLevelUp(player, response.character)
+      }
       return true
     } catch (error) {
       failed(error, true)
@@ -299,10 +329,8 @@ export function useCombat(
   }
 
   function finish() {
-    setEncounter(undefined)
-    setBattle(undefined)
-    setResult(undefined)
-    if (result === 'lost') leave()
+    dismiss(result !== 'lost')
+    if (result === 'lost') onDefeat()
   }
 
   function updateRewards(response: CombatResponse) {

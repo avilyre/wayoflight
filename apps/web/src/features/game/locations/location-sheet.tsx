@@ -67,7 +67,7 @@ export function LocationSheet({
   return (
     <Tabs.Root value={tab} onValueChange={setTab} className="contents">
       <BottomSheet
-        open={!combat?.hideLocation}
+        open={!combat?.overlayActive}
         size="expanded"
         title={location.name}
         eyebrow="Localização"
@@ -105,7 +105,13 @@ export function LocationSheet({
             <LocationList
               entries={location.enemies}
               onSelect={(entry, trigger) =>
-                combat?.start(location, entry, trigger)
+                combat?.start({
+                  locationId: location.id,
+                  enemyId: entry.id,
+                  sceneImage: location.image,
+                  sceneName: location.name,
+                  trigger,
+                })
               }
               empty="Nenhum inimigo disponível."
             />

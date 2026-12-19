@@ -1,14 +1,14 @@
 import { createContext } from 'react'
-import type {
-  OutdoorLocation,
-  LocationResource,
-} from '../locations/location-api'
+
+export type Encounter = {
+  locationId: string
+  enemyId: string
+  sceneImage: string
+  sceneName: string
+  trigger: HTMLElement
+}
 
 export const CombatContext = createContext<{
-  start: (
-    location: OutdoorLocation,
-    enemy: LocationResource,
-    trigger: HTMLElement,
-  ) => void
-  hideLocation: boolean
+  start: (encounter: Encounter) => void
+  overlayActive: boolean
 } | null>(null)

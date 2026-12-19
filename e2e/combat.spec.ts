@@ -1,11 +1,21 @@
 import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { devices, expect, test, type Page } from '@playwright/test'
+import {
+  devices,
+  expect,
+  test,
+  type Locator,
+  type Page,
+} from '@playwright/test'
 import type { CombatResponse } from '../apps/web/src/features/game/combat/combat-api'
 import { createPool } from '../apps/api/src/database'
 import { loginFixtureAccount } from './account-fixture'
 
-async function fighter(page: Page, origin: string, full = false) {
+async function fighter(
+  page: Page,
+  origin: string,
+  setup: 'full' | 'healing' | 'default' = 'default',
+) {
   // The combat review resizes the browser, while the fullscreen suite tests native entry.
   await page.addInitScript(() => {
     Object.defineProperty(document, 'fullscreenEnabled', { value: false })
@@ -20,18 +30,29 @@ async function fighter(page: Page, origin: string, full = false) {
   })
   expect(created.status()).toBe(201)
   const id = (await created.json()).character.id
-  if (full) {
+  if (setup !== 'default') {
     const pool = createPool(process.env.E2E_DATABASE_URL)
     try {
-      await pool.query(
-        'UPDATE characters SET strength = 2000, experience = 19 WHERE id = $1',
-        [id],
-      )
-      await pool.query(
-        `INSERT INTO character_items (id, character_id, item_id, quantity)
+      if (setup === 'healing') {
+        await pool.query(
+          'UPDATE characters SET current_hp = 50 WHERE id = $1',
+          [id],
+        )
+        await pool.query(
+          "INSERT INTO character_items (id, character_id, item_id, quantity) VALUES (gen_random_uuid(), $1, 'cons_health_potion', 2)",
+          [id],
+        )
+      } else {
+        await pool.query(
+          'UPDATE characters SET strength = 2000, experience = 19 WHERE id = $1',
+          [id],
+        )
+        await pool.query(
+          `INSERT INTO character_items (id, character_id, item_id, quantity)
         SELECT gen_random_uuid(), $1, 'weapon_simple_sword', 1 FROM generate_series(1, 10)`,
-        [id],
-      )
+          [id],
+        )
+      }
     } finally {
       await pool.end()
     }
@@ -48,13 +69,22 @@ async function selectGarden(page: Page, enemy: string) {
     .click()
 }
 
-async function capture(page: Page, name: string) {
+async function capture(page: Page, name: string, animated = false) {
   if (!process.env.COMBAT_SCREENSHOTS) return
   await mkdir(process.env.COMBAT_SCREENSHOTS, { recursive: true })
   await page.screenshot({
     path: resolve(process.env.COMBAT_SCREENSHOTS, name + '.png'),
-    animations: 'disabled',
+    animations: animated ? 'allow' : 'disabled',
+    scale: 'css',
   })
+}
+
+async function holdEffect(effect: Locator, time: number) {
+  await effect.evaluate((element, currentTime) => {
+    const animation = element.getAnimations()[0]
+    animation.pause()
+    animation.currentTime = currentTime
+  }, time)
 }
 
 test('discards the search and active combat after a page reload', async ({
@@ -91,7 +121,7 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   baseURL,
 }) => {
   test.setTimeout(60_000)
-  await fighter(page, baseURL!, true)
+  await fighter(page, baseURL!, 'full')
   await selectGarden(page, 'Rei Slime')
   const search = page.getByRole('dialog', { name: 'Procurando batalha' })
   await expect(search.getByRole('img', { name: 'Jardim' })).toBeVisible()
@@ -121,6 +151,9 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   await attack.click()
 
   const rewards = page.getByRole('dialog', { name: 'Recompensas', exact: true })
+  await expect(
+    rewards.locator('ul + [data-slot="separator"] + footer'),
+  ).toBeVisible()
   const inventoryButton = rewards.getByRole('button', {
     name: 'Inventário',
     exact: true,
@@ -189,9 +222,25 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   await expect(
     page.getByRole('button', { name: 'Batalhar novamente' }),
   ).toBeVisible()
+  const previousUrl = page.url()
+  const previousHistory = await page.evaluate(() => history.length)
+  await page
+    .getByRole('region', { name: 'Batalha contra Rei Slime' })
+    .getByRole('button', { name: 'Continuar' })
+    .click()
+  const garden = page.getByRole('dialog', { name: 'Jardim', exact: true })
+  await expect(garden.getByRole('tab', { name: 'Invasão' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(
+    garden.getByRole('button', { name: /^Rei Slime / }),
+  ).toBeFocused()
+  await expect(page).toHaveURL(previousUrl)
+  expect(await page.evaluate(() => history.length)).toBe(previousHistory)
 })
 
-test('returns to the outskirts when the connection drops', async ({
+test('restores the encounter origin when the connection drops', async ({
   page,
   context,
   baseURL,
@@ -204,7 +253,7 @@ test('returns to the outskirts when the connection drops', async ({
   try {
     await context.setOffline(true)
     await expect(
-      page.getByRole('heading', { name: 'Vila de Oakhaven' }),
+      page.getByRole('dialog', { name: 'Jardim', exact: true }),
     ).toBeVisible()
     await expect(
       page.getByRole('region', { name: 'Batalha contra Slime' }),
@@ -215,7 +264,10 @@ test('returns to the outskirts when the connection drops', async ({
     await context.setOffline(false)
     await reconciled
   }
-  await selectGarden(page, 'Slime')
+  await page
+    .getByRole('dialog', { name: 'Jardim', exact: true })
+    .getByRole('button', { name: /^Slime / })
+    .click()
   await expect(
     page.getByRole('dialog', { name: 'Procurando batalha' }),
   ).toBeVisible()
@@ -295,6 +347,8 @@ test.describe('mobile combat animation', () => {
     const original = await sprite.elementHandle()
     await sprite.evaluate((image) => image.decode())
     allowEnemyAttack()
+    const damage = page.locator('[data-effect="damage"]')
+    await holdEffect(damage, 56)
     await expect(attack).toBeEnabled()
     await expect(sprite).toHaveCount(1)
     expect(
@@ -309,6 +363,9 @@ test.describe('mobile combat animation', () => {
       attackAnimation.pause()
       attackAnimation.currentTime = 300
     })
+    await capture(page, 'efeito-dano-mobile', true)
+    await damage.evaluate((element) => element.getAnimations()[0].finish())
+    await expect(damage).toHaveCount(0)
     await testInfo.attach('slime-attack', {
       body: await stage.screenshot(),
       contentType: 'image/png',
@@ -369,4 +426,95 @@ test.describe('mobile combat animation', () => {
       )
       .toBe('none')
   })
+})
+
+test('plays the healing wave over the inventory after consuming a potion', async ({
+  page,
+  baseURL,
+}) => {
+  await fighter(page, baseURL!, 'healing')
+  await page.getByRole('button', { name: 'Inventário', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: 'Inventário' })
+    .getByRole('button', { name: /Poção de Vida/ })
+    .click()
+  const potion = page.getByRole('dialog', { name: 'Poção de Vida' })
+  await potion.getByRole('button', { name: 'Consumir' }).click()
+  await page
+    .getByRole('dialog', { name: 'Consumir item?' })
+    .getByRole('button', { name: 'Consumir' })
+    .click()
+  const healing = potion.locator('[data-effect="heal"]')
+  await expect(healing).toBeVisible()
+  await holdEffect(healing, 550)
+  await capture(page, 'efeito-cura-mobile', true)
+  await healing.evaluate((element) => element.getAnimations()[0].finish())
+  await expect(healing).toHaveCount(0)
+})
+
+test('heals during combat and dismisses a successful escape over the origin', async ({
+  page,
+  baseURL,
+}) => {
+  await fighter(page, baseURL!, 'healing')
+  let response: CombatResponse
+  await page.route('**/combat/start', async (route) => {
+    const started = await route.fetch()
+    response = (await started.json()) as CombatResponse
+    response.battle = {
+      ...response.battle!,
+      phase: 'fighting',
+      canAct: true,
+      nextInMs: 60_000,
+    }
+    await route.fulfill({ json: response })
+  })
+  await page.route('**/combat/action', async (route) => {
+    const { action } = route.request().postDataJSON()
+    if (action === 'flee') {
+      await route.fulfill({
+        json: { character: response.character, result: 'fled' },
+      })
+      return
+    }
+    expect(action).toBe('use')
+    response = {
+      character: { ...response.character, currentHp: 65 },
+      battle: {
+        ...response.battle!,
+        revision: 1,
+        event: { kind: 'consume', amount: 15 },
+      },
+    }
+    await route.fulfill({ json: response })
+  })
+
+  const url = page.url()
+  await selectGarden(page, 'Slime')
+  const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
+  await battle.getByRole('button', { name: 'Atacar' }).waitFor()
+  await page.getByRole('button', { name: 'Inventário', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: 'Inventário' })
+    .getByRole('button', { name: /Poção de Vida/ })
+    .click()
+  await page
+    .getByRole('dialog', { name: 'Poção de Vida' })
+    .getByRole('button', { name: 'Consumir' })
+    .click()
+  await page
+    .getByRole('dialog', { name: 'Consumir item?' })
+    .getByRole('button', { name: 'Consumir' })
+    .click()
+  const heal = page.locator('[data-effect="heal"]')
+  await expect(heal).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Inventário' })).toHaveCount(0)
+  await expect(
+    page.getByRole('progressbar', { name: 'Vida', exact: true }),
+  ).toHaveAttribute('aria-valuenow', '65')
+  await battle.getByRole('button', { name: /^Fugir/ }).click()
+  await expect(battle).toHaveCount(0)
+  const garden = page.getByRole('dialog', { name: 'Jardim', exact: true })
+  await expect(garden.getByRole('button', { name: /^Slime / })).toBeFocused()
+  await expect(page).toHaveURL(url)
 })

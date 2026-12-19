@@ -1,3 +1,4 @@
+import { Separator } from '@/shared/ui/separator'
 import { useRef, useState } from 'react'
 import { getGameImage, getItemImage } from '@/shared/lib/game-images'
 import { numberFormatter } from '@/shared/lib/number-format'
@@ -105,6 +106,9 @@ export function RewardOverlay({
             </li>
           ))}
         </ul>
+        {reward.source === 'combat' && (
+          <Separator className="mt-4 opacity-70" />
+        )}
         <footer className="mt-4 flex items-center justify-center gap-3">
           {reward.source === 'combat' ? (
             <Button
