@@ -77,6 +77,12 @@ test.beforeEach(async ({ page, baseURL }, info) => {
         [1, 1, 5, 9000, 1, 1],
       ],
     )
+    if (info.title.startsWith('displays and equips the Simple Bow')) {
+      await pool.query(
+        "INSERT INTO character_items (id, character_id, item_id, quantity) VALUES ($1, $2, 'weapon_simple_bow', 1)",
+        [randomUUID(), character.id],
+      )
+    }
     if (
       !info.title.startsWith('renders') &&
       !info.title.startsWith('validates progression')
@@ -334,7 +340,7 @@ test('consumes and discards selected quantities with confirmation and persistenc
   const confirm = page.getByRole('dialog', { name: 'Descartar itens?' })
   const cancel = confirm.getByRole('button', { name: 'Cancelar' })
   await expect(cancel).toBeFocused()
-  await expect(confirm.getByText('Poção de Vida · 2 unidades')).toBeVisible()
+  await expect(confirm.getByText('Poção de Vida x2')).toBeVisible()
   await capture(page, '07-confirmacao-descarte-320')
   await page.keyboard.press('Escape')
   await expect(discardPotion).toBeFocused()
@@ -410,7 +416,7 @@ test('confirms equipment discard and persists the result', async ({
   await items.getByRole('button', { name: 'Espada Simples' }).click()
   await sword.getByRole('button', { name: 'Descartar' }).click()
   const single = page.getByRole('dialog', { name: 'Descartar item?' })
-  await expect(single.getByText('Espada Simples · 1 unidade')).toBeVisible()
+  await expect(single.getByText('Espada Simples x1')).toBeVisible()
   await capture(page, '09-descarte-equipamento-375')
 
   const gate = Promise.withResolvers<void>()
@@ -742,4 +748,18 @@ test('shows one close action when unequipping with a full backpack', async ({
     .click()
   await expect(bag.getByText('10 itens')).toBeVisible()
   expect(requests).toHaveLength(2)
+})
+
+test('displays and equips the Simple Bow', async ({ page }) => {
+  const { items, gear } = await openInventory(page)
+  const slot = items.getByRole('button', { name: 'Arco Simples', exact: true })
+  await expect(slot.locator('img')).toHaveAttribute('src', /adventure_bow/)
+  await slot.click()
+  const bow = page.getByRole('dialog', { name: 'Arco Simples', exact: true })
+  await expect(bow.getByText('32 (+2)', { exact: true })).toBeVisible()
+  await expect(bow.getByText('33 (+3)', { exact: true })).toBeVisible()
+  await bow.getByRole('button', { name: 'Equipar', exact: true }).click()
+  await expect(
+    gear.getByRole('button', { name: 'Arco Simples', exact: true }),
+  ).toBeVisible()
 })

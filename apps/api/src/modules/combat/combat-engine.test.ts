@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { enemies } from '../enemies/enemy-catalog.js'
 import { itemDefinition } from '../items/item-catalog.js'
-import { chestPool, rollChest, rollVictory } from '../rewards/reward-roll.js'
+import { chests, isChestId } from '../items/chest-catalog.js'
+import { rollChest, rollVictory } from '../rewards/reward-roll.js'
 import {
   afterTurn,
   damage,
@@ -51,14 +52,53 @@ describe('combat balance', () => {
     expect(interval(45)).toBe(2500)
   })
 
-  it('resolves every reward, retaining chest weights and excluding the Power Stone', () => {
-    let offset = 0
-    for (const [itemId, weight] of chestPool) {
-      expect(rollChest(offset)).toBe(itemId)
-      expect(rollChest(offset + weight - 1)).toBe(itemId)
-      expect(itemDefinition(itemId)).toBeDefined()
-      offset += weight
+  it('resolves every weighted interval for each chest', () => {
+    for (const chestId of Object.keys(chests).filter(isChestId)) {
+      expect(itemDefinition(chestId)).toMatchObject({
+        opensChest: true,
+        stackable: true,
+      })
+      let offset = 0
+      for (const [itemId, weight] of chests[chestId].rewards) {
+        expect(rollChest(chestId, () => offset)).toBe(itemId)
+        expect(rollChest(chestId, () => offset + weight - 1)).toBe(itemId)
+        expect(itemDefinition(itemId)).toBeDefined()
+        offset += weight
+      }
+      expect(() => rollChest(chestId, () => offset)).toThrow(RangeError)
     }
+    expect(itemDefinition('weapon_simple_bow')).toMatchObject({
+      name: 'Arco Simples',
+      type: 'weapon',
+      stackable: false,
+      image: 'equipments/adventure_bow',
+      modifiers: { strength: 2, speed: 3 },
+    })
+  })
+
+  it('rolls one chest per enemy at its configured chance', () => {
+    const bossChests = new Map([
+      ['enemy_king_slime', 'item_chest_rare'],
+      ['enemy_king_wolf', 'item_chest_rare'],
+      ['enemy_king_goblin', 'item_chest_super_rare'],
+      ['enemy_king_skull', 'item_chest_ultra_rare'],
+    ])
+    for (const [enemyId, enemy] of Object.entries(enemies)) {
+      const roll = (ticket: number) =>
+        rollVictory(enemy, (max) => (max === 100 ? ticket : 0)).loot.filter(
+          ({ itemId }) => isChestId(itemId),
+        )
+      const bossChest = bossChests.get(enemyId)
+      if (bossChest) {
+        expect(roll(99)).toEqual([{ itemId: bossChest, quantity: 1 }])
+      } else {
+        expect(roll(19)).toEqual([{ itemId: 'item_chest_common', quantity: 1 }])
+        expect(roll(20)).toEqual([])
+      }
+    }
+  })
+
+  it('resolves every victory reward and excludes the Power Stone', () => {
     for (const enemy of Object.values(enemies)) {
       const result = rollVictory(enemy, () => 0)
       expect(result.gold).toBe(enemy.goldReward[0])

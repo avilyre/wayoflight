@@ -1,5 +1,6 @@
 import type { Attributes } from '../characters/character-stats.js'
 
+import { chests } from './chest-catalog.js'
 import { materials } from './material-catalog.js'
 
 export type Slot = 'weapon' | 'armor'
@@ -178,11 +179,21 @@ for (const [id, name, image, healing] of [
     healing,
   })
 
-catalog.set('item_chest', {
-  name: 'Baú da Masmorra',
-  description: 'Contém um item aleatório.',
-  image: 'interface/chest',
-  type: 'consumable',
-  stackable: true,
-  opensChest: true,
+catalog.set('weapon_simple_bow', {
+  name: 'Arco Simples',
+  description: 'Um arco leve e simples, favorecendo disparos rápidos.',
+  image: 'equipments/adventure_bow',
+  type: 'weapon',
+  stackable: false,
+  modifiers: { strength: 2, speed: 3 },
 })
+
+for (const [id, { name }] of Object.entries(chests))
+  catalog.set(id, {
+    name,
+    description: 'Contém um item aleatório.',
+    image: 'interface/chest',
+    type: 'consumable',
+    stackable: true,
+    opensChest: true,
+  })

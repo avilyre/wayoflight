@@ -8,7 +8,7 @@ import { activeCombat } from '../combat/combat-store.js'
 import { acquireInventoryItem } from '../inventory/inventory-acquisition.js'
 import { InventoryError, removeItem } from '../inventory/inventory-engine.js'
 import { persistEntries } from '../inventory/inventory-store.js'
-import { itemDefinition } from '../items/item-catalog.js'
+import { isChestId } from '../items/chest-catalog.js'
 import { rollChest } from './reward-roll.js'
 import { readRewards, rewardItem, saveRewards } from './reward-store.js'
 
@@ -58,15 +58,14 @@ export function executeReward(
         throw new InventoryError('INV-03')
       const entry = row.entries.find(({ id }) => id === command.entryId)
       if (!entry) throw new InventoryError('INV-02')
-      if (!('opensChest' in itemDefinition(entry.itemId)))
-        throw new InventoryError('INV-05')
+      if (!isChestId(entry.itemId)) throw new InventoryError('INV-05')
       const entries = removeItem(row.entries, entry, 1)
       const bundle = {
         id: command.rewardId,
         source: 'chest' as const,
         gold: 0,
         experience: 0,
-        items: [rewardItem(rollChest(), 1)],
+        items: [rewardItem(rollChest(entry.itemId), 1)],
       }
       await persistEntries(client, row.id, row.entries, entries)
       const updated = await updateCharacterInventory(client, row.id, row)

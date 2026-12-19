@@ -70,7 +70,7 @@ it('commits a victory once, retains drops across page entry, and allows one clai
   expect(win.character.gold).toBeGreaterThanOrEqual(20)
   const { reward } = win
   const chest = reward.items.find(
-    (item: { itemId: string }) => item.itemId === 'item_chest',
+    (item: { itemId: string }) => item.itemId === 'item_chest_rare',
   )
   expect(chest).toMatchObject({ quantity: 1, claimed: false })
   await post('combat/enter', { pageId: randomUUID() })
@@ -87,7 +87,7 @@ it('commits a victory once, retains drops across page entry, and allows one clai
       response
         .json()
         .character.inventory.find(
-          (entry: { itemId: string }) => entry.itemId === 'item_chest',
+          (entry: { itemId: string }) => entry.itemId === 'item_chest_rare',
         ).quantity,
     ).toBe(1)
   }
@@ -102,14 +102,58 @@ it('commits a victory once, retains drops across page entry, and allows one clai
     rewardId: randomUUID(),
     revision: player.inventoryRevision,
     entryId: player.inventory.find(
-      (entry: { itemId: string }) => entry.itemId === 'item_chest',
+      (entry: { itemId: string }) => entry.itemId === 'item_chest_rare',
     ).id,
   }
-  const opened = await post('inventory/open', open)
+  const [opened, replayed] = await Promise.all([
+    post('inventory/open', open),
+    post('inventory/open', open),
+  ])
   expect(opened.statusCode).toBe(200)
-  expect(opened.json().reward.items[0].itemId).not.toBe('mat_magic_stone')
-  expect((await post('inventory/open', open)).json()).toEqual(opened.json())
+  expect(['weapon_iron_sword', 'armor_reinforced']).toContain(
+    opened.json().reward.items[0].itemId,
+  )
+  expect(replayed.statusCode).toBe(200)
+  expect(replayed.json()).toEqual(opened.json())
 })
+
+it.each([
+  [
+    'item_chest_common',
+    [
+      'cons_health_potion',
+      'cons_honey',
+      'weapon_simple_sword',
+      'armor_simple',
+      'weapon_simple_bow',
+    ],
+  ],
+  ['item_chest_super_rare', ['weapon_compound_bow', 'cloak_explorer']],
+  ['item_chest_ultra_rare', ['weapon_steel_sword', 'armor_steel']],
+] as const)(
+  'opens one chest from the stack using the %s table',
+  async (itemId, items) => {
+    const { post, character } = await setup()
+    const entryId = randomUUID()
+    await context.pool.query(
+      'INSERT INTO character_items (id, character_id, item_id, quantity) VALUES ($1, $2, $3, 2)',
+      [entryId, character.id, itemId],
+    )
+    const opened = await post('inventory/open', {
+      characterId: character.id,
+      rewardId: randomUUID(),
+      revision: character.inventoryRevision,
+      entryId,
+    })
+    expect(opened.statusCode).toBe(200)
+    const { character: updated, reward } = opened.json()
+    expect(updated.inventory).toContainEqual(
+      expect.objectContaining({ id: entryId, itemId, quantity: 1 }),
+    )
+    expect(reward.items).toHaveLength(1)
+    expect(items).toContain(reward.items[0].itemId)
+  },
+)
 
 it('persists fractional damage and lets a healing item spend precisely one turn', async () => {
   const { post, start, token, character } = await setup()

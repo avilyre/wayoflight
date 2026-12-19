@@ -35,6 +35,7 @@ export function ItemActionConfirmation({
   feedback,
 }: ItemActionConfirmationProps) {
   const confirmingUse = action === 'use'
+  const formattedQuantity = numberFormatter.format(quantity)
   const confirmLabel = confirmingUse ? 'Consumir' : 'Descartar'
   return (
     <ConfirmationModal
@@ -50,8 +51,9 @@ export function ItemActionConfirmation({
     >
       <div className="space-y-2">
         <Text as="p">
-          {name} · {numberFormatter.format(quantity)}{' '}
-          {quantity === 1 ? 'unidade' : 'unidades'}
+          {confirmingUse
+            ? `${name} · ${formattedQuantity} ${quantity === 1 ? 'unidade' : 'unidades'}`
+            : `${name} x${formattedQuantity}`}
         </Text>
         {confirmingUse && (
           <Text as="p" variant="body-sm">
