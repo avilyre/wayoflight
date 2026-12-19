@@ -19,12 +19,21 @@ export function getItemDetailModel(
       : entry.type === 'weapon'
         ? 'Arma'
         : 'Armadura'
-  const action: Exclude<ItemAction, 'discard'> = consumable
-    ? 'use'
-    : equipped
-      ? 'unequip'
-      : 'equip'
-  const label = consumable ? 'Consumir' : equipped ? 'Desequipar' : 'Equipar'
+  const chest = 'opensChest' in entry
+  const action: Exclude<ItemAction, 'discard'> = chest
+    ? 'open'
+    : consumable
+      ? 'use'
+      : equipped
+        ? 'unequip'
+        : 'equip'
+  const label = chest
+    ? 'Abrir'
+    : consumable
+      ? 'Consumir'
+      : equipped
+        ? 'Desequipar'
+        : 'Equipar'
   const missingHp = player.maxHp - player.currentHp
   const healing = 'healing' in entry ? entry.healing : 0
   const experience =
@@ -43,6 +52,7 @@ export function getItemDetailModel(
     quantity,
     equipped,
     consumable,
+    chest,
     type,
     action,
     label,

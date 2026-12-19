@@ -1,3 +1,5 @@
+import { cn } from '@/shared/lib/cn'
+
 export function ExperienceBar({
   value,
   max,
@@ -29,11 +31,18 @@ export function healthIndicator(currentHp: number, maxHp: number) {
   return { percent, color }
 }
 
+const healthNumber = new Intl.NumberFormat('pt-BR', {
+  maximumFractionDigits: 1,
+  useGrouping: false,
+})
+
 interface ResourceBarProps {
+  label?: string
   resource: 'health' | 'experience'
   value: number
   max: number
   capped?: boolean
+  fillClassName?: string
 }
 
 export function ResourceBar({
@@ -41,11 +50,13 @@ export function ResourceBar({
   value,
   max,
   capped = false,
+  fillClassName,
+  label = resource === 'health' ? 'Vida' : 'Experiência',
 }: ResourceBarProps) {
   const hasMax = Number.isFinite(max) && max > 0
   const current = Number.isFinite(value) ? Math.max(0, value) : 0
   const { percent, color } = healthIndicator(current, max)
-  const label = resource === 'health' ? 'Vida' : 'Experiência'
+  const display = resource === 'health' ? healthNumber.format(current) : current
   return (
     <div
       role="progressbar"
@@ -57,19 +68,22 @@ export function ResourceBar({
         capped
           ? 'Nível máximo atingido'
           : hasMax
-            ? `${current} de ${max}`
+            ? `${display} de ${max}`
             : `${current}, máximo indisponível`
       }
       title={
         capped
           ? 'Nível máximo atingido'
-          : `${label}: ${current}/${hasMax ? max : '—'}`
+          : `${label}: ${display}/${hasMax ? max : '—'}`
       }
       className="relative grid min-h-4 min-w-0 place-items-center overflow-hidden rounded-full bg-[var(--surface-recessed)]"
     >
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-0 rounded-full motion-safe:transition-[width,background-color]"
+        className={cn(
+          'absolute inset-y-0 left-0 rounded-full motion-safe:transition-[width,background-color]',
+          fillClassName,
+        )}
         style={{
           width: `${percent}%`,
           backgroundColor: resource === 'health' ? color : 'var(--experience)',
@@ -83,7 +97,7 @@ export function ResourceBar({
           'Máx.'
         ) : (
           <>
-            {current}/<wbr />
+            {display}/<wbr />
             {hasMax ? max : '—'}
           </>
         )}

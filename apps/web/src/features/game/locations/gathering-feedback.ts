@@ -8,6 +8,7 @@ const messages: Record<string, string> = {
   'INV-03': 'O inventário mudou. Confira os itens e tente novamente.',
   'INV-08': 'A mochila está cheia.',
   'INV-09': 'Não foi possível atualizar o inventário.',
+  'INV-13': 'Ação indisponível durante a batalha.',
   'GAT-01': 'Solicitação de coleta inválida.',
   'GAT-02': 'Localidade não encontrada.',
   'GAT-03': 'Este recurso não está disponível nesta localidade.',

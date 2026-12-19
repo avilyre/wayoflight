@@ -137,3 +137,30 @@ Send `gatheringId` to `POST /api/characters/me/gathering/stop` to close the batc
 | GAT-09 | Client | Network failure                                   |
 
 The API also uses `AUTH-06` for expired sessions, `INV-01` for invalid quantities, `INV-03` for character or revision changes, and `INV-08` for a full backpack. Error toasts include the code. One item feedback overlay summarizes the confirmed gains when a batch ends, including partial gains. The game feedback queue accepts confirmed item grants from each operation and displays them alongside level-up feedback in arrival order.
+
+## Outdoor combat and rewards
+
+The location catalog provides the available encounters. Under the same account lock as inventory and gathering, combat validates membership, character revision and required level. Starting a fight stops gathering while preserving confirmed units. The API owns fractional HP, initiative, attack timing and all rolls. The client interpolates the initiative markers from server timestamps. Cosmetic animations never affect combat.
+
+Combat commands live under `/api/characters/me/combat`. Send a page UUID with every command and a battle UUID for `start`, `sync`, `action` and `abort`. Starting requires the location, enemy, character ID and character revision. Actions require the current battle revision and an intent of `attack`, `flee` or `use`. Consumption also requires an inventory entry ID and quantity and uses the normal healing and XP rules. An accepted turn increments the battle revision. A terminal result removes the battle in the same transaction as its effects on the character.
+
+The application calls `enter` with a fresh page UUID when entering the game. It invalidates an encounter from another page. The API treats a battle as expired after 45 seconds without an accepted command. The client synchronizes at action deadlines and every ten seconds while waiting for input. It attempts to abort on page exit or connection loss. A new page never loads a previous fight. HP and consumables committed before interruption are retained. An interrupted fight grants no defeat recovery or rewards.
+
+On victory, the server credits gold and applicable XP and stores a pending reward bundle alongside those updates. The inventory can be managed during reward collection. Opening a single chest through `POST /api/characters/me/inventory/open` consumes it and creates a bundle atomically. The chest contains one weighted item. The Power Stone definition has no source. One bundle may be pending at a time.
+
+`GET /api/characters/me/rewards` returns the pending bundle and character. `POST /api/characters/me/rewards/claim` accepts the bundle and line IDs, adds the item and marks it claimed atomically. Repeated claims return the existing state. An `INV-08` leaves the line untouched. `POST /api/characters/me/rewards/close` accepts the bundle ID and an explicit abandonment flag. A bundle can be recovered after reload independently of its source.
+
+| Code   | Status | Meaning                                                        |
+| ------ | ------ | -------------------------------------------------------------- |
+| COM-01 | 400    | Invalid combat command                                         |
+| COM-02 | 404    | Encounter unavailable at the specified location                |
+| COM-03 | 409    | Battle missing, expired, or belongs to a different page        |
+| COM-04 | 409    | Turn is unavailable or revision has changed                    |
+| COM-05 | 409    | Battle cannot begin or rewards are pending                     |
+| COM-06 | 500    | Combat command failed                                          |
+| COM-07 | 403    | Character level is insufficient                                |
+| REW-01 | 400    | Invalid reward command                                         |
+| REW-02 | 409    | Bundle or reward line unavailable                              |
+| REW-03 | 409    | Bundle conflicts with pending rewards                          |
+| REW-04 | 500    | Reward command failed                                          |
+| INV-13 | 409    | Standalone inventory or gathering action blocked during combat |

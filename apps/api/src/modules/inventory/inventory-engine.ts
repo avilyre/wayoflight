@@ -35,6 +35,7 @@ export const inventoryErrors = {
   'INV-10': 409,
   'INV-11': 409,
   'INV-12': 409,
+  'INV-13': 409,
 } as const
 export class InventoryError extends Error {
   constructor(readonly code: keyof typeof inventoryErrors) {
@@ -141,6 +142,7 @@ export function applyInventoryAction(
   if (item.type !== 'consumable') throw new InventoryError('INV-05')
   if ('experiencePerUnit' in item)
     return { ...state, entries: removeItem(state.entries, entry, quantity) }
+  if (!('healing' in item)) throw new InventoryError('INV-05')
   if (state.currentHp >= state.maxHp) throw new InventoryError('INV-06')
   const entries = removeItem(state.entries, entry, quantity)
   const usefulQuantity = Math.ceil(

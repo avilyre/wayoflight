@@ -7,12 +7,14 @@ export function FeedbackOverlay({
   children,
   onClose,
   returnFocus,
+  mode = 'informative',
 }: {
   heading: string
   closeLabel: string
   children: ReactNode
   onClose: () => void
   returnFocus?: HTMLElement
+  mode?: 'informative' | 'interactive' | 'temporary'
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useId()
@@ -43,10 +45,11 @@ export function FeedbackOverlay({
       className="feedback-overlay fixed inset-0 m-auto w-[calc(100%-2.5rem)] max-w-sm bg-transparent text-[var(--text-primary)]"
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        if (mode !== 'temporary') onClose()
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (mode !== 'temporary' && event.target === event.currentTarget)
+          onClose()
       }}
     >
       <div className="px-5 py-4 text-center">
@@ -64,12 +67,14 @@ export function FeedbackOverlay({
         </Text>
         {children}
       </div>
-      <button
-        type="button"
-        onClick={onClose}
-        className="absolute inset-0 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--gold-primary)]"
-        aria-label={closeLabel}
-      />
+      {mode === 'informative' && (
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute inset-0 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--gold-primary)]"
+          aria-label={closeLabel}
+        />
+      )}
     </dialog>
   )
 }

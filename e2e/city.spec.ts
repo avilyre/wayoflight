@@ -31,7 +31,10 @@ test('shows Oakhaven and navigates between both protected areas', async ({
 
   await page.context().addCookies(cityPlayer.cookies)
 
-  await page.goto('/game')
+  await Promise.all([
+    page.waitForResponse('**/api/characters/me/rewards'),
+    page.goto('/game'),
+  ])
   await expect(page).toHaveURL(/\/game\/entrance$/)
 
   const apiRequests: string[] = []
@@ -257,7 +260,10 @@ test('scrolls the city shortcuts and activates visible options', async ({
   test.setTimeout(60_000)
   await prepareCityPage(page)
   await page.context().addCookies(cityPlayer.cookies)
-  await page.goto('/game/city')
+  await Promise.all([
+    page.waitForResponse('**/api/characters/me/rewards'),
+    page.goto('/game/city'),
+  ])
   await expect(page).toHaveURL(/\/game\/city$/)
   const main = page.getByRole('main')
   const shortcuts = main.getByRole('region', { name: 'Opções da cidade' })
@@ -366,9 +372,7 @@ test('scrolls the city shortcuts and activates visible options', async ({
   await expect(cityDescription).toBeVisible()
 })
 
-test('opens location catalogs and keeps invasion rows read-only', async ({
-  page,
-}) => {
+test('opens location catalogs and exposes combat actions', async ({ page }) => {
   await prepareCityPage(page)
   await page.context().addCookies(cityPlayer.cookies)
   await page.goto('/game/entrance')
@@ -524,7 +528,7 @@ test('opens location catalogs and keeps invasion rows read-only', async ({
     await expect(enemyDetails).toHaveCount(enemies.length)
     await expect(enemyDetails.first()).toHaveText(/.+/)
     await expect(activeList.last()).not.toContainText(/\d+\s*(?:XP|ouro)\b/i)
-    await activeList.first().click()
+    await expect(activeList.first().getByRole('button')).toBeEnabled()
     await expect(sheet).toBeVisible()
     if (review && name === 'Jardim') {
       await page.screenshot({ path: resolve(review, 'jardim-invasao.png') })

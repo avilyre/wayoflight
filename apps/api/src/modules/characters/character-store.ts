@@ -43,7 +43,12 @@ const columns = `id, name, model_id AS "modelId", level, experience,
     strength::float8 AS strength, defense::float8 AS defense, speed::float8 AS speed,
     current_hp AS "currentHp", max_hp AS "maxHp", gold, created_at AS "createdAt", inventory_revision AS "inventoryRevision"`
 
-export function presentCharacter(character: CharacterRow, entries: Entry[]) {
+export function presentCharacter(
+  row: CharacterRow & { entries?: Entry[] },
+  entries: Entry[],
+) {
+  const character = { ...row }
+  delete character.entries
   const { strength, defense, speed } = character
   return {
     ...character,
@@ -84,11 +89,11 @@ export async function currentCharacter(
 export async function updateCharacterInventory(
   client: PoolClient,
   id: string,
-  state: Progression,
+  state: Progression & { gold?: number },
 ) {
   const updated = await client.query<CharacterRow>(
     `UPDATE characters SET current_hp = $2, inventory_revision = inventory_revision + 1,
-       level = $3, experience = $4, max_hp = $5, strength = $6, defense = $7, speed = $8
+       level = $3, experience = $4, max_hp = $5, strength = $6, defense = $7, speed = $8, gold = coalesce($9, gold)
      WHERE id = $1 RETURNING ${columns}`,
     [
       id,
@@ -99,6 +104,7 @@ export async function updateCharacterInventory(
       state.strength,
       state.defense,
       state.speed,
+      state.gold,
     ],
   )
   return updated.rows[0]!

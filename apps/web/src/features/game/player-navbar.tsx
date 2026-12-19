@@ -16,14 +16,35 @@ export interface PlayerStatus {
   experienceForNextLevel: number | null
 }
 
+export function InventoryButton({
+  onClick,
+  disabled,
+}: {
+  onClick: () => void
+  disabled?: boolean
+}) {
+  return (
+    <ImageActionButton
+      image={getGameImage('interface', 'backpack')}
+      label="Inventário"
+      size="responsive"
+      aria-haspopup="dialog"
+      onClick={onClick}
+      disabled={disabled}
+    />
+  )
+}
+
 export function PlayerNavbar({
   player,
   onInventory,
   onSettings,
+  inventoryDisabled,
 }: {
   player: PlayerStatus
   onInventory: () => void
-  onSettings: () => void
+  onSettings?: () => void
+  inventoryDisabled?: boolean
 }) {
   return (
     <header
@@ -65,20 +86,16 @@ export function PlayerNavbar({
         </div>
       </div>
       <div className="flex shrink-0 gap-2">
-        <ImageActionButton
-          image={getGameImage('interface', 'backpack')}
-          label="Inventário"
-          size="responsive"
-          aria-haspopup="dialog"
-          onClick={onInventory}
-        />
-        <ImageActionButton
-          image={getGameImage('interface', 'settings')}
-          label="Configurações"
-          size="responsive"
-          aria-haspopup="dialog"
-          onClick={onSettings}
-        />
+        <InventoryButton onClick={onInventory} disabled={inventoryDisabled} />
+        {onSettings && (
+          <ImageActionButton
+            image={getGameImage('interface', 'settings')}
+            label="Configurações"
+            size="responsive"
+            aria-haspopup="dialog"
+            onClick={onSettings}
+          />
+        )}
       </div>
     </header>
   )

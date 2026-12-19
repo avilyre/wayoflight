@@ -59,3 +59,9 @@ Use native links for travel between these two views and static articles for info
 Outdoor cards show location artwork without an overlay icon and open the same expanded Bottom Sheet used by inventory. The location label and a crop of that artwork appear in the header. One or two tabs fill the available width. With three or more tabs, the horizontal scroll area shows two full tabs and part of the next one. Focusing a tab with the keyboard brings it into view. Resource and enemy rows share the pill-shaped `ListEntry` with a circular icon container and descriptions that wrap on narrow screens.
 
 Active tab content uses the same 360 ms entrance animation as the city interior. The content fades in while moving up and scaling to its final size on first display and each tab change. The tab bar stays in place. The animation respects the user's reduced-motion preference.
+
+## Combat and rewards
+
+The invasion rows open the shared feedback dialog with the location artwork and three staggered loading diamonds. Combat uses a scrolling full-screen layout with the existing floating player bar. The enemy portrait, health, initiative, attributes and last action appear above the attack and flee controls. The last two positions are decorative. Action and damage animations follow confirmed responses and respect reduced motion.
+
+Battle and chest rewards add compact Outline actions to the shared list entries. Keep each physical item visible and disable its Pegar button after the claim succeeds. Gold and XP use informational rows. The inventory icon in the footer opens the standard inventory sheet above the reward dialog and returns focus to the icon on dismissal. Use the existing top-layer toaster for capacity errors and the confirmation dialog when leaving rewards behind.
