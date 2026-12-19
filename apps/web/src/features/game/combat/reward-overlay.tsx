@@ -55,9 +55,7 @@ export function RewardOverlay({
       <FeedbackOverlay
         mode="interactive"
         heading={
-          reward.source === 'combat'
-            ? 'Recompensas da batalha'
-            : 'Recompensa do baú'
+          reward.source === 'combat' ? 'Recompensas' : 'Recompensa do baú'
         }
         closeLabel="Fechar recompensas"
         onClose={close}
@@ -108,10 +106,25 @@ export function RewardOverlay({
           ))}
         </ul>
         <footer className="mt-4 flex items-center justify-center gap-3">
-          <InventoryButton
-            onClick={onInventory}
-            disabled={pending !== undefined}
-          />
+          {reward.source === 'combat' ? (
+            <Button
+              variant="outline"
+              onClick={onInventory}
+              disabled={pending !== undefined}
+            >
+              <img
+                src={getGameImage('interface', 'backpack')}
+                alt=""
+                className="size-5 object-contain"
+              />
+              Inventário
+            </Button>
+          ) : (
+            <InventoryButton
+              onClick={onInventory}
+              disabled={pending !== undefined}
+            />
+          )}
           <Button disabled={pending !== undefined} onClick={close}>
             Continuar
           </Button>

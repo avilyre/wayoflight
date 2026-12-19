@@ -22,31 +22,12 @@
   .combat-search-dot:nth-child(3) {
     animation-delay: 320ms;
   }
-  .combat-enemy {
+  .combat-enemy-breathing:not([data-moving], [data-defeated='true']) {
     animation: combat-idle 2.4s ease-in-out infinite;
   }
-  .combat-enemy[data-motion='attack'] {
-    animation:
-      combat-impact 400ms ease-out,
-      combat-idle 2.4s 400ms ease-in-out infinite;
-  }
-  .combat-enemy[data-motion='hit'] {
-    animation:
-      combat-lunge 600ms ease-out,
-      combat-idle 2.4s 600ms ease-in-out infinite;
-  }
-  .combat-enemy[data-motion='defeat'] {
-    animation: combat-defeat 600ms ease-out forwards;
-  }
-  .combat-flash {
-    animation: combat-flash 350ms ease-out both;
-  }
 }
-@media (prefers-reduced-motion: reduce) {
-  .combat-enemy[data-motion='defeat'],
-  .combat-flash {
-    opacity: 0;
-  }
+.combat-enemy-breathing[data-defeated='true']:not([data-moving]) {
+  opacity: 0;
 }
 @keyframes combat-zoom {
   to {
@@ -68,36 +49,5 @@
 @keyframes combat-idle {
   50% {
     transform: scale(1.02);
-  }
-}
-@keyframes combat-impact {
-  25% {
-    transform: translate(-12px, -10px) scale(0.86);
-    filter: brightness(2);
-  }
-  50% {
-    transform: translate(10px, -6px) scale(0.9);
-  }
-}
-@keyframes combat-lunge {
-  20% {
-    transform: translateY(-8px) scale(0.9);
-  }
-  50% {
-    transform: translateY(24px) scale(1.4);
-  }
-}
-@keyframes combat-defeat {
-  to {
-    opacity: 0;
-    transform: scaleX(1.5);
-  }
-}
-@keyframes combat-flash {
-  from {
-    opacity: 0.28;
-  }
-  to {
-    opacity: 0;
   }
 }

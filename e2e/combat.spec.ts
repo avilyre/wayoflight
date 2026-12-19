@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
+import { devices, expect, test, type Page } from '@playwright/test'
+import type { CombatResponse } from '../apps/web/src/features/game/combat/combat-api'
 import { createPool } from '../apps/api/src/database'
 import { loginFixtureAccount } from './account-fixture'
 
@@ -101,6 +102,7 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   await capture(page, 'combate-mobile')
   for (const [width, height] of [
     [320, 640],
+    [390, 844],
     [430, 932],
     [844, 390],
   ] as const) {
@@ -118,7 +120,16 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   await page.setViewportSize({ width: 375, height: 812 })
   await attack.click()
 
-  const rewards = page.getByRole('dialog', { name: 'Recompensas da batalha' })
+  const rewards = page.getByRole('dialog', { name: 'Recompensas', exact: true })
+  const inventoryButton = rewards.getByRole('button', {
+    name: 'Inventário',
+    exact: true,
+  })
+  await expect(inventoryButton).toHaveAttribute('data-variant', 'outline')
+  await expect(inventoryButton.locator('img')).toHaveAttribute(
+    'src',
+    /backpack/,
+  )
   await expect(rewards.getByText(/^Experiência ×/)).toBeVisible()
   await expect(rewards.getByText(/^Ouro ×/)).toBeVisible()
   const claim = rewards.getByRole('button', { name: 'Pegar Baú da Masmorra' })
@@ -208,4 +219,154 @@ test('returns to the outskirts when the connection drops', async ({
   await expect(
     page.getByRole('dialog', { name: 'Procurando batalha' }),
   ).toBeVisible()
+})
+
+test.describe('mobile combat animation', () => {
+  const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } =
+    devices['Pixel 7']
+  test.use({ viewport, deviceScaleFactor, isMobile, hasTouch, userAgent })
+
+  test('keeps one Slime sprite when the player counters an enemy attack', async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    await fighter(page, baseURL!)
+    let response: CombatResponse
+    let allowEnemyAttack!: () => void
+    const enemyTurn = new Promise<void>((resolve) => {
+      allowEnemyAttack = resolve
+    })
+    let allowRepeatedSnapshot!: () => void
+    const repeatedSnapshot = new Promise<void>((resolve) => {
+      allowRepeatedSnapshot = resolve
+    })
+    await page.route('**/combat/start', async (route) => {
+      const started = await route.fetch()
+      response = (await started.json()) as CombatResponse
+      const battle = response.battle!
+      const now = battle.initiative.readyAt
+      response.battle = {
+        ...battle,
+        phase: 'fighting',
+        canAct: false,
+        nextInMs: 0,
+        now,
+        initiative: { ...battle.initiative, actor: 'enemy' },
+      }
+      await route.fulfill({ response: started, json: response })
+    })
+    await page.route('**/combat/sync', async (route) => {
+      await enemyTurn
+      const battle = response.battle!
+      if (battle.revision === 0) {
+        response.battle = {
+          ...battle,
+          revision: 1,
+          initiative: { ...battle.initiative, actor: 'player' },
+          canAct: true,
+          nextInMs: 10_000,
+          event: { kind: 'hit', amount: 1 },
+        }
+      }
+      if (battle.revision === 2) {
+        await repeatedSnapshot
+        response.battle = { ...battle, canAct: true, nextInMs: 10_000 }
+      }
+      await route.fulfill({ json: response })
+    })
+    await page.route('**/combat/action', async (route) => {
+      const battle = response.battle!
+      response.battle = {
+        ...battle,
+        hp: battle.hp - 1,
+        revision: 2,
+        canAct: false,
+        nextInMs: 20,
+        event: { kind: 'attack', amount: 1 },
+      }
+      await route.fulfill({ json: response })
+    })
+
+    await selectGarden(page, 'Slime')
+    const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
+    const sprite = battle.locator('.combat-enemy')
+    const attack = battle.getByRole('button', { name: 'Atacar', exact: true })
+    await expect(attack).toBeDisabled()
+    const original = await sprite.elementHandle()
+    await sprite.evaluate((image) => image.decode())
+    allowEnemyAttack()
+    await expect(attack).toBeEnabled()
+    await expect(sprite).toHaveCount(1)
+    expect(
+      await sprite.evaluate((node, previous) => node === previous, original),
+    ).toBeTruthy()
+
+    const stage = battle.locator('.combat-enemy-stage')
+    const motion = stage.locator('.combat-enemy-breathing')
+    await expect(motion).toHaveAttribute('data-moving', 'attack')
+    await motion.evaluate((layer) => {
+      const attackAnimation = layer.getAnimations({ subtree: true })[0]
+      attackAnimation.pause()
+      attackAnimation.currentTime = 300
+    })
+    await testInfo.attach('slime-attack', {
+      body: await stage.screenshot(),
+      contentType: 'image/png',
+    })
+    await attack.click()
+    await expect(attack).toBeDisabled()
+    await expect(motion).toHaveAttribute('data-moving', 'hit')
+    await expect(sprite).toHaveCount(1)
+    expect(
+      await sprite.evaluate((node, previous) => node === previous, original),
+    ).toBeTruthy()
+    const impactAnimations = await motion.evaluateHandle((layer) => {
+      const animations = layer.getAnimations({ subtree: true })
+      for (const animation of animations) {
+        animation.pause()
+        animation.currentTime = 100
+      }
+      return animations
+    })
+    expect(
+      await impactAnimations.evaluate((animations) => animations.length),
+    ).toBe(2)
+    allowRepeatedSnapshot()
+    await expect(attack).toBeEnabled()
+    expect(
+      await motion.evaluate(
+        (layer, animations) =>
+          layer
+            .getAnimations({ subtree: true })
+            .every((animation, index) => animation === animations[index]),
+        impactAnimations,
+      ),
+    ).toBeTruthy()
+    await testInfo.attach('slime-impact', {
+      body: await stage.screenshot(),
+      contentType: 'image/png',
+    })
+    await expect(
+      battle.getByRole('progressbar', { name: 'Vida de Slime' }),
+    ).toHaveAttribute('aria-valuenow', String(response.battle!.hp))
+    await expect(
+      battle.getByText(/causou|Você venceu|Sua vez|Aguardando iniciativa/),
+    ).toHaveCount(0)
+    await motion.evaluate((layer) => {
+      for (const animation of layer.getAnimations({ subtree: true }))
+        animation.finish()
+    })
+    await expect(motion).not.toHaveAttribute('data-moving')
+    await expect
+      .poll(() =>
+        motion.evaluate((layer) => getComputedStyle(layer).animationName),
+      )
+      .toBe('combat-idle')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect
+      .poll(() =>
+        motion.evaluate((layer) => getComputedStyle(layer).animationName),
+      )
+      .toBe('none')
+  })
 })

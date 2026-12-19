@@ -1,3 +1,5 @@
+import { cn } from '@/shared/lib/cn'
+
 export function ExperienceBar({
   value,
   max,
@@ -40,6 +42,7 @@ interface ResourceBarProps {
   value: number
   max: number
   capped?: boolean
+  fillClassName?: string
 }
 
 export function ResourceBar({
@@ -47,6 +50,7 @@ export function ResourceBar({
   value,
   max,
   capped = false,
+  fillClassName,
   label = resource === 'health' ? 'Vida' : 'Experiência',
 }: ResourceBarProps) {
   const hasMax = Number.isFinite(max) && max > 0
@@ -76,7 +80,10 @@ export function ResourceBar({
     >
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-0 rounded-full motion-safe:transition-[width,background-color]"
+        className={cn(
+          'absolute inset-y-0 left-0 rounded-full motion-safe:transition-[width,background-color]',
+          fillClassName,
+        )}
         style={{
           width: `${percent}%`,
           backgroundColor: resource === 'health' ? color : 'var(--experience)',
