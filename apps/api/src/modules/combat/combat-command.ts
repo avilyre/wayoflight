@@ -18,7 +18,7 @@ import {
   effectiveAttributes,
   InventoryError,
 } from '../inventory/inventory-engine.js'
-import { resolveInventory } from '../inventory/inventory-command.js'
+import { resolveInventory } from '../inventory/inventory-resolution.js'
 import { persistEntries } from '../inventory/inventory-store.js'
 import { rollVictory } from '../rewards/reward-roll.js'
 import {
@@ -33,7 +33,13 @@ import {
   saveCombat,
   type Battle,
 } from './combat-store.js'
-import { afterTurn, damage, fleeChance, schedule } from './combat-engine.js'
+import {
+  afterTurn,
+  damage,
+  fleeChance,
+  remainingHp,
+  schedule,
+} from './combat-engine.js'
 
 export const combatErrors = {
   'COM-01': 400,
@@ -226,7 +232,7 @@ export function executeCombat(
           row.currentHp,
           damage(enemy.strength, player.defense),
         )
-        const currentHp = row.currentHp - amount
+        const currentHp = remainingHp(row.currentHp, amount)
         const updated = await updateCharacterInventory(client, row.id, {
           ...row,
           currentHp: currentHp > 0 ? currentHp : Math.floor(row.maxHp / 2),
@@ -255,8 +261,8 @@ export function executeCombat(
           battle.hp,
           damage(player.strength, enemy.defense),
         )
-        battle.hp -= amount
-        if (battle.hp <= 1e-9) return win(client, row, battle)
+        battle.hp = remainingHp(battle.hp, amount)
+        if (battle.hp === 0) return win(client, row, battle)
         battle.event = { kind: 'attack', amount }
       } else if (command.action === 'flee') {
         if (randomInt(10_000) < fleeChance(player.speed, enemy.speed) * 100) {

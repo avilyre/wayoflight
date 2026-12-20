@@ -1,6 +1,11 @@
-import { randomUUID } from 'node:crypto'
-import { expect, it } from 'vitest'
+import { randomInt, randomUUID } from 'node:crypto'
+import { expect, it, vi } from 'vitest'
 import { integrationContext } from '../../test/integration-context.js'
+
+vi.mock('node:crypto', async (importOriginal) => {
+  const crypto = await importOriginal<typeof import('node:crypto')>()
+  return { ...crypto, randomInt: vi.fn(crypto.randomInt) }
+})
 
 const context = integrationContext()
 
@@ -76,6 +81,12 @@ it('commits a victory once, retains drops across page entry, and allows one clai
   await post('combat/enter', { pageId: randomUUID() })
   const restored = await context.read(cookie, 'me/rewards')
   expect(restored.json().reward.id).toBe(reward.id)
+  const protectedClose = await post('rewards/close', {
+    rewardId: reward.id,
+    abandon: false,
+  })
+  expect(protectedClose.statusCode).toBe(409)
+  expect(protectedClose.json().error.code).toBe('REW-03')
   const claim = { rewardId: reward.id, lineId: chest.id }
   const [first, second] = await Promise.all([
     post('rewards/claim', claim),
@@ -215,3 +226,89 @@ it('finishes a lethal enemy turn with half health and no outstanding reward', as
   expect(retry.statusCode).toBe(409)
   expect(retry.json().error.code).toBe('COM-03')
 })
+
+it('rejects malformed commands with the code for their respective domain', async () => {
+  const { post } = await setup()
+  for (const [path, code] of [
+    ['combat/start', 'COM-01'],
+    ['rewards/claim', 'REW-01'],
+    ['inventory/open', 'REW-01'],
+  ] as const) {
+    const response = await post(path, {})
+    expect(response.statusCode).toBe(400)
+    expect(response.json().error.code).toBe(code)
+  }
+})
+
+it('rejects synchronization when the battle has expired', async () => {
+  const { post, start, token, character } = await setup()
+  expect((await post('combat/start', start)).statusCode).toBe(200)
+  await context.pool.query(
+    "UPDATE character_combat SET expires_at = clock_timestamp() - interval '1 second' WHERE character_id = $1",
+    [character.id],
+  )
+  const response = await post('combat/sync', token)
+  expect(response.statusCode).toBe(409)
+  expect(response.json().error.code).toBe('COM-03')
+})
+
+it('stops gathering when combat starts and preserves confirmed units', async () => {
+  const { post, start, character, cookie } = await setup()
+  const created = await post('gathering/start', {
+    characterId: character.id,
+    revision: 0,
+    locationId: start.locationId,
+    resourceId: 'mat_water',
+    quantity: 2,
+  })
+  expect(created.statusCode).toBe(200)
+  const { gatheringId } = created.json()
+  await context.pool.query(
+    'UPDATE character_gathering SET ready_at = clock_timestamp() WHERE id = $1',
+    [gatheringId],
+  )
+  expect(
+    (await post('gathering/collect', { gatheringId, sequence: 1 })).statusCode,
+  ).toBe(200)
+  expect(
+    (await post('combat/start', { ...start, revision: 1 })).statusCode,
+  ).toBe(200)
+  const stopped = await post('gathering/stop', { gatheringId })
+  expect(stopped.statusCode).toBe(200)
+  expect(stopped.json().collected).toBe(1)
+  const read = await context.read(cookie)
+  expect(read.json().character.inventory).toMatchObject([
+    { itemId: 'mat_water', quantity: 1 },
+  ])
+})
+
+it.each([0, 9999])(
+  'resolves a flee roll of %d and advances failed turns',
+  async (roll) => {
+    const { post, start, token, character } = await setup()
+    expect((await post('combat/start', start)).statusCode).toBe(200)
+    await context.pool.query(
+      `UPDATE character_combat SET state = state || '{"searchUntil": 0, "initiative": {"from":{"player":0,"enemy":0},"to":{"player":1,"enemy":0.8},"actor":"player","readyAt":0,"tie":"player"}}'::jsonb WHERE character_id = $1`,
+      [character.id],
+    )
+    vi.mocked<(max: number) => number>(randomInt).mockReturnValueOnce(roll)
+    const attempt = await post('combat/action', {
+      ...token,
+      action: 'flee',
+      revision: 0,
+    })
+    expect(attempt.statusCode).toBe(200)
+    if (roll === 0) {
+      expect(attempt.json().result).toBe('fled')
+      const stale = await post('combat/sync', token)
+      expect(stale.statusCode).toBe(409)
+      expect(stale.json().error.code).toBe('COM-03')
+    } else {
+      expect(attempt.json().battle).toMatchObject({
+        revision: 1,
+        event: { kind: 'fleeFailed' },
+        initiative: { actor: 'enemy' },
+      })
+    }
+  },
+)

@@ -150,17 +150,20 @@ On victory, the server credits gold and applicable XP and stores a pending rewar
 
 `GET /api/characters/me/rewards` returns the pending bundle and character. `POST /api/characters/me/rewards/claim` accepts the bundle and line IDs, adds the item and marks it claimed atomically. Repeated claims return the existing state. An `INV-08` leaves the line untouched. `POST /api/characters/me/rewards/close` accepts the bundle ID and an explicit abandonment flag. A bundle can be recovered after reload independently of its source.
 
-| Code   | Status | Meaning                                                        |
-| ------ | ------ | -------------------------------------------------------------- |
-| COM-01 | 400    | Invalid combat command                                         |
-| COM-02 | 404    | Encounter unavailable at the specified location                |
-| COM-03 | 409    | Battle missing, expired, or belongs to a different page        |
-| COM-04 | 409    | Turn is unavailable or revision has changed                    |
-| COM-05 | 409    | Battle cannot begin or rewards are pending                     |
-| COM-06 | 500    | Combat command failed                                          |
-| COM-07 | 403    | Character level is insufficient                                |
-| REW-01 | 400    | Invalid reward command                                         |
-| REW-02 | 409    | Bundle or reward line unavailable                              |
-| REW-03 | 409    | Bundle conflicts with pending rewards                          |
-| REW-04 | 500    | Reward command failed                                          |
-| INV-13 | 409    | Standalone inventory or gathering action blocked during combat |
+| Code   | Status | Meaning                                                           |
+| ------ | ------ | ----------------------------------------------------------------- |
+| COM-01 | 400    | Invalid combat command                                            |
+| COM-02 | 404    | Encounter unavailable at the specified location                   |
+| COM-03 | 409    | Battle missing, expired, or belongs to a different page           |
+| COM-04 | 409    | Turn is unavailable or revision has changed                       |
+| COM-05 | 409    | Battle cannot begin or rewards are pending                        |
+| COM-06 | 500    | Combat command failed                                             |
+| COM-07 | 403    | Character level is insufficient                                   |
+| COM-08 | Client | Request timed out, failed to connect, or returned unreadable data |
+| REW-01 | 400    | Invalid reward command                                            |
+| REW-02 | 409    | Bundle or reward line unavailable                                 |
+| REW-03 | 409    | Bundle conflicts with pending rewards                             |
+| REW-04 | 500    | Reward command failed                                             |
+| INV-13 | 409    | Standalone inventory or gathering action blocked during combat    |
+
+After an interrupted command, the web client reconciles the character and pending rewards before enabling conflicting commands. The player can retry a failed reconciliation.

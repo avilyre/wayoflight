@@ -37,11 +37,57 @@ export interface Reward {
   items: (AcquiredItem & { id: string; claimed: boolean })[]
 }
 
-export interface CombatResponse {
+interface CharacterResponse {
   character: Character
-  battle?: Battle
-  result?: 'won' | 'lost' | 'fled'
-  reward?: Reward | null
+}
+
+type BattleResponse = CharacterResponse & { battle: Battle; result?: never }
+
+export type CombatResponse =
+  | BattleResponse
+  | (CharacterResponse & { result: 'won'; reward: Reward; battle?: never })
+  | (CharacterResponse & { result: 'lost' | 'fled'; battle?: never })
+
+export type RewardResponse = CharacterResponse & { reward: Reward | null }
+
+interface PageCommand {
+  pageId: string
+}
+
+interface BattleCommand extends PageCommand {
+  battleId: string
+}
+
+export type StartCommand = BattleCommand & {
+  characterId: string
+  revision: number
+  locationId: string
+  enemyId: string
+}
+
+export type OpenChestCommand = {
+  rewardId: string
+  characterId: string
+  revision: number
+  entryId: string
+}
+
+interface Commands {
+  'combat/enter': [PageCommand, CharacterResponse]
+  'combat/start': [StartCommand, BattleResponse]
+  'combat/abort': [BattleCommand, Record<string, never>]
+  'combat/sync': [BattleCommand, CombatResponse]
+  'combat/action': [
+    BattleCommand & { revision: number } & (
+        | { action: 'attack' | 'flee' }
+        | { action: 'use'; entryId: string; quantity: number }
+      ),
+    CombatResponse,
+  ]
+  rewards: [undefined, RewardResponse]
+  'rewards/claim': [{ rewardId: string; lineId: string }, RewardResponse]
+  'rewards/close': [{ rewardId: string; abandon: boolean }, RewardResponse]
+  'inventory/open': [OpenChestCommand, RewardResponse]
 }
 
 export class GameCommandError extends Error {
@@ -50,27 +96,33 @@ export class GameCommandError extends Error {
   }
 }
 
-export async function gameCommand(
-  path: string,
-  body?: object,
-  keepalive = false,
-): Promise<CombatResponse> {
+export function isUncertainGameCommand(code: string) {
+  return ['COM-08', 'COM-06', 'REW-04'].includes(code)
+}
+
+export async function gameCommand<Path extends keyof Commands>(
+  path: Path,
+  ...[body, keepalive]: Path extends 'rewards'
+    ? []
+    : [Commands[Path][0], keepalive?: boolean]
+): Promise<Commands[Path][1]> {
   let response: Response
   try {
-    response = await fetch(
-      '/api/characters/me/' + path,
-      body && {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-        keepalive,
-        signal: keepalive ? undefined : AbortSignal.timeout(10_000),
-      },
-    )
+    response = await fetch('/api/characters/me/' + path, {
+      method: body ? 'POST' : 'GET',
+      headers: body ? { 'content-type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      keepalive,
+      signal: keepalive ? undefined : AbortSignal.timeout(10_000),
+    })
   } catch {
     throw new GameCommandError('COM-08')
   }
-  const data = await response.json()
-  if (!response.ok) throw new GameCommandError(data.error?.code ?? 'COM-06')
+  if (response.status === 401) throw new GameCommandError('AUTH-06')
+  const data = await response.json().catch(() => {
+    throw new GameCommandError('COM-08')
+  })
+  if (!response.ok) throw new GameCommandError(data?.error?.code ?? 'COM-06')
+  if (!data || typeof data !== 'object') throw new GameCommandError('COM-08')
   return data
 }

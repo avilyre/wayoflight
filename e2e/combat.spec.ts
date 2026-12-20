@@ -14,7 +14,7 @@ import { loginFixtureAccount } from './account-fixture'
 async function fighter(
   page: Page,
   origin: string,
-  setup: 'full' | 'healing' | 'default' = 'default',
+  setup: 'full' | 'healing' | 'chest' | 'default' = 'default',
 ) {
   // The combat review resizes the browser, while the fullscreen suite tests native entry.
   await page.addInitScript(() => {
@@ -42,6 +42,11 @@ async function fighter(
           "INSERT INTO character_items (id, character_id, item_id, quantity) VALUES (gen_random_uuid(), $1, 'cons_health_potion', 2)",
           [id],
         )
+      } else if (setup === 'chest') {
+        await pool.query(
+          "INSERT INTO character_items (id, character_id, item_id, quantity) VALUES (gen_random_uuid(), $1, 'item_chest_rare', 2)",
+          [id],
+        )
       } else {
         await pool.query(
           'UPDATE characters SET strength = 2000, experience = 19 WHERE id = $1',
@@ -58,6 +63,7 @@ async function fighter(
     }
   }
   await page.goto('/game/entrance')
+  return id
 }
 
 async function selectGarden(page: Page, enemy: string) {
@@ -518,3 +524,157 @@ test('heals during combat and dismisses a successful escape over the origin', as
   await expect(garden.getByRole('button', { name: /^Slime / })).toBeFocused()
   await expect(page).toHaveURL(url)
 })
+
+test('shows defeat when the first sync ends the fight during search', async ({
+  page,
+  baseURL,
+}) => {
+  const id = await fighter(page, baseURL!)
+  await page.route(
+    '**/combat/sync',
+    async (route) => {
+      const pool = createPool(process.env.E2E_DATABASE_URL)
+      try {
+        await pool.query('UPDATE characters SET current_hp = 1 WHERE id = $1', [
+          id,
+        ])
+        await pool.query(
+          `UPDATE character_combat SET state = state || '{"initiative": {"actor":"enemy","readyAt":0}}'::jsonb WHERE character_id = $1`,
+          [id],
+        )
+      } finally {
+        await pool.end()
+      }
+      const response = await route.fetch()
+      expect(response.ok()).toBe(true)
+      expect((await response.json()).result).toBe('lost')
+      await route.fulfill({ response })
+    },
+    { times: 1 },
+  )
+  await selectGarden(page, 'Lobo')
+  await expect(
+    page.getByRole('dialog', { name: 'Procurando batalha' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Voltar aos arredores' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Vila de Oakhaven' }),
+  ).toBeVisible()
+})
+
+test('recovers the character revision after losing the start response', async ({
+  page,
+  baseURL,
+}) => {
+  await fighter(page, baseURL!)
+  const battleIds: string[] = []
+  await page.route('**/combat/start', async (route) => {
+    battleIds.push(route.request().postDataJSON().battleId)
+    if (battleIds.length === 1) {
+      expect((await route.fetch()).ok()).toBe(true)
+      await route.abort()
+    } else {
+      await route.continue()
+    }
+  })
+  const abort = page.waitForResponse('**/combat/abort')
+  await selectGarden(page, 'Slime')
+  expect((await abort).ok()).toBe(true)
+  await expect.poll(() => battleIds.length).toBe(2)
+  expect(battleIds[1]).toBe(battleIds[0])
+  const location = page.getByRole('dialog', { name: 'Jardim', exact: true })
+  await expect(location).toBeVisible()
+  const start = page.waitForResponse('**/combat/start')
+  await expect(async () => {
+    await location
+      .getByRole('button', { name: /^Slime / })
+      .click({ timeout: 500 })
+    await expect(
+      page.getByRole('dialog', { name: 'Procurando batalha' }),
+    ).toBeVisible({ timeout: 500 })
+  }).toPass()
+  expect((await start).ok()).toBe(true)
+  expect(battleIds[2]).not.toBe(battleIds[0])
+})
+
+async function openRareChest(page: Page) {
+  await page.getByRole('button', { name: 'Inventário', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: 'Inventário', exact: true })
+    .getByRole('button', { name: /Baú Raro/ })
+    .click()
+  await page.getByRole('button', { name: 'Abrir', exact: true }).click()
+}
+
+test('recovers a chest reward when the committed response is lost', async ({
+  page,
+  baseURL,
+}) => {
+  const id = await fighter(page, baseURL!, 'chest')
+  const rewardIds: string[] = []
+  await page.route('**/inventory/open', async (route) => {
+    rewardIds.push(route.request().postDataJSON().rewardId)
+    if (rewardIds.length === 1) {
+      expect((await route.fetch()).ok()).toBe(true)
+      await route.abort()
+    } else {
+      await route.continue()
+    }
+  })
+  await openRareChest(page)
+  await expect(
+    page.getByRole('dialog', { name: 'Recompensa do baú' }),
+  ).toBeVisible()
+  expect(rewardIds).toEqual([rewardIds[0], rewardIds[0]])
+  const pool = createPool(process.env.E2E_DATABASE_URL)
+  try {
+    expect(
+      (
+        await pool.query(
+          "SELECT quantity FROM character_items WHERE character_id = $1 AND item_id = 'item_chest_rare'",
+          [id],
+        )
+      ).rows,
+    ).toEqual([{ quantity: 1 }])
+  } finally {
+    await pool.end()
+  }
+})
+
+test('can retry a failed initial reward check', async ({ page, baseURL }) => {
+  await page.route('**/me/rewards', (route) => route.abort(), { times: 1 })
+  await fighter(page, baseURL!)
+  const retry = page.getByRole('button', { name: 'Reconectar ao jogo' })
+  await expect(retry).toBeVisible()
+  const recovered = page.waitForResponse('**/me/rewards')
+  await retry.click()
+  expect((await recovered).ok()).toBe(true)
+  await expect(retry).toHaveCount(0)
+  await selectGarden(page, 'Slime')
+  await expect(
+    page.getByRole('dialog', { name: 'Procurando batalha' }),
+  ).toBeVisible()
+})
+
+for (const command of ['inventory/open', 'rewards/claim'] as const) {
+  test(`returns to login when the session expires during ${command}`, async ({
+    page,
+    baseURL,
+  }) => {
+    await fighter(page, baseURL!, 'chest')
+    await page.route('**/' + command, (route) =>
+      route.fulfill({
+        status: 401,
+        json: { error: { code: 'AUTH-06' } },
+      }),
+    )
+    await openRareChest(page)
+    if (command === 'rewards/claim') {
+      await page
+        .getByRole('dialog', { name: 'Recompensa do baú' })
+        .getByRole('button', { name: /^Pegar / })
+        .click()
+    }
+    await expect(page).toHaveURL(/\/login$/)
+  })
+}

@@ -8,17 +8,18 @@ import { ListEntry } from '@/shared/ui/list-entry'
 import { Button } from '@/shared/ui/button'
 import { ConfirmationModal } from '@/shared/ui/confirmation-modal'
 import { InventoryButton } from '../player-navbar'
-import { gameCommand, type CombatResponse, type Reward } from './combat-api'
-import { reportGameCommand } from './use-combat'
+import { gameCommand, type RewardResponse, type Reward } from './combat-api'
 
 export function RewardOverlay({
   reward,
   onUpdate,
   onInventory,
+  onError,
 }: {
   reward: Reward
-  onUpdate: (response: CombatResponse) => void
+  onUpdate: (response: RewardResponse) => void
   onInventory: () => void
+  onError: (error: unknown) => void
 }) {
   const [pending, setPending] = useState<string>()
   const [confirm, setConfirm] = useState(false)
@@ -30,16 +31,15 @@ export function RewardOverlay({
     inFlight.current = true
     setPending(lineId ?? 'close')
     try {
-      onUpdate(
-        await gameCommand(
-          lineId ? 'rewards/claim' : 'rewards/close',
-          lineId
-            ? { rewardId: reward.id, lineId }
-            : { rewardId: reward.id, abandon: confirm },
-        ),
-      )
+      const response = lineId
+        ? await gameCommand('rewards/claim', { rewardId: reward.id, lineId })
+        : await gameCommand('rewards/close', {
+            rewardId: reward.id,
+            abandon: confirm,
+          })
+      onUpdate(response)
     } catch (error) {
-      reportGameCommand(error)
+      onError(error)
     } finally {
       setPending(undefined)
       inFlight.current = false

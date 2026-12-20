@@ -5,12 +5,6 @@ import {
   inventoryErrors,
   InventoryError,
 } from '../inventory/inventory-engine.js'
-import {
-  executeReward,
-  rewardErrors,
-  RewardError,
-  type RewardCommand,
-} from '../rewards/reward-command.js'
 import { commandBodyLimitBytes, uuidPattern } from '../request-validation.js'
 import {
   combatErrors,
@@ -85,32 +79,6 @@ function parseCombat(kind: CombatCommand['kind'], body: Body): CombatCommand {
   throw new CombatError('COM-01')
 }
 
-function parseReward(
-  kind: Exclude<RewardCommand['kind'], 'read'>,
-  body: Body,
-): RewardCommand {
-  const { rewardId, lineId, abandon, characterId, revision, entryId } = body
-  if (id(rewardId)) {
-    if (kind === 'claim' && id(lineId) && Object.keys(body).length === 2)
-      return { kind, rewardId, lineId }
-    if (
-      kind === 'close' &&
-      typeof abandon === 'boolean' &&
-      Object.keys(body).length === 2
-    )
-      return { kind, rewardId, abandon }
-    if (
-      kind === 'open' &&
-      id(characterId) &&
-      integer(revision) &&
-      id(entryId) &&
-      Object.keys(body).length === 4
-    )
-      return { kind, rewardId, characterId, revision, entryId }
-  }
-  throw new RewardError('REW-01')
-}
-
 interface Options {
   pool: Pool
   sessionUser: (request: FastifyRequest) => Promise<{ id: string } | undefined>
@@ -121,7 +89,6 @@ export const combatRoutes: FastifyPluginAsync<Options> = async (
   { pool, sessionUser },
 ) => {
   app.setErrorHandler((error, request, reply) => {
-    const rewardRoute = !request.url.includes('/combat/')
     const statusCode =
       error instanceof Error && 'statusCode' in error
         ? error.statusCode
@@ -130,13 +97,11 @@ export const combatRoutes: FastifyPluginAsync<Options> = async (
     const [status, code] =
       error instanceof CombatError
         ? ([combatErrors[error.code], error.code] as const)
-        : error instanceof RewardError
-          ? ([rewardErrors[error.code], error.code] as const)
-          : error instanceof InventoryError
-            ? ([inventoryErrors[error.code], error.code] as const)
-            : malformed
-              ? ([statusCode, rewardRoute ? 'REW-01' : 'COM-01'] as const)
-              : ([500, rewardRoute ? 'REW-04' : 'COM-06'] as const)
+        : error instanceof InventoryError
+          ? ([inventoryErrors[error.code], error.code] as const)
+          : malformed
+            ? ([statusCode, 'COM-01'] as const)
+            : ([500, 'COM-06'] as const)
     if (status >= 500) request.log.error({ err: error }, 'Game command failed')
     return reply.code(status).send(failure(request, status, code))
   })
@@ -152,30 +117,6 @@ export const combatRoutes: FastifyPluginAsync<Options> = async (
           pool,
           user.id,
           parseCombat(kind, asBody(request.body)),
-        )
-      },
-    )
-  }
-  app.get('/me/rewards', async (request, reply) => {
-    const user = await sessionUser(request)
-    if (!user) return reply.code(401).send(failure(request, 401, 'AUTH-06'))
-    return executeReward(pool, user.id, { kind: 'read' })
-  })
-  for (const [path, kind] of [
-    ['rewards/claim', 'claim'],
-    ['rewards/close', 'close'],
-    ['inventory/open', 'open'],
-  ] as const) {
-    app.post(
-      `/me/${path}`,
-      { bodyLimit: commandBodyLimitBytes },
-      async (request, reply) => {
-        const user = await sessionUser(request)
-        if (!user) return reply.code(401).send(failure(request, 401, 'AUTH-06'))
-        return executeReward(
-          pool,
-          user.id,
-          parseReward(kind, asBody(request.body)),
         )
       },
     )

@@ -8,6 +8,7 @@ import {
   damage,
   fleeChance,
   interval,
+  remainingHp,
   schedule,
 } from './combat-engine.js'
 
@@ -29,6 +30,18 @@ describe('combat balance', () => {
     ).toBe(11)
     expect(fleeChance(100, 1)).toBe(85)
     expect(fleeChance(1, 100)).toBe(15)
+  })
+
+  it('treats exact and fractional lethal damage alike', () => {
+    const strengths = [33, 33, ...Array<number>(8).fill(48)]
+    const hp = strengths.reduce(
+      (hp, strength) => remainingHp(hp, damage(strength, 30)),
+      100,
+    )
+    expect(hp).toBe(0)
+    expect(remainingHp(10, 10)).toBe(0)
+    expect(remainingHp(10, 11)).toBe(0)
+    expect(remainingHp(10, 9.75)).toBe(0.25)
   })
 
   it('retains the other actor’s charge and alternates equal-speed ties', () => {

@@ -1,9 +1,9 @@
+import { FeedbackOverlay } from '@/shared/ui/feedback-overlay'
 import { GameEffectsProvider } from './effects/game-effects'
 import { CombatContext } from './combat/combat-context'
 import { CombatScreen } from './combat/combat-screen'
 import { RewardOverlay } from './combat/reward-overlay'
-import { useCombat, reportGameCommand } from './combat/use-combat'
-import { gameCommand } from './combat/combat-api'
+import { useCombat } from './combat/use-combat'
 import type { ItemAction } from '@/shared/lib/character'
 import { GameFeedbackProvider } from './feedback/game-feedback'
 import { useState, type ReactNode } from 'react'
@@ -94,22 +94,19 @@ function GameContent({
       close()
       return true
     }
+    if (combat.readiness !== 'ready') return false
     if (action !== 'open') return act(action, quantity)
     if (combat.reward) return false
     setOpening(true)
     try {
-      const response = await gameCommand('inventory/open', {
+      const opened = await combat.openChest({
         rewardId: crypto.randomUUID(),
         characterId: player.id,
         revision: player.inventoryRevision,
         entryId: entry.id,
       })
-      close()
-      combat.updateRewards(response)
-      return true
-    } catch (error) {
-      reportGameCommand(error)
-      return false
+      if (opened) close()
+      return opened
     } finally {
       setOpening(false)
     }
@@ -152,6 +149,7 @@ function GameContent({
           key={combat.reward.id}
           reward={combat.reward}
           onUpdate={combat.updateRewards}
+          onError={combat.reportError}
           onInventory={openInventory}
         />
       )}
@@ -218,6 +216,18 @@ function GameContent({
           )}
         </div>
       </BottomSheet>
+      {combat.readiness === 'failed' && (
+        <FeedbackOverlay
+          heading="Conexão com o jogo indisponível"
+          closeLabel=""
+          mode="temporary"
+          onClose={() => {}}
+        >
+          <Button className="mt-4" onClick={() => void combat.retry()}>
+            Reconectar ao jogo
+          </Button>
+        </FeedbackOverlay>
+      )}
     </>
   )
 }

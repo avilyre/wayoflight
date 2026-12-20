@@ -5,6 +5,11 @@ export function damage(strength: number, defense: number) {
   return Math.max(0.25, ((10 * strength) / 30) * (60 / (defense + 60)))
 }
 
+export function remainingHp(hp: number, damage: number) {
+  const remaining = hp - damage
+  return remaining <= 1e-9 ? 0 : remaining
+}
+
 export function fleeChance(player: number, enemy: number) {
   return Math.min(85, Math.max(15, 50 + 1.5 * (player - enemy)))
 }

@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -57,6 +57,53 @@ describe('database deployment', () => {
       await pool.query(
         "DELETE FROM schema_migrations WHERE name = '002-retired-test.sql'",
       )
+    }
+  })
+
+  it('upgrades existing characters to fractional HP and preserves constraints', async () => {
+    const legacySchema = schema + '_legacy'
+    const legacy = createPool(database, { schema: legacySchema })
+    const directory = await mkdtemp(join(tmpdir(), 'wayoflight-legacy-'))
+    try {
+      for (const name of [
+        '001-auth.sql',
+        '002-characters.sql',
+        '003-inventory.sql',
+        '004-gathering.sql',
+      ])
+        await copyFile(
+          new URL('../migrations/' + name, import.meta.url),
+          join(directory, name),
+        )
+      await migrate(admin, {
+        schema: legacySchema,
+        directory: pathToFileURL(directory + sep),
+      })
+      await legacy.query(`
+        WITH account AS (
+          INSERT INTO users (username, password_hash) VALUES ('legacy_fighter', 'test') RETURNING id
+        )
+        INSERT INTO characters (user_id, name, model_id, level, experience, strength, defense, speed, current_hp, max_hp, gold)
+        SELECT id, 'Fighter', 'male-01', 1, 0, 30, 30, 30, 73, 100, 5 FROM account
+      `)
+      await migrate(admin, { schema: legacySchema })
+      expect(
+        (await legacy.query('SELECT current_hp, gold FROM characters')).rows,
+      ).toEqual([{ current_hp: 73, gold: 5 }])
+      expect(
+        (
+          await legacy.query(
+            'UPDATE characters SET current_hp = 72.5 RETURNING current_hp',
+          )
+        ).rows,
+      ).toEqual([{ current_hp: 72.5 }])
+      await expect(
+        legacy.query('UPDATE characters SET current_hp = 100.5'),
+      ).rejects.toMatchObject({ code: '23514' })
+    } finally {
+      await legacy.end()
+      await admin.query(`DROP SCHEMA IF EXISTS ${legacySchema} CASCADE`)
+      await rm(directory, { recursive: true, force: true })
     }
   })
 

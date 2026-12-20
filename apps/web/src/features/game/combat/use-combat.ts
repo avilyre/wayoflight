@@ -7,12 +7,16 @@ import { useGameFeedback } from '../feedback/game-feedback'
 import {
   gameCommand,
   GameCommandError,
+  isUncertainGameCommand,
+  type OpenChestCommand,
+  type RewardResponse,
+  type StartCommand,
   type Battle,
   type CombatResponse,
   type Reward,
 } from './combat-api'
 
-export function reportGameCommand(error: unknown) {
+function reportGameCommand(error: unknown) {
   const code = error instanceof GameCommandError ? error.code : 'COM-06'
   const messages: Record<string, string> = {
     'INV-08': 'A mochila está cheia.',
@@ -36,6 +40,12 @@ type Action =
   | { action: 'attack' | 'flee' }
   | { action: 'use'; entryId: string; quantity: number }
 
+type EncounterState =
+  | { encounter: Encounter; battle?: undefined; result?: undefined }
+  | { encounter: Encounter; battle: Battle; result?: 'won' | 'lost' }
+
+type Recovery = () => Promise<unknown>
+
 export function useCombat(
   player: Character,
   applyCharacter: (player: Character) => void,
@@ -44,14 +54,15 @@ export function useCombat(
   onSessionExpired: () => void,
 ) {
   const [pageId] = useState(() => crypto.randomUUID())
-  const [encounter, setEncounter] = useState<Encounter>()
-  const [battle, setBattle] = useState<Battle>()
-  const [result, setResult] = useState<CombatResponse['result']>()
+  const [state, setState] = useState<EncounterState>()
+  const { encounter, battle, result } = state ?? {}
   const [reward, setReward] = useState<Reward | null>(null)
   const [busy, setBusy] = useState(false)
   const [settling, setSettling] = useState(false)
   const operation = useRef(false)
-  const abandoned = useRef<string | undefined>(undefined)
+  const recovery = useRef<{ prepare?: Recovery }>(undefined)
+  const recovering = useRef<{ prepare?: Recovery }>(undefined)
+  const starting = useRef<StartCommand>(undefined)
   const active = useRef<string | undefined>(undefined)
   const pendingVictory = useRef<{ before: Character; after: Character } | null>(
     null,
@@ -60,7 +71,9 @@ export function useCombat(
   const play = useGameEffects()
   const lastDamage = useRef<string>(undefined)
   const returnFocus = useRef<HTMLElement>(undefined)
-  const [ready, setReady] = useState(false)
+  const [readiness, setReadiness] = useState<'loading' | 'ready' | 'failed'>(
+    'loading',
+  )
 
   const abort = useCallback(
     (battleId: string) =>
@@ -72,9 +85,7 @@ export function useCombat(
 
   function dismiss(restoreFocus = true) {
     if (restoreFocus) returnFocus.current = encounter?.trigger
-    setEncounter(undefined)
-    setBattle(undefined)
-    setResult(undefined)
+    setState(undefined)
     closeCombatSheets()
   }
 
@@ -102,15 +113,19 @@ export function useCombat(
       lastDamage.current = damageKey
       play?.('damage')
     }
-    if (response.battle) setBattle(response.battle)
-    if (!response.result) return
+    if (!response.result) {
+      const battle = response.battle
+      setState((current) => current && { encounter: current.encounter, battle })
+      return
+    }
     active.current = undefined
     if (response.result === 'fled') {
       dismiss()
       return
     }
-    setResult(response.result)
-    if (response.result === 'won' && response.reward) {
+    const result = response.result
+    setState((current) => (current?.battle ? { ...current, result } : current))
+    if (response.result === 'won') {
       if (response.character.level > player.level)
         pendingVictory.current = { before: player, after: response.character }
       setSettling(true)
@@ -118,97 +133,122 @@ export function useCombat(
     }
   }
 
-  const failed = (error: unknown, interrupted: boolean) => {
+  function reportError(error: unknown) {
     const code = reportGameCommand(error)
     if (code === 'AUTH-06') onSessionExpired()
+    return code
+  }
+
+  function interrupted(error: unknown) {
+    const code = reportError(error)
     if (
-      interrupted &&
-      ['COM-03', 'COM-08', 'COM-06', 'AUTH-06'].includes(code)
+      code === 'COM-03' ||
+      isUncertainGameCommand(code) ||
+      code === 'AUTH-06'
     ) {
       const id = active.current
       active.current = undefined
-      if (id) {
-        abandoned.current = id
-        void reconcileAbandoned()
-      }
       dismiss()
+      if (id && code !== 'AUTH-06') recoverBattle(id)
     }
   }
 
   const latest = useRef({
     applyCharacter,
     receive,
-    failed,
+    interrupted,
     dismiss,
-    revision: player.inventoryRevision,
+    reportError,
   })
   useEffect(() => {
     latest.current = {
       applyCharacter,
       receive,
-      failed,
+      interrupted,
       dismiss,
-      revision: player.inventoryRevision,
+      reportError,
     }
   })
 
-  const reconcileAbandoned = useCallback(async () => {
-    const id = abandoned.current
-    if (!id) return
+  const retry = useCallback(async () => {
+    const pending = recovery.current
+    if (!pending || recovering.current === pending) return
+    recovering.current = pending
+    setReadiness('loading')
     try {
-      await gameCommand('combat/abort', { pageId, battleId: id })
+      await pending.prepare?.()
+      pending.prepare = undefined
+      if (recovery.current !== pending) return
       const response = await gameCommand('rewards')
-      if (abandoned.current !== id || active.current) return
-      abandoned.current = undefined
+      if (recovery.current !== pending) return
+      recovery.current = undefined
       latest.current.applyCharacter(response.character)
-      setReward(response.reward ?? null)
-    } catch {
-      // A later online event or fresh page entry will reconcile with the API.
+      setReward(response.reward)
+      setReadiness('ready')
+    } catch (error) {
+      if (recovery.current !== pending) return
+      latest.current.reportError(error)
+      setReadiness('failed')
+    } finally {
+      if (recovering.current === pending) recovering.current = undefined
     }
-  }, [pageId])
+  }, [])
+
+  const recover = useCallback(
+    (prepare?: Recovery) => {
+      recovery.current = { prepare }
+      if (navigator.onLine) void retry()
+      else setReadiness('failed')
+    },
+    [retry],
+  )
+
+  const replay = useCallback(async (send: Recovery) => {
+    try {
+      await send()
+    } catch (error) {
+      const code = error instanceof GameCommandError ? error.code : 'COM-08'
+      if (isUncertainGameCommand(code) || code === 'AUTH-06') throw error
+      if (code !== 'INV-03') latest.current.reportError(error)
+    }
+  }, [])
+
+  const recoverBattle = useCallback(
+    (battleId: string, start?: StartCommand) => {
+      recover(async () => {
+        // Resolve the original start before aborting, using the same battle ID.
+        if (start) await replay(() => gameCommand('combat/start', start))
+        await gameCommand('combat/abort', { pageId, battleId })
+      })
+    },
+    [pageId, recover, replay],
+  )
 
   useEffect(() => {
-    let cancelled = false
-    void gameCommand('combat/enter', { pageId })
-      .then(() => gameCommand('rewards'))
-      .then((response) => {
-        if (cancelled) return
-        if (response.character.inventoryRevision > latest.current.revision)
-          latest.current.applyCharacter(response.character)
-        setReward(response.reward ?? null)
-        setReady(true)
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          latest.current.failed(error, false)
-          setReady(true)
-        }
-      })
+    recover(() => gameCommand('combat/enter', { pageId }))
     const abandon = () => {
       if (active.current) void abort(active.current)
     }
     const offline = () => {
-      if (!active.current) return
-      abandoned.current = active.current
-      abandon()
+      const id = active.current
+      if (!id) return
       active.current = undefined
       latest.current.dismiss()
+      recoverBattle(id, starting.current)
     }
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) {
         offline()
-        online()
+        void retry()
       }
     }
+    const online = () => void retry()
     window.addEventListener('pagehide', abandon)
     window.addEventListener('pageshow', restore)
-    const online = () => {
-      void reconcileAbandoned()
-    }
     window.addEventListener('offline', offline)
     window.addEventListener('online', online)
     return () => {
-      cancelled = true
+      recovery.current = undefined
       abandon()
       active.current = undefined
       window.removeEventListener('pagehide', abandon)
@@ -216,7 +256,7 @@ export function useCombat(
       window.removeEventListener('offline', offline)
       window.removeEventListener('online', online)
     }
-  }, [pageId, abort, reconcileAbandoned])
+  }, [pageId, abort, recover, recoverBattle, retry])
 
   useEffect(() => {
     if (!battle || result || !active.current) return
@@ -238,7 +278,7 @@ export function useCombat(
           latest.current.receive(response)
       } catch (error) {
         if (!cancelled && active.current === id)
-          latest.current.failed(error, true)
+          latest.current.interrupted(error)
       } finally {
         operation.current = false
       }
@@ -261,33 +301,56 @@ export function useCombat(
   }, [wonId])
 
   async function start(next: Encounter) {
-    if (!ready || active.current || operation.current || reward) return
+    if (recovery.current || active.current || operation.current || reward)
+      return
     const id = crypto.randomUUID()
+    const command = {
+      pageId,
+      battleId: id,
+      characterId: player.id,
+      revision: player.inventoryRevision,
+      locationId: next.locationId,
+      enemyId: next.enemyId,
+    }
+    starting.current = command
     active.current = id
     operation.current = true
     returnFocus.current = undefined
-    setEncounter(next)
-    setBattle(undefined)
-    setResult(undefined)
+    setState({ encounter: next })
     try {
-      const response = await gameCommand('combat/start', {
-        pageId,
-        battleId: id,
-        characterId: player.id,
-        revision: player.inventoryRevision,
-        locationId: next.locationId,
-        enemyId: next.enemyId,
-      })
+      const response = await gameCommand('combat/start', command)
       if (active.current === id) receive(response)
       else void abort(id)
     } catch (error) {
       if (active.current === id) {
         active.current = undefined
         returnFocus.current = next.trigger
-        setEncounter(undefined)
-        failed(error, false)
-        void abort(id)
+        setState(undefined)
+        const code = reportError(error)
+        if (isUncertainGameCommand(code)) recoverBattle(id, command)
+        else if (code === 'INV-03' || code === 'COM-05') recover()
       }
+    } finally {
+      starting.current = undefined
+      operation.current = false
+    }
+  }
+
+  async function openChest(command: OpenChestCommand) {
+    if (recovery.current || active.current || operation.current || reward)
+      return false
+    operation.current = true
+    try {
+      updateRewards(await gameCommand('inventory/open', command))
+      return true
+    } catch (error) {
+      const code = reportError(error)
+      if (isUncertainGameCommand(code)) {
+        recover(() => replay(() => gameCommand('inventory/open', command)))
+        return true
+      }
+      if (code === 'INV-03' || code === 'REW-03') recover()
+      return false
     } finally {
       operation.current = false
     }
@@ -320,7 +383,7 @@ export function useCombat(
       }
       return true
     } catch (error) {
-      failed(error, true)
+      if (active.current === id) interrupted(error)
       return false
     } finally {
       operation.current = false
@@ -333,7 +396,7 @@ export function useCombat(
     if (result === 'lost') onDefeat()
   }
 
-  function updateRewards(response: CombatResponse) {
+  function updateRewards(response: RewardResponse) {
     applyCharacter(response.character)
     setReward(response.reward ?? null)
     if (!response.reward && pendingVictory.current) {
@@ -354,5 +417,9 @@ export function useCombat(
     act,
     finish,
     updateRewards,
+    openChest,
+    reportError,
+    readiness,
+    retry,
   }
 }

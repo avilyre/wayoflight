@@ -22,13 +22,13 @@ export function CombatScreen({
 }) {
   const { encounter, battle, result, busy, reward, settling } = combat
   const heading = useRef<HTMLElement>(null)
-  const fighting = battle?.phase === 'fighting'
+  const showBattle = Boolean(battle && (result || battle.phase === 'fighting'))
   useEffect(() => {
-    if (fighting) heading.current?.focus()
-  }, [fighting])
+    if (showBattle) heading.current?.focus()
+  }, [showBattle])
   if (!encounter) return null
   const scene = resolveGameImage(encounter.sceneImage)
-  if (!fighting) {
+  if (!showBattle || !battle) {
     return (
       <FeedbackOverlay
         heading="Procurando batalha"
