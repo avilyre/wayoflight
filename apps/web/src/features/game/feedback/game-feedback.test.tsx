@@ -72,13 +72,14 @@ it('presents grants in order and ignores empty grants', () => {
   fireEvent.click(screen.getByText('Receber'))
   expect(screen.getByRole('dialog', { name: 'Item obtido' })).toBeTruthy()
   expect(screen.getByText('Folhas ×1')).toBeTruthy()
-  expect(screen.queryByText('Espada ×1')).toBeNull()
+  expect(screen.queryByText('Espada', { exact: true })).toBeNull()
   fireEvent.click(
     screen.getByRole('button', { name: 'Fechar feedback de itens' }),
   )
   expect(screen.getByRole('dialog', { name: 'Itens obtidos' })).toBeTruthy()
   expect(screen.getByText('Folhas ×2')).toBeTruthy()
-  expect(screen.getByText('Espada ×1')).toBeTruthy()
+  expect(screen.getByText('Espada', { exact: true })).toBeTruthy()
+  expect(screen.queryByText('Espada ×1')).toBeNull()
   rerender(
     <GameFeedbackProvider key="second">
       <GrantItems />

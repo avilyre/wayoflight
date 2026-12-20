@@ -415,7 +415,7 @@ test('confirms equipment discard and persists the result', async ({
   await items.getByRole('button', { name: 'Espada Simples' }).click()
   await sword.getByRole('button', { name: 'Descartar' }).click()
   const single = page.getByRole('dialog', { name: 'Descartar item?' })
-  await expect(single).toHaveAccessibleDescription('Espada Simples x1')
+  await expect(single).toHaveAccessibleDescription('Espada Simples')
   await capture(page, '09-descarte-equipamento-375')
 
   const gate = Promise.withResolvers<void>()

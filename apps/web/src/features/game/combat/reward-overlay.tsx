@@ -2,6 +2,7 @@ import { cn } from '@/shared/lib/cn'
 import { Separator } from '@/shared/ui/separator'
 import { useRef, useState } from 'react'
 import { getGameImage, getItemImage } from '@/shared/lib/game-images'
+import { formatItemLabel } from '@/shared/lib/item-label'
 import { numberFormatter } from '@/shared/lib/number-format'
 import { FeedbackOverlay } from '@/shared/ui/feedback-overlay'
 import { ListEntry } from '@/shared/ui/list-entry'
@@ -89,7 +90,7 @@ export function RewardOverlay({
             <li key={item.id}>
               <ListEntry
                 icon={<RewardImage src={getItemImage(item.image)} />}
-                title={`${item.name} ×${numberFormatter.format(item.quantity)}`}
+                title={formatItemLabel(item)}
                 action={
                   <Button
                     variant="outline"

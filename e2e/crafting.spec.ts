@@ -102,7 +102,9 @@ test('builds equipment and a batch through the city blacksmith', async ({
     name: 'Item obtido',
     exact: true,
   })
-  await expect(acquired.getByText('Espada Simples')).toBeVisible()
+  await expect(
+    acquired.getByText('Espada Simples', { exact: true }),
+  ).toBeVisible()
   expect(Date.now() - (await response)).toBeGreaterThanOrEqual(1900)
   await capture('04-item-obtido')
   await acquired
@@ -117,7 +119,7 @@ test('builds equipment and a batch through the city blacksmith', async ({
   await expect(fiber.getByText('6/6', { exact: true })).toBeVisible()
   await fiber.getByRole('button', { name: 'Construir' }).click()
   const batch = page.getByRole('dialog', { name: 'Itens obtidos' })
-  await expect(batch.getByText(/Fibra/)).toBeVisible()
+  await expect(batch.getByText('Fibra ×3', { exact: true })).toBeVisible()
   await batch
     .getByRole('button', { name: 'Fechar feedback de itens' })
     .press('Enter')

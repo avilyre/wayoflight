@@ -1,5 +1,5 @@
 import { getItemImage } from '@/shared/lib/game-images'
-import { numberFormatter } from '@/shared/lib/number-format'
+import { formatItemLabel } from '@/shared/lib/item-label'
 import { FeedbackOverlay } from '@/shared/ui/feedback-overlay'
 import { ListEntry } from '@/shared/ui/list-entry'
 import type { AcquiredItem } from './acquired-item'
@@ -37,7 +37,7 @@ export function ItemsAcquiredOverlay({
                     <img src={image} alt="" className="size-8 object-contain" />
                   )
                 }
-                title={`${item.name} ×${numberFormatter.format(item.quantity)}`}
+                title={formatItemLabel(item)}
               />
             </li>
           )
