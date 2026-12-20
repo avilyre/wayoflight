@@ -44,7 +44,8 @@ type EncounterState =
   | { encounter: Encounter; battle?: undefined; result?: undefined }
   | { encounter: Encounter; battle: Battle; result?: 'won' | 'lost' }
 
-type Recovery = () => Promise<unknown>
+type PrepareRecovery = () => Promise<unknown>
+type Recovery = { prepare?: PrepareRecovery; initial?: boolean }
 
 export function useCombat(
   player: Character,
@@ -60,8 +61,8 @@ export function useCombat(
   const [busy, setBusy] = useState(false)
   const [settling, setSettling] = useState(false)
   const operation = useRef(false)
-  const recovery = useRef<{ prepare?: Recovery }>(undefined)
-  const recovering = useRef<{ prepare?: Recovery }>(undefined)
+  const recovery = useRef<Recovery>(undefined)
+  const recovering = useRef<Recovery>(undefined)
   const starting = useRef<StartCommand>(undefined)
   const active = useRef<string | undefined>(undefined)
   const pendingVictory = useRef<{ before: Character; after: Character } | null>(
@@ -159,6 +160,7 @@ export function useCombat(
     interrupted,
     dismiss,
     reportError,
+    revision: player.inventoryRevision,
   })
   useEffect(() => {
     latest.current = {
@@ -167,6 +169,7 @@ export function useCombat(
       interrupted,
       dismiss,
       reportError,
+      revision: player.inventoryRevision,
     }
   })
 
@@ -182,7 +185,12 @@ export function useCombat(
       const response = await gameCommand('rewards')
       if (recovery.current !== pending) return
       recovery.current = undefined
-      latest.current.applyCharacter(response.character)
+      if (
+        !pending.initial ||
+        response.character.inventoryRevision > latest.current.revision
+      ) {
+        latest.current.applyCharacter(response.character)
+      }
       setReward(response.reward)
       setReadiness('ready')
     } catch (error) {
@@ -195,15 +203,15 @@ export function useCombat(
   }, [])
 
   const recover = useCallback(
-    (prepare?: Recovery) => {
-      recovery.current = { prepare }
+    (pending: Recovery = {}) => {
+      recovery.current = pending
       if (navigator.onLine) void retry()
       else setReadiness('failed')
     },
     [retry],
   )
 
-  const replay = useCallback(async (send: Recovery) => {
+  const replay = useCallback(async (send: PrepareRecovery) => {
     try {
       await send()
     } catch (error) {
@@ -215,17 +223,22 @@ export function useCombat(
 
   const recoverBattle = useCallback(
     (battleId: string, start?: StartCommand) => {
-      recover(async () => {
-        // Resolve the original start before aborting, using the same battle ID.
-        if (start) await replay(() => gameCommand('combat/start', start))
-        await gameCommand('combat/abort', { pageId, battleId })
+      recover({
+        prepare: async () => {
+          // Resolve the original start before aborting, using the same battle ID.
+          if (start) await replay(() => gameCommand('combat/start', start))
+          await gameCommand('combat/abort', { pageId, battleId })
+        },
       })
     },
     [pageId, recover, replay],
   )
 
   useEffect(() => {
-    recover(() => gameCommand('combat/enter', { pageId }))
+    recover({
+      initial: true,
+      prepare: () => gameCommand('combat/enter', { pageId }),
+    })
     const abandon = () => {
       if (active.current) void abort(active.current)
     }
@@ -346,7 +359,9 @@ export function useCombat(
     } catch (error) {
       const code = reportError(error)
       if (isUncertainGameCommand(code)) {
-        recover(() => replay(() => gameCommand('inventory/open', command)))
+        recover({
+          prepare: () => replay(() => gameCommand('inventory/open', command)),
+        })
         return true
       }
       if (code === 'INV-03' || code === 'REW-03') recover()
