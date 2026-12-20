@@ -30,6 +30,7 @@ const messages: Record<string, string> = {
   'INV-12':
     'Selecione apenas a experiência necessária para atingir o nível máximo.',
   'INV-10': 'Selecione apenas a quantidade necessária para recuperar a vida.',
+  'INV-13': 'Ação indisponível durante a batalha.',
   'CHAR-10': 'Não foi possível conectar ao servidor.',
 }
 

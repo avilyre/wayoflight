@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import process from 'node:process'
 import { expect, type APIRequestContext } from '@playwright/test'
 import { createPool } from '../apps/api/src/database'
@@ -19,6 +19,15 @@ export async function loginFixtureAccount(
   const password = 'travel123'
   const pool = createPool(connection, { schema: 'public' })
   try {
+    // Fixture logins share a loopback IP. Reset only their login bucket so
+    // unrelated browser scenarios do not consume the authentication test budget.
+    const host = new URL(origin).hostname
+    const loopback =
+      host === 'localhost' ? '127.0.0.1' : host.replace(/^\[(.*)\]$/, '$1')
+    if (loopback === '127.0.0.1' || loopback === '::1') {
+      const key = createHash('sha256').update(`login:${loopback}`).digest('hex')
+      await pool.query('DELETE FROM auth_attempts WHERE key = $1', [key])
+    }
     await pool.query(
       'INSERT INTO users (username, password_hash) VALUES ($1, $2)',
       [username, await hashPassword(password)],

@@ -8,11 +8,13 @@ export function ListEntry({
   description,
   className,
   onClick,
+  action,
 }: {
   icon: ReactNode
   title: ReactNode
   description?: ReactNode
   className?: string
+  action?: ReactNode
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
   const rowClass = cn(
@@ -30,7 +32,7 @@ export function ListEntry({
       >
         {icon}
       </Panel>
-      <span className="min-w-0 wrap-anywhere">
+      <span className="min-w-0 flex-1 wrap-anywhere">
         <span
           data-slot="list-entry-title"
           className="block text-sm font-medium text-[var(--text-primary)]"
@@ -54,6 +56,9 @@ export function ListEntry({
       {content}
     </button>
   ) : (
-    <div className={rowClass}>{content}</div>
+    <div className={rowClass}>
+      {content}
+      {action}
+    </div>
   )
 }

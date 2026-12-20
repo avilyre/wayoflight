@@ -1,3 +1,5 @@
+import { rewardRoutes } from '../rewards/reward.routes.js'
+import { combatRoutes } from '../combat/combat.routes.js'
 import { characterRequestFailure as failure } from '../character-request-failure.js'
 import { randomInt } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
@@ -93,6 +95,8 @@ export const characterRoutes: FastifyPluginAsync<CharacterOptions> = async (
 
   await app.register(inventoryRoutes, { pool, sessionUser })
   await app.register(gatheringRoutes, { pool, sessionUser })
+  await app.register(combatRoutes, { pool, sessionUser })
+  await app.register(rewardRoutes, { pool, sessionUser })
 
   app.get('/creation', async (request, reply) => {
     const user = await sessionUser(request)

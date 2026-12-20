@@ -23,6 +23,8 @@ export function ItemDetailSheet({
   onAction,
   pending,
   error,
+  inCombat = false,
+  rewardsOpen = false,
 }: {
   entry: InventoryEntry
   player: Character
@@ -30,6 +32,8 @@ export function ItemDetailSheet({
   onAction: (action: ItemAction, quantity?: number) => Promise<boolean>
   pending: ItemAction | null
   error: ItemFeedback | null
+  inCombat?: boolean
+  rewardsOpen?: boolean
 }) {
   const sliderId = useId()
   const [selected, setSelected] = useState(1)
@@ -47,12 +51,11 @@ export function ItemDetailSheet({
     quantity,
     equipped,
     consumable,
+    chest,
     type,
     action,
     label,
     usefulQuantity,
-    projectedHp,
-    experience,
     bagFull,
   } = getItemDetailModel(player, entry, selected)
   const image = getItemImage(entry.image)
@@ -95,7 +98,7 @@ export function ItemDetailSheet({
         }
         footerRight={
           <>
-            {!equipped && (
+            {!equipped && !inCombat && (
               <Button
                 variant="outline"
                 disabled={pending !== null}
@@ -104,11 +107,14 @@ export function ItemDetailSheet({
                 Descartar
               </Button>
             )}
-            {entry.type !== 'material' && (
+            {entry.type !== 'material' && (!inCombat || action === 'use') && (
               <Button
                 variant="solid"
                 disabled={
-                  pending !== null || (consumable && quantity > usefulQuantity)
+                  pending !== null ||
+                  (chest
+                    ? rewardsOpen
+                    : consumable && quantity > usefulQuantity)
                 }
                 loading={pending === action}
                 loadingLabel="Atualizando"
@@ -125,7 +131,7 @@ export function ItemDetailSheet({
           {!consumable && entry.type !== 'material' && (
             <ItemAttributeComparison player={player} entry={entry} />
           )}
-          {entry.stackable && (
+          {entry.stackable && !chest && (
             <QuantitySlider
               id={sliderId}
               value={quantity}
@@ -156,10 +162,7 @@ export function ItemDetailSheet({
       {confirm !== null && (
         <ItemActionConfirmation
           entry={entry}
-          player={player}
           confirmation={confirm}
-          projectedHp={projectedHp}
-          experience={experience}
           loading={pending === confirm.action}
           onCancel={() => setConfirmation(null)}
           onConfirm={() => void confirmAction()}

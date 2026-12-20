@@ -1,3 +1,4 @@
+import { activeCombat } from '../combat/combat-store.js'
 import { randomUUID } from 'node:crypto'
 import type { Pool } from 'pg'
 import {
@@ -67,6 +68,8 @@ export async function executeGathering(
     await lockCharacterAccount(client, userId)
     const character = await readCharacter(client, userId)
     if (!character) throw new InventoryError('INV-03')
+    if (command.action !== 'stop' && (await activeCombat(client, character.id)))
+      throw new InventoryError('INV-13')
 
     const result = await (async () => {
       if (command.action === 'start') {

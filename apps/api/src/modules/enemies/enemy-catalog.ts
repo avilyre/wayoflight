@@ -1,3 +1,5 @@
+import type { ChestId } from '../items/chest-catalog.js'
+
 interface EnemyDefinition {
   name: string
   description: string
@@ -12,6 +14,16 @@ interface EnemyDefinition {
   experienceReward: number
 }
 
+const commonChest = {
+  itemId: 'item_chest_common' satisfies ChestId,
+  chance: 20,
+  quantity: [1, 1],
+} as const
+
+function bossChest(itemId: ChestId) {
+  return { itemId, chance: 100, quantity: [1, 1] } as const
+}
+
 export const enemies = {
   enemy_slime: {
     name: 'Slime',
@@ -21,6 +33,7 @@ export const enemies = {
     loot: [
       { itemId: 'cons_health_medium_potion', chance: 15, quantity: [1, 1] },
       { itemId: 'mat_slime', chance: 70, quantity: [1, 2] },
+      commonChest,
     ],
     goldReward: [2, 4],
     experienceReward: 4,
@@ -33,6 +46,7 @@ export const enemies = {
     loot: [
       { itemId: 'mat_leather', chance: 25, quantity: [1, 1] },
       { itemId: 'mat_fur', chance: 40, quantity: [1, 2] },
+      commonChest,
     ],
     goldReward: [4, 7],
     experienceReward: 6,
@@ -46,6 +60,7 @@ export const enemies = {
     loot: [
       { itemId: 'mat_leather', chance: 30, quantity: [1, 2] },
       { itemId: 'mat_fur', chance: 50, quantity: [1, 3] },
+      commonChest,
     ],
     goldReward: [7, 12],
     experienceReward: 8,
@@ -56,7 +71,7 @@ export const enemies = {
     description:
       'Uma abelha enorme e agressiva que defende seu território com ferroadas dolorosas.',
     stats: { strength: 24, defense: 17, speed: 36, hp: 30 },
-    loot: [{ itemId: 'cons_honey', chance: 60, quantity: [1, 2] }],
+    loot: [{ itemId: 'cons_honey', chance: 60, quantity: [1, 2] }, commonChest],
     goldReward: [2, 5],
     experienceReward: 5,
     image: 'enemies/bee',
@@ -68,6 +83,7 @@ export const enemies = {
     loot: [
       { itemId: 'weapon_reinforced_sword', chance: 10, quantity: [1, 1] },
       { itemId: 'cons_health_potion', chance: 35, quantity: [1, 1] },
+      commonChest,
     ],
     goldReward: [12, 20],
     experienceReward: 10,
@@ -81,6 +97,7 @@ export const enemies = {
     loot: [
       { itemId: 'mat_iron_ore', chance: 35, quantity: [1, 3] },
       { itemId: 'cons_health_potion', chance: 15, quantity: [1, 1] },
+      commonChest,
     ],
     goldReward: [5, 10],
     experienceReward: 9,
@@ -94,6 +111,7 @@ export const enemies = {
     loot: [
       { itemId: 'mat_bone', chance: 40, quantity: [1, 3] },
       { itemId: 'weapon_iron_sword', chance: 10, quantity: [1, 1] },
+      commonChest,
     ],
     goldReward: [8, 14],
     experienceReward: 11,
@@ -106,7 +124,7 @@ export const enemies = {
     loot: [
       { itemId: 'cons_health_potion', chance: 40, quantity: [1, 2] },
       { itemId: 'mat_slime', chance: 70, quantity: [2, 4] },
-      { itemId: 'item_chest', chance: 100, quantity: [1, 1] },
+      bossChest('item_chest_rare'),
     ],
     goldReward: [20, 35],
     experienceReward: 22,
@@ -120,7 +138,7 @@ export const enemies = {
     loot: [
       { itemId: 'mat_leather', chance: 45, quantity: [1, 2] },
       { itemId: 'mat_fur', chance: 60, quantity: [2, 4] },
-      { itemId: 'item_chest', chance: 100, quantity: [1, 1] },
+      bossChest('item_chest_rare'),
     ],
     goldReward: [25, 40],
     experienceReward: 28,
@@ -133,7 +151,7 @@ export const enemies = {
     loot: [
       { itemId: 'mat_iron_ore', chance: 55, quantity: [2, 4] },
       { itemId: 'cons_health_medium_potion', chance: 35, quantity: [1, 2] },
-      { itemId: 'item_chest', chance: 100, quantity: [1, 1] },
+      bossChest('item_chest_super_rare'),
     ],
     goldReward: [25, 45],
     experienceReward: 34,
@@ -146,7 +164,7 @@ export const enemies = {
     loot: [
       { itemId: 'mat_bone', chance: 55, quantity: [2, 4] },
       { itemId: 'weapon_steel_sword', chance: 15, quantity: [1, 1] },
-      { itemId: 'item_chest', chance: 100, quantity: [1, 1] },
+      bossChest('item_chest_ultra_rare'),
     ],
     goldReward: [30, 50],
     experienceReward: 40,

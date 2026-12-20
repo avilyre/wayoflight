@@ -1,3 +1,4 @@
+import { useGameEffects } from './effects/game-effects'
 import { useGameFeedback } from './feedback/game-feedback'
 import { useRef, useState } from 'react'
 import type { Character, ItemAction } from '@/shared/lib/character'
@@ -25,6 +26,7 @@ export function useInventory(
 ) {
   const [player, setPlayer] = useState(initialPlayer)
   const feedback = useGameFeedback()
+  const play = useGameEffects()
   const [selected, setSelected] = useState<string | null>(null)
   const [pending, setPending] = useState<ItemAction | null>(null)
   const [error, setError] = useState<ItemFeedback | null>(null)
@@ -53,6 +55,12 @@ export function useInventory(
         quantity,
       )
       setPlayer(character)
+      if (
+        action === 'use' &&
+        'healing' in entry &&
+        character.currentHp > player.currentHp
+      )
+        play?.('heal')
       if (character.level > player.level)
         feedback?.showLevelUp(player, character)
       if (

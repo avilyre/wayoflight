@@ -40,7 +40,7 @@ Use `ItemSlot` for static inventory spaces and interactive item controls. `SlotG
 
 Use the optional `footerRight` slot for bottom-sheet actions. The circular Voltar control sits on the left. Group actions on the right, with the Outline secondary action before the Solid primary action. Keep the footer visible as the content scrolls. The equipment detail uses Descartar (Outline) and Equipar (Solid), or only Desequipar (Solid) for equipped gear. The potion detail uses Descartar (Outline) and Consumir (Solid).
 
-Use the shared confirmation dialog for permanent discard. Focus starts on Cancelar, and the Solid confirm action uses the danger token. Keep the quantity selector above the bottom-sheet footer.
+Use the shared confirmation dialog for consumption and permanent discard. Show only the item name and quantity (e.g. `Poção de Vida x2`) in the body unless an error needs to be displayed. Focus starts on Cancelar. Only the discard action uses the danger token. Keep the quantity selector above the bottom-sheet footer.
 
 `ItemSlot` displays a text-only counter such as `x5` at the lower right inside the slot when an item is stackable and the quantity exceeds one. Include the full quantity in the slot's accessible name.
 
@@ -59,3 +59,9 @@ Use native links for travel between these two views and static articles for info
 Outdoor cards show location artwork without an overlay icon and open the same expanded Bottom Sheet used by inventory. The location label and a crop of that artwork appear in the header. One or two tabs fill the available width. With three or more tabs, the horizontal scroll area shows two full tabs and part of the next one. Focusing a tab with the keyboard brings it into view. Resource and enemy rows share the pill-shaped `ListEntry` with a circular icon container and descriptions that wrap on narrow screens.
 
 Active tab content uses the same 360 ms entrance animation as the city interior. The content fades in while moving up and scaling to its final size on first display and each tab change. The tab bar stays in place. The animation respects the user's reduced-motion preference.
+
+## Combat and rewards
+
+The invasion rows open the shared feedback dialog with the location artwork and three staggered loading diamonds. Combat uses a scrolling full-screen layout with the existing floating player bar. The enemy portrait, health, initiative, attributes and last action appear above the attack and flee controls. The last two positions are decorative. Action and damage animations follow confirmed responses and respect reduced motion.
+
+Battle and chest rewards add compact Outline actions to the shared list entries. Keep each physical item visible and disable its Pegar button after the claim succeeds. Gold and XP use informational rows. The inventory icon in the footer opens the standard inventory sheet above the reward dialog and returns focus to the icon on dismissal. Use the existing top-layer toaster for capacity errors and the confirmation dialog when leaving rewards behind.

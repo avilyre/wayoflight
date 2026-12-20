@@ -1,3 +1,10 @@
+import { FeedbackOverlay } from '@/shared/ui/feedback-overlay'
+import { GameEffectsProvider } from './effects/game-effects'
+import { CombatContext } from './combat/combat-context'
+import { CombatScreen } from './combat/combat-screen'
+import { RewardOverlay } from './combat/reward-overlay'
+import { useCombat } from './combat/use-combat'
+import type { ItemAction } from '@/shared/lib/character'
 import { GameFeedbackProvider } from './feedback/game-feedback'
 import { useState, type ReactNode } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
@@ -17,9 +24,11 @@ type Sheet = 'inventory' | 'settings'
 
 export function GameScreen(props: Parameters<typeof GameContent>[0]) {
   return (
-    <GameFeedbackProvider key={props.player.id}>
-      <GameContent {...props} />
-    </GameFeedbackProvider>
+    <GameEffectsProvider key={props.player.id}>
+      <GameFeedbackProvider>
+        <GameContent {...props} />
+      </GameFeedbackProvider>
+    </GameEffectsProvider>
   )
 }
 
@@ -30,6 +39,8 @@ function GameContent({
   recoverInventory,
   reconcileGathering,
   onMenu,
+  onCombatExit,
+  onSessionExpired,
   onLogout,
   logoutBusy,
   logoutError,
@@ -38,6 +49,8 @@ function GameContent({
   content?: ReactNode
   reconcileGathering?: GatheringPlayer['reconcile']
   onMenu: () => void
+  onCombatExit: () => void
+  onSessionExpired: () => void
   onLogout: () => void
   logoutBusy: boolean
   logoutError?: { message: string; code: string }
@@ -45,20 +58,101 @@ function GameContent({
   const [activeSheet, setActiveSheet] = useState<Sheet | null>(null)
   const { player, applyCharacter, entry, selectItem, act, pending, error } =
     useInventory(initialPlayer, { mutateInventory, recoverInventory })
-  const close = () => setActiveSheet(null)
+  const [locationVersion, setLocationVersion] = useState(0)
+  const [opening, setOpening] = useState(false)
+  const close = () => {
+    selectItem(null)
+    setActiveSheet(null)
+  }
+  const combat = useCombat(
+    player,
+    applyCharacter,
+    () => {
+      close()
+      setLocationVersion((version) => version + 1)
+      onCombatExit()
+    },
+    close,
+    onSessionExpired,
+  )
+  const inCombat = Boolean(combat.encounter && !combat.result)
+  const overlayActive = Boolean(combat.encounter)
+  const openInventory = () => setActiveSheet('inventory')
+
+  async function itemAction(action: ItemAction, quantity?: number) {
+    if (!entry || opening) return false
+    if (inCombat) {
+      if (action !== 'use') return false
+      if (
+        !(await combat.act({
+          action: 'use',
+          entryId: entry.id,
+          quantity: quantity ?? 1,
+        }))
+      )
+        return false
+      close()
+      return true
+    }
+    if (combat.readiness !== 'ready') return false
+    if (action !== 'open') return act(action, quantity)
+    if (combat.reward) return false
+    setOpening(true)
+    try {
+      const opened = await combat.openChest({
+        rewardId: crypto.randomUUID(),
+        characterId: player.id,
+        revision: player.inventoryRevision,
+        entryId: entry.id,
+      })
+      if (opened) close()
+      return opened
+    } finally {
+      setOpening(false)
+    }
+  }
 
   return (
     <>
       <GatheringPlayerContext.Provider
         value={{ player, applyCharacter, reconcile: reconcileGathering }}
       >
-        <main className="min-h-svh">{content}</main>
+        <CombatContext.Provider
+          value={{
+            start: (encounter) => void combat.start(encounter),
+            overlayActive,
+          }}
+        >
+          <main
+            key={locationVersion}
+            inert={overlayActive}
+            className="min-h-svh"
+          >
+            {content}
+          </main>
+        </CombatContext.Provider>
       </GatheringPlayerContext.Provider>
+      <CombatScreen combat={combat} player={player} />
       <PlayerNavbar
         player={player}
-        onInventory={() => setActiveSheet('inventory')}
-        onSettings={() => setActiveSheet('settings')}
+        onInventory={openInventory}
+        inventoryDisabled={Boolean(
+          combat.encounter &&
+          (!combat.battle?.canAct || combat.result || combat.busy),
+        )}
+        onSettings={
+          combat.encounter ? undefined : () => setActiveSheet('settings')
+        }
       />
+      {combat.reward && !combat.settling && (
+        <RewardOverlay
+          key={combat.reward.id}
+          reward={combat.reward}
+          onUpdate={combat.updateRewards}
+          onError={combat.reportError}
+          onInventory={openInventory}
+        />
+      )}
       <InventorySheet
         open={activeSheet === 'inventory'}
         player={player}
@@ -71,8 +165,10 @@ function GameContent({
           entry={entry}
           player={player}
           onClose={() => selectItem(null)}
-          onAction={act}
-          pending={pending}
+          onAction={itemAction}
+          inCombat={inCombat}
+          rewardsOpen={Boolean(combat.reward)}
+          pending={opening ? 'open' : combat.busy ? 'use' : pending}
           error={error}
         />
       )}
@@ -120,6 +216,18 @@ function GameContent({
           )}
         </div>
       </BottomSheet>
+      {combat.readiness === 'failed' && (
+        <FeedbackOverlay
+          heading="Conexão com o jogo indisponível"
+          closeLabel=""
+          mode="temporary"
+          onClose={() => {}}
+        >
+          <Button className="mt-4" onClick={() => void combat.retry()}>
+            Reconectar ao jogo
+          </Button>
+        </FeedbackOverlay>
+      )}
     </>
   )
 }

@@ -72,11 +72,13 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
 
   const writes: string[] = []
   page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
     if (
-      new URL(request.url()).pathname.startsWith('/api/') &&
+      pathname.startsWith('/api/') &&
+      pathname !== '/api/characters/me/combat/enter' &&
       request.method() !== 'GET'
     )
-      writes.push(request.method())
+      writes.push(pathname)
   })
   const review = process.env.GAME_SCREENSHOTS
   const sheet = page.getByRole('dialog', { name: 'Inventário' })
@@ -357,7 +359,7 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
     ).toBeDisabled()
     await page.keyboard.press('Escape')
     await expect(options).toBeVisible()
-    expect(writes).toEqual(['POST'])
+    expect(writes).toEqual(['/api/auth/logout'])
   } finally {
     release()
   }
