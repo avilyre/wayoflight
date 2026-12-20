@@ -3,6 +3,7 @@ import { Text } from './text'
 
 export function FeedbackOverlay({
   heading,
+  subtitle = 'Atualização',
   closeLabel,
   children,
   onClose,
@@ -10,6 +11,7 @@ export function FeedbackOverlay({
   mode = 'informative',
 }: {
   heading: string
+  subtitle?: string
   closeLabel: string
   children: ReactNode
   onClose: () => void
@@ -54,7 +56,7 @@ export function FeedbackOverlay({
     >
       <div className="px-5 py-4 text-center">
         <Text as="span" variant="label-mono" tone="tertiary" className="block">
-          Atualização
+          {subtitle}
         </Text>
         <Text
           as="h2"

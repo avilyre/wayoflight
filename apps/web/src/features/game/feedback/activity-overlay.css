@@ -1,0 +1,37 @@
+.activity-dot {
+  width: 12px;
+  height: 12px;
+  background: var(--text-secondary);
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .activity-image {
+    animation: activity-zoom 3s ease-in-out infinite alternate;
+  }
+  .activity-dot {
+    animation: activity-dot 1.4s ease-in-out infinite both;
+  }
+  .activity-dot:nth-child(2) {
+    animation-delay: 160ms;
+  }
+  .activity-dot:nth-child(3) {
+    animation-delay: 320ms;
+  }
+}
+@keyframes activity-zoom {
+  to {
+    transform: scale(1.08);
+  }
+}
+@keyframes activity-dot {
+  0%,
+  80%,
+  100% {
+    transform: rotate(45deg) scale(0.6);
+    opacity: 0.3;
+  }
+  40% {
+    transform: rotate(45deg) scale(1);
+    opacity: 1;
+  }
+}

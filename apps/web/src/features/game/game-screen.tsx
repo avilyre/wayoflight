@@ -14,10 +14,7 @@ import { InventorySheet } from './inventory-sheet'
 import { ItemDetailSheet } from './item-detail-sheet'
 import type { Character } from '@/shared/lib/character'
 import { useInventory, type InventoryOperations } from './use-inventory'
-import {
-  GatheringPlayerContext,
-  type GatheringPlayer,
-} from './locations/gathering-player'
+import { GamePlayerContext, type GamePlayer } from './game-player'
 import { PlayerNavbar } from './player-navbar'
 
 type Sheet = 'inventory' | 'settings'
@@ -47,7 +44,7 @@ function GameContent({
 }: InventoryOperations & {
   player: Character
   content?: ReactNode
-  reconcileGathering?: GatheringPlayer['reconcile']
+  reconcileGathering?: GamePlayer['reconcile']
   onMenu: () => void
   onCombatExit: () => void
   onSessionExpired: () => void
@@ -114,7 +111,7 @@ function GameContent({
 
   return (
     <>
-      <GatheringPlayerContext.Provider
+      <GamePlayerContext.Provider
         value={{ player, applyCharacter, reconcile: reconcileGathering }}
       >
         <CombatContext.Provider
@@ -131,7 +128,7 @@ function GameContent({
             {content}
           </main>
         </CombatContext.Provider>
-      </GatheringPlayerContext.Provider>
+      </GamePlayerContext.Provider>
       <CombatScreen combat={combat} player={player} />
       <PlayerNavbar
         player={player}

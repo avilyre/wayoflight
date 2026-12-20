@@ -33,7 +33,7 @@ export const indoorLocations = {
   blacksmith: {
     image: 'city/blacksmith',
     title: 'Ferreiro',
-    description: 'Evolua seus equipamentos.',
+    description: 'Construa equipamentos, materiais e consumíveis.',
     icon: 'interface/anvil',
   },
 } satisfies Record<string, LocationArtwork>

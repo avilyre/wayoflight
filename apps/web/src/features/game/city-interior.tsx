@@ -1,3 +1,6 @@
+import { useContext, useState } from 'react'
+import { CraftingSheet } from './crafting/crafting-sheet'
+import { GamePlayerContext } from './game-player'
 import { Link } from 'react-router'
 import { getGameImage } from '@/shared/lib/game-images'
 import { Separator } from '@/shared/ui/separator'
@@ -7,6 +10,8 @@ import { CityShortcuts } from './city-shortcuts'
 import { LocationCard } from './location-card'
 
 export function CityInterior() {
+  const game = useContext(GamePlayerContext)
+  const [blacksmithOpen, setBlacksmithOpen] = useState(false)
   return (
     <div className="city-area city-area-interior">
       <CityHeader
@@ -46,12 +51,16 @@ export function CityInterior() {
           />
           <LocationCard
             {...indoorLocations.blacksmith}
+            onClick={game ? () => setBlacksmithOpen(true) : undefined}
             className="col-span-2 min-h-32"
             iconPosition="left"
             titleClassName="text-[22px]"
           />
         </section>
       </div>
+      {blacksmithOpen && game && (
+        <CraftingSheet game={game} onClose={() => setBlacksmithOpen(false)} />
+      )}
     </div>
   )
 }
