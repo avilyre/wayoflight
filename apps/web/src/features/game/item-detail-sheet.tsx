@@ -56,8 +56,6 @@ export function ItemDetailSheet({
     action,
     label,
     usefulQuantity,
-    projectedHp,
-    experience,
     bagFull,
   } = getItemDetailModel(player, entry, selected)
   const image = getItemImage(entry.image)
@@ -164,10 +162,7 @@ export function ItemDetailSheet({
       {confirm !== null && (
         <ItemActionConfirmation
           entry={entry}
-          player={player}
           confirmation={confirm}
-          projectedHp={projectedHp}
-          experience={experience}
           loading={pending === confirm.action}
           onCancel={() => setConfirmation(null)}
           onConfirm={() => void confirmAction()}

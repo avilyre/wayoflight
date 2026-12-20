@@ -289,8 +289,7 @@ test('consumes and discards selected quantities with confirmation and persistenc
   await capture(page, '14-pocao-slider-dois-320')
   await use.click()
   const consumeTwo = page.getByRole('dialog', { name: 'Consumir itens?' })
-  await expect(consumeTwo.getByText('Poção de Vida · 2 unidades')).toBeVisible()
-  await expect(consumeTwo.getByText('Vida 5/100 › 65/100 (+60)')).toBeVisible()
+  await expect(consumeTwo).toHaveAccessibleDescription('Poção de Vida x2')
   await capture(page, '15-confirmacao-consumo-320')
   await page.keyboard.press('Escape')
   await expect(use).toBeFocused()
@@ -340,7 +339,7 @@ test('consumes and discards selected quantities with confirmation and persistenc
   const confirm = page.getByRole('dialog', { name: 'Descartar itens?' })
   const cancel = confirm.getByRole('button', { name: 'Cancelar' })
   await expect(cancel).toBeFocused()
-  await expect(confirm.getByText('Poção de Vida x2')).toBeVisible()
+  await expect(confirm).toHaveAccessibleDescription('Poção de Vida x2')
   await capture(page, '07-confirmacao-descarte-320')
   await page.keyboard.press('Escape')
   await expect(discardPotion).toBeFocused()
@@ -416,7 +415,7 @@ test('confirms equipment discard and persists the result', async ({
   await items.getByRole('button', { name: 'Espada Simples' }).click()
   await sword.getByRole('button', { name: 'Descartar' }).click()
   const single = page.getByRole('dialog', { name: 'Descartar item?' })
-  await expect(single.getByText('Espada Simples x1')).toBeVisible()
+  await expect(single).toHaveAccessibleDescription('Espada Simples x1')
   await capture(page, '09-descarte-equipamento-375')
 
   const gate = Promise.withResolvers<void>()
@@ -481,7 +480,7 @@ test('caps healing at maximum HP and keeps the remaining potion', async ({
     await expect(slider).toHaveAttribute('max', String(5 - used))
   }
   await use.click()
-  await expect(consumeOne.getByText('Vida 95/100 › 100/100 (+5)')).toBeVisible()
+  await expect(consumeOne).toHaveAccessibleDescription('Poção de Vida x1')
   await capture(page, '13-pocao-cura-parcial-320')
   await consumeOne.getByRole('button', { name: 'Consumir' }).click()
   await expect(use).toBeDisabled()
@@ -613,7 +612,9 @@ test('validates progression and keeps excess stars at the level cap', async ({
     await quantity.fill(amount)
     await consume.click()
     const confirmation = page.getByRole('dialog', { name: 'Consumir itens?' })
-    await expect(confirmation.getByText(/Experiência recebida/)).toBeVisible()
+    await expect(confirmation).toHaveAccessibleDescription(
+      `Experiência x${Number(amount).toLocaleString('pt-BR')}`,
+    )
     if (amount === '8550') await capture(page, 'progression-07-confirmation')
     await confirmation.getByRole('button', { name: 'Consumir' }).click()
   }

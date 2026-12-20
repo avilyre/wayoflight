@@ -36,15 +36,12 @@ export function getItemDetailModel(
         : 'Equipar'
   const missingHp = player.maxHp - player.currentHp
   const healing = 'healing' in entry ? entry.healing : 0
-  const experience =
-    'experiencePerUnit' in entry ? entry.experiencePerUnit * quantity : null
   const usefulQuantity =
     'maxUsefulQuantity' in entry
       ? entry.maxUsefulQuantity
       : healing > 0
         ? Math.ceil(missingHp / healing)
         : 0
-  const projectedHp = player.currentHp + Math.min(missingHp, healing * quantity)
   const bagFull =
     equipped && player.inventory.length >= player.inventoryCapacity
 
@@ -57,8 +54,6 @@ export function getItemDetailModel(
     action,
     label,
     usefulQuantity,
-    projectedHp,
-    experience,
     bagFull,
   }
 }

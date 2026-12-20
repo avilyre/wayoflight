@@ -1,8 +1,4 @@
-import type {
-  Character,
-  InventoryEntry,
-  ItemAction,
-} from '@/shared/lib/character'
+import type { InventoryEntry, ItemAction } from '@/shared/lib/character'
 import type { ReactNode } from 'react'
 import { ConfirmationModal } from '@/shared/ui/confirmation-modal'
 import { numberFormatter } from '@/shared/lib/number-format'
@@ -10,13 +6,10 @@ import { Text } from '@/shared/ui/text'
 
 interface ItemActionConfirmationProps {
   entry: Pick<InventoryEntry, 'name'>
-  player: Pick<Character, 'currentHp' | 'maxHp'>
   confirmation: {
     action: Extract<ItemAction, 'use' | 'discard'>
     quantity: number
   }
-  projectedHp: number
-  experience: number | null
   loading: boolean
   onCancel: () => void
   onConfirm: () => void
@@ -25,10 +18,7 @@ interface ItemActionConfirmationProps {
 
 export function ItemActionConfirmation({
   entry: { name },
-  player: { currentHp, maxHp },
   confirmation: { action, quantity },
-  projectedHp,
-  experience,
   loading,
   onCancel,
   onConfirm,
@@ -50,18 +40,7 @@ export function ItemActionConfirmation({
       loadingLabel={confirmingUse ? 'Consumindo' : 'Descartando'}
     >
       <div className="space-y-2">
-        <Text as="p">
-          {confirmingUse
-            ? `${name} · ${formattedQuantity} ${quantity === 1 ? 'unidade' : 'unidades'}`
-            : `${name} x${formattedQuantity}`}
-        </Text>
-        {confirmingUse && (
-          <Text as="p" variant="body-sm">
-            {experience !== null
-              ? `Experiência recebida: +${numberFormatter.format(experience)} XP`
-              : `Vida ${numberFormatter.format(currentHp)}/${numberFormatter.format(maxHp)} › ${numberFormatter.format(projectedHp)}/${numberFormatter.format(maxHp)} (+${numberFormatter.format(projectedHp - currentHp)})`}
-          </Text>
-        )}
+        <Text as="p">{`${name} x${formattedQuantity}`}</Text>
         {feedback}
       </div>
     </ConfirmationModal>
