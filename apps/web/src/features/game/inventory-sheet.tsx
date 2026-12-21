@@ -89,7 +89,7 @@ function CharacterOverview({
 }: {
   player: Character
   achievements: readonly Achievement[]
-  onAchievements?: (slot: AchievementSlot) => void
+  onAchievements?: (slot: AchievementSlot, achievementId?: string) => void
 }) {
   return (
     <section
@@ -208,7 +208,7 @@ export function InventorySheet({
   open: boolean
   player: Character
   achievements?: readonly Achievement[]
-  onAchievements?: (slot: AchievementSlot) => void
+  onAchievements?: (slot: AchievementSlot, achievementId?: string) => void
   onClose: () => void
   onSelect: (id: string) => void
 }) {

@@ -31,6 +31,8 @@ describe('achievements', () => {
         id: achievementId,
         name: 'Pedra Fundamental',
         image: 'interface/achievement_foundation_stones',
+        description:
+          'Você esteve presente quando as primeiras pedras deste mundo foram assentadas. Seu nome faz parte da nossa história.',
         acknowledged: false,
         unlockedAt: expect.any(String),
         equippedSlot: null,

@@ -7,6 +7,7 @@ export interface Achievement {
   id: string
   name: string
   image: string
+  description: string
   unlockedAt: string
   acknowledged: boolean
   equippedSlot: AchievementSlot | null

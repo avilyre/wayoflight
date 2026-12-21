@@ -863,10 +863,31 @@ test('equips the inaugural achievement and manages it in the inventory and city'
     'src',
     /achievement_foundation_stones\.webp$/,
   )
+  const detail = page.getByRole('dialog', {
+    name: 'Pedra Fundamental',
+    exact: true,
+  })
+  const screenshots = process.env.ACHIEVEMENT_DETAIL_SCREENSHOTS
   const inventoryBounds = await inventory.boundingBox()
   await equipped.click()
-  expect(await list.boundingBox()).toEqual(inventoryBounds)
-  await list.getByRole('button', { name: 'Remover Pedra Fundamental' }).click()
+  await expect(detail.getByText('Conquista', { exact: true })).toBeVisible()
+  await expect(detail.getByText(/Você esteve presente/)).toBeVisible()
+  await expect(detail.locator('header img')).toHaveAttribute(
+    'src',
+    /achievement_foundation_stones\.webp$/,
+  )
+  expect((await detail.boundingBox())!.height).toBeLessThan(
+    inventoryBounds!.height,
+  )
+  if (screenshots)
+    await page.screenshot({
+      path: resolve(screenshots, 'conquista-equipada.png'),
+    })
+  await detail.getByRole('button', { name: 'Voltar' }).click()
+  await expect(equipped).toBeFocused()
+  await equipped.click()
+  await detail.getByRole('button', { name: 'Remover', exact: true }).click()
+  await expect(detail).toBeHidden()
   const emptyFirst = inventory.getByRole('button', {
     name: 'Espaço 1: equipar conquista',
   })
@@ -889,7 +910,24 @@ test('equips the inaugural achievement and manages it in the inventory and city'
   await inventory
     .getByRole('button', { name: 'Espaço 2: equipar conquista' })
     .click()
-  await list.getByRole('button', { name: 'Equipar Pedra Fundamental' }).click()
+  expect(await list.boundingBox()).toEqual(await inventory.boundingBox())
+  await page.setViewportSize({ width: 375, height: 812 })
+  const row = list.getByRole('button', {
+    name: 'Pedra Fundamental',
+    exact: true,
+  })
+  await row.press('Enter')
+  await expect(detail.getByText(/Você esteve presente/)).toBeVisible()
+  if (screenshots)
+    await page.screenshot({
+      path: resolve(screenshots, 'conquista-desequipada.png'),
+    })
+  await detail.getByRole('button', { name: 'Voltar' }).click()
+  await expect(row).toBeFocused()
+  await row.click()
+  await detail.getByRole('button', { name: 'Equipar', exact: true }).click()
+  await expect(detail).toBeHidden()
+  await expect(list).toBeHidden()
   await expect(
     inventory.getByRole('button', { name: 'Espaço 2: Pedra Fundamental' }),
   ).toBeFocused()
@@ -942,7 +980,21 @@ test('chooses which achievement to replace when all three spaces are occupied', 
   await replacement.getByRole('button', { name: 'Cancelar' }).click()
   await expect(equip).toBeFocused()
 
-  await equip.click()
+  await sheet
+    .getByRole('button', { name: 'Pedra Fundamental', exact: true })
+    .click()
+  const detail = page.getByRole('dialog', {
+    name: 'Pedra Fundamental',
+    exact: true,
+  })
+  const detailAction = detail.getByRole('button', {
+    name: 'Equipar',
+    exact: true,
+  })
+  await detailAction.click()
+  await replacement.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(detailAction).toBeFocused()
+  await detailAction.click()
   const [request] = await Promise.all([
     page.waitForRequest('**/api/characters/me/achievements/equip'),
     replacement.getByRole('button', { name: 'Substituir Ferreiro' }).click(),

@@ -176,8 +176,8 @@ function GameContent({
       <InventorySheet
         open={activeSheet === 'inventory'}
         achievements={achievements.achievements}
-        onAchievements={(slot) =>
-          setAchievementSource({ type: 'inventory', slot })
+        onAchievements={(slot, achievementId) =>
+          setAchievementSource({ type: 'inventory', slot, achievementId })
         }
         player={player}
         onClose={close}
