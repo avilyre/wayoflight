@@ -94,9 +94,11 @@ function CharacterOverview({
   return (
     <section
       aria-label="Visão geral do personagem"
-      className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 sm:gap-6"
+      className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-3 sm:gap-6"
     >
-      <CharacterArtwork modelId={player.modelId} name={player.name} />
+      <div className="pt-2 sm:pt-3">
+        <CharacterArtwork modelId={player.modelId} name={player.name} />
+      </div>
       <div className="space-y-3">
         <Panel className="space-y-2 p-3">
           <Text as="h3" variant="label-mono" tone="primary">
