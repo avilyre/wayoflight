@@ -62,15 +62,16 @@ function GameContent({
 }) {
   const [achievementSource, setAchievementSource] =
     useState<AchievementSheetSource | null>(null)
-  const achievements = useAchievements(
-    achievementState,
-    onSessionExpired,
-    onMenu,
-  )
   const feedback = useGameFeedback()
   const [activeSheet, setActiveSheet] = useState<Sheet | null>(null)
   const { player, applyCharacter, entry, selectItem, act, pending, error } =
     useInventory(initialPlayer, { mutateInventory, recoverInventory })
+  const achievements = useAchievements(
+    achievementState,
+    player.achievementsRevision,
+    onSessionExpired,
+    onMenu,
+  )
   const [locationVersion, setLocationVersion] = useState(0)
   const [opening, setOpening] = useState(false)
   const close = () => {

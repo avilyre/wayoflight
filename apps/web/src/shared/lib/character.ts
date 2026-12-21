@@ -40,5 +40,6 @@ export interface Character {
   inventory: readonly InventoryEntry[]
   equipment: Record<GearSlot, InventoryEntry | null>
   inventoryCapacity: number
+  achievementsRevision: number
   inventoryRevision: number
 }

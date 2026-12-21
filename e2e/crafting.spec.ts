@@ -1,12 +1,10 @@
+import { grantAchievement } from '../apps/api/src/modules/achievements/grant-achievement'
 import { randomUUID } from 'node:crypto'
 import process from 'node:process'
 import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { createPool } from '../apps/api/src/database'
-import {
-  acknowledgeFixtureAchievements,
-  loginFixtureAccount,
-} from './account-fixture'
+import { loginFixtureAccount } from './account-fixture'
 
 test('builds equipment and a batch through the city blacksmith', async ({
   page,
@@ -21,10 +19,13 @@ test('builds equipment and a batch through the city blacksmith', async ({
     data: { name, modelId: 'male-01', replaceCharacterId: null },
   })
   expect(creation.status()).toBe(201)
-  await acknowledgeFixtureAchievements(page.request, origin)
   const { character } = await creation.json()
   const pool = createPool(process.env.E2E_DATABASE_URL!, { schema: 'public' })
   try {
+    await pool.query(
+      'DELETE FROM character_achievements WHERE character_id = $1',
+      [character.id],
+    )
     for (const [itemId, quantity] of [
       ['mat_wood', 2],
       ['mat_stone', 2],
@@ -82,11 +83,32 @@ test('builds equipment and a batch through the city blacksmith', async ({
   await expect(requirements.getByText('2/2')).toHaveCount(2)
   await expect(sword.getByRole('slider')).toHaveCount(0)
   await capture('02-requisitos')
+  let granted = false
   await page.route('**/api/characters/me/crafting', async (route) => {
     if (route.request().method() !== 'POST') return route.continue()
     const result = await route.fetch()
     await new Promise((resolve) => setTimeout(resolve, 500))
-    await route.fulfill({ response: result })
+    if (granted || !result.ok()) return route.fulfill({ response: result })
+    granted = true
+    const database = createPool(process.env.E2E_DATABASE_URL!, {
+      schema: 'public',
+    })
+    const client = await database.connect()
+    try {
+      await client.query('BEGIN')
+      const revision = await grantAchievement(
+        client,
+        character.id,
+        'foundation_stone',
+      )
+      await client.query('COMMIT')
+      const json = await result.json()
+      json.character.achievementsRevision = revision
+      await route.fulfill({ response: result, json })
+    } finally {
+      client.release()
+      await database.end()
+    }
   })
   const response = page
     .waitForResponse(
@@ -110,10 +132,15 @@ test('builds equipment and a batch through the city blacksmith', async ({
     acquired.getByText('Espada Simples', { exact: true }),
   ).toBeVisible()
   expect(Date.now() - (await response)).toBeGreaterThanOrEqual(1900)
+  const notice = page.getByRole('dialog', { name: 'Nova conquista' })
+  await expect(notice).toBeHidden()
   await capture('04-item-obtido')
   await acquired
     .getByRole('button', { name: 'Fechar feedback de itens' })
     .press('Enter')
+  await expect(notice.getByText('Pedra Fundamental')).toBeVisible()
+  await notice.getByRole('button', { name: 'Continuar' }).click()
+  await expect(notice).toBeHidden()
   await expect(swordRow).toBeFocused()
 
   await catalog.getByRole('tab', { name: 'Materiais' }).click()

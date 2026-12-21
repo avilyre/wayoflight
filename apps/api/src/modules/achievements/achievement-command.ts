@@ -20,6 +20,10 @@ export async function executeAchievement(
   try {
     await client.query('BEGIN')
     await lockCharacterAccount(client, userId)
+    await client.query(
+      'SELECT id FROM characters WHERE user_id = $1 FOR NO KEY UPDATE',
+      [userId],
+    )
     const state = await readAchievements(client, userId)
     if (
       state?.characterId !== command.characterId ||
@@ -42,10 +46,10 @@ export async function executeAchievement(
     const [achievement] = selected
     if (command.action === 'equip' && achievement?.equippedSlot === null) {
       await client.query(
-        `INSERT INTO character_achievement_slots (character_id, user_id, slot, achievement_id)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO character_achievement_slots (character_id, slot, achievement_id)
+         VALUES ($1, $2, $3)
          ON CONFLICT (character_id, slot) DO UPDATE SET achievement_id = EXCLUDED.achievement_id`,
-        [state.characterId, userId, command.slot, command.achievementId],
+        [state.characterId, command.slot, command.achievementId],
       )
     }
     if (command.action === 'remove') {
@@ -55,9 +59,9 @@ export async function executeAchievement(
       )
     } else {
       await client.query(
-        `UPDATE user_achievements SET acknowledged_at = now()
-         WHERE user_id = $1 AND achievement_id = ANY($2::text[]) AND acknowledged_at IS NULL`,
-        [userId, ids],
+        `UPDATE character_achievements SET acknowledged_at = now()
+         WHERE character_id = $1 AND achievement_id = ANY($2::text[]) AND acknowledged_at IS NULL`,
+        [state.characterId, ids],
       )
     }
     await client.query(

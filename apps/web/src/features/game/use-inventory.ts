@@ -37,6 +37,21 @@ export function useInventory(
     player.equipment.armor,
   ].find((item) => item?.id === selected)
 
+  function applyCharacter(next: Character) {
+    setPlayer((current) => {
+      if (current.id !== next.id) return current
+      const latest =
+        current.inventoryRevision <= next.inventoryRevision ? next : current
+      const achievementsRevision = Math.max(
+        current.achievementsRevision,
+        next.achievementsRevision,
+      )
+      return latest.achievementsRevision === achievementsRevision
+        ? latest
+        : { ...latest, achievementsRevision }
+    })
+  }
+
   function selectItem(id: string | null) {
     setError(null)
     setSelected(id)
@@ -54,7 +69,7 @@ export function useInventory(
         entry.id,
         quantity,
       )
-      setPlayer(character)
+      applyCharacter(character)
       if (
         action === 'use' &&
         'healing' in entry &&
@@ -72,7 +87,7 @@ export function useInventory(
       return true
     } catch (failure) {
       const { feedback, character } = await recoverInventory(failure)
-      if (character) setPlayer(character)
+      if (character) applyCharacter(character)
       setError(feedback)
       return false
     } finally {
@@ -83,13 +98,7 @@ export function useInventory(
 
   return {
     player,
-    applyCharacter: (next: Character) =>
-      setPlayer((current) =>
-        current.id === next.id &&
-        current.inventoryRevision <= next.inventoryRevision
-          ? next
-          : current,
-      ),
+    applyCharacter,
     entry,
     selectItem,
     act,

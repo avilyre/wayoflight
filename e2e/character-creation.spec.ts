@@ -138,6 +138,10 @@ test('creates, restores, cancels, and replaces a character', async ({
   await modal.getByRole('button', { name: 'Substituir' }).click()
   await expect(page).toHaveURL(/game\/entrance$/)
   await expect(page.getByRole('banner')).toContainText(wideName)
+  await page
+    .getByRole('dialog', { name: 'Nova conquista' })
+    .getByRole('button', { name: 'Continuar' })
+    .click()
   await page.getByRole('button', { name: 'Configurações' }).click()
   await page.getByRole('button', { name: 'Menu principal' }).click()
   await expect(page).toHaveURL(/character-selection$/)

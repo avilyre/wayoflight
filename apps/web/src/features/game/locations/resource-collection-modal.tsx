@@ -1,3 +1,4 @@
+import { useFeedbackActivity } from '../feedback/game-feedback'
 import { useEffect, useId, useRef, useState } from 'react'
 import { resolveGameImage } from '@/shared/lib/game-images'
 import { Button } from '@/shared/ui/button'
@@ -21,6 +22,7 @@ export function ResourceCollectionModal({
   trigger: HTMLButtonElement
   onClose: () => void
 }) {
+  useFeedbackActivity()
   const dialog = useRef<HTMLDialogElement>(null)
   const outside = useRef(false)
   const title = useId()

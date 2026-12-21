@@ -1,3 +1,5 @@
+import { grantAchievement } from './grant-achievement.js'
+import type { AchievementId } from './achievement-catalog.js'
 import { describe, expect, it } from 'vitest'
 import { integrationContext } from '../../test/integration-context.js'
 
@@ -15,13 +17,15 @@ function command(cookie: string, action: string, payload: object) {
 }
 
 describe('achievements', () => {
-  it('grants once, saves equipment, and preserves account unlocks after replacement', async () => {
+  it('grants once, saves equipment, and grants a fresh unlock after replacement', async () => {
     const cookie = await signIn('builder')
     const { character } = (await create(cookie, 'Builder')).json()
     const { characterId, revision, achievements } = (
       await read(cookie, 'me/achievements')
     ).json()
     expect(characterId).toBe(character.id)
+    expect(revision).toBe(character.achievementsRevision)
+    expect(revision).toBe(1)
     expect(achievements).toEqual([
       {
         id: achievementId,
@@ -62,13 +66,27 @@ describe('achievements', () => {
     expect((await create(cookie, 'Builder', characterId)).statusCode).toBe(201)
     const updated = (await read(cookie, 'me/achievements')).json()
     expect(updated.characterId).not.toBe(characterId)
-    expect(updated.achievements).toEqual(removed.json().achievements)
+    expect(updated.achievements).toEqual([
+      expect.objectContaining({
+        id: achievementId,
+        acknowledged: false,
+        equippedSlot: null,
+      }),
+    ])
+    expect(
+      (
+        await pool.query(
+          'SELECT 1 FROM character_achievements WHERE character_id = $1',
+          [characterId],
+        )
+      ).rowCount,
+    ).toBe(0)
   })
 
   it('rejects invalid slots and unknown achievements, and acknowledges without equipping', async () => {
     const cookie = await signIn('pioneer')
     const { character } = (await create(cookie, 'Pioneer')).json()
-    const payload = { characterId: character.id, revision: 0 }
+    const payload = { characterId: character.id, revision: 1 }
     const invalid = await command(cookie, 'equip', {
       ...payload,
       achievementId,
@@ -100,18 +118,16 @@ describe('achievements', () => {
     const stranger = await signIn('stranger')
     const { character: other } = (await create(stranger, 'Stranger')).json()
     await pool.query(
-      `INSERT INTO user_achievements (user_id, achievement_id)
-       SELECT user_id, 'fixture_unlock' FROM characters WHERE id = $1`,
+      `INSERT INTO character_achievements (character_id, achievement_id) VALUES ($1, 'fixture_unlock')`,
       [character.id],
     )
     await pool.query(
-      `INSERT INTO character_achievement_slots (character_id, user_id, slot, achievement_id)
-       SELECT id, user_id, 3, 'fixture_unlock' FROM characters WHERE id = $1`,
+      `INSERT INTO character_achievement_slots (character_id, slot, achievement_id) VALUES ($1, 3, 'fixture_unlock')`,
       [character.id],
     )
     const rejected = await command(cookie, 'equip', {
       characterId: other.id,
-      revision: 0,
+      revision: 1,
       achievementId,
       slot: 3,
     })
@@ -121,7 +137,7 @@ describe('achievements', () => {
       [2, 3].map((slot) =>
         command(cookie, 'equip', {
           characterId: character.id,
-          revision: 0,
+          revision: 1,
           achievementId,
           slot,
         }),
@@ -134,13 +150,13 @@ describe('achievements', () => {
     if (state.achievements[0].equippedSlot === 2) {
       const removed = await command(cookie, 'remove', {
         characterId: character.id,
-        revision: 1,
+        revision: state.revision,
         achievementId,
       })
       expect(removed.statusCode).toBe(200)
       const replaced = await command(cookie, 'equip', {
         characterId: character.id,
-        revision: 2,
+        revision: removed.json().revision,
         achievementId,
         slot: 3,
       })
@@ -154,5 +170,65 @@ describe('achievements', () => {
         )
       ).rows,
     ).toEqual([{ slot: 3, achievement_id: achievementId }])
+  })
+
+  it('grants atomically, rejects unknown IDs and serializes concurrent retries', async () => {
+    const cookie = await signIn('artisan')
+    const { character } = (await create(cookie, 'Artisan')).json()
+    await pool.query(
+      'DELETE FROM character_achievements WHERE character_id = $1',
+      [character.id],
+    )
+    const client = await pool.connect()
+    try {
+      await client.query('BEGIN')
+      const revision = await grantAchievement(
+        client,
+        character.id,
+        achievementId,
+      )
+      expect(revision).toBe(2)
+      await client.query('ROLLBACK')
+      expect(
+        (await read(cookie, 'me')).json().character.achievementsRevision,
+      ).toBe(1)
+      expect(
+        (await read(cookie, 'me/achievements')).json().achievements,
+      ).toEqual([])
+      await expect(
+        grantAchievement(client, character.id, 'unknown' as AchievementId),
+      ).rejects.toThrow('Unknown achievement')
+    } finally {
+      client.release()
+    }
+
+    async function grant() {
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const revision = await grantAchievement(
+          client,
+          character.id,
+          achievementId,
+        )
+        await client.query('COMMIT')
+        return revision
+      } catch (error) {
+        await client.query('ROLLBACK')
+        throw error
+      } finally {
+        client.release()
+      }
+    }
+
+    const outcomes = await Promise.all([grant(), grant()])
+    expect(outcomes.filter((revision) => revision !== null)).toEqual([2])
+    const state = (await read(cookie, 'me/achievements')).json()
+    expect(state.revision).toBe(2)
+    expect(state.achievements).toHaveLength(1)
+    expect(state.achievements[0]).toMatchObject({
+      id: achievementId,
+      acknowledged: false,
+    })
   })
 })

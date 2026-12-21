@@ -1,6 +1,8 @@
 import {
   createContext,
   useContext,
+  useCallback,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -21,6 +23,7 @@ type GameFeedback =
 
 const FeedbackContext = createContext<{
   hasFeedback: boolean
+  startActivity: () => () => void
   showItemsAcquired: (
     items: readonly AcquiredItem[],
     returnFocus?: HTMLElement,
@@ -32,7 +35,17 @@ export function useGameFeedback() {
   return useContext(FeedbackContext)
 }
 
+export function useFeedbackActivity() {
+  const startActivity = useGameFeedback()?.startActivity
+  useLayoutEffect(() => startActivity?.(), [startActivity])
+}
+
 export function GameFeedbackProvider({ children }: { children: ReactNode }) {
+  const [activities, setActivities] = useState(0)
+  const startActivity = useCallback(() => {
+    setActivities((count) => count + 1)
+    return () => setActivities((count) => count - 1)
+  }, [])
   const nextId = useRef(0)
   const [queue, setQueue] = useState<(GameFeedback & { id: number })[]>([])
   function enqueue(feedback: GameFeedback) {
@@ -47,7 +60,8 @@ export function GameFeedbackProvider({ children }: { children: ReactNode }) {
   return (
     <FeedbackContext.Provider
       value={{
-        hasFeedback: Boolean(active),
+        hasFeedback: Boolean(active) || activities > 0,
+        startActivity,
         showItemsAcquired(items, returnFocus) {
           const consolidated = consolidateAcquiredItems(items)
           if (consolidated.length)

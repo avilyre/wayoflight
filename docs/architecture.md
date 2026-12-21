@@ -196,7 +196,22 @@ codes for session, inventory, capacity and combat conflicts.
 
 ## Achievements
 
-Migration 006 grants Pedra Fundamental to accounts with existing characters. Character creation grants the same unlock within its transaction while the inaugural phase is open. The unlock and its acknowledgement belong to the account. Equipment belongs to the character and clears on character replacement. Equipment is cosmetic and uses a separate revision from inventory and combat.
+Unlocks, acknowledgements and cosmetic equipment belong to the character. Migration 007 moves account unlocks to their current characters and preserves unlock dates, acknowledgements and equipment. Character replacement deletes the old character's achievements. New characters receive Pedra Fundamental while the inaugural phase is open.
+
+Gameplay checks eligibility in its own domain and calls the central function with its open transaction.
+
+```ts
+const revision = await grantAchievement(
+  client,
+  character.id,
+  'foundation_stone',
+)
+if (revision !== null) character.achievementsRevision = revision
+```
+
+Register each achievement in the typed catalog. A grant inserts the unlock with a pending acknowledgement and returns the new character achievement revision. Duplicate grants return null and preserve the original unlock. Commit the unlock with the gameplay action. If the response uses an older character row, use the returned revision as shown above or read the character again after granting.
+
+Character responses include `achievementsRevision`, which is independent of inventory and combat. When a response announces a newer revision, the game fetches the achievement state. It also refreshes when the tab becomes visible or reconnects. Pending notices wait behind other game feedback and remain pending until acknowledged by the server.
 
 The game loader reads `GET /api/characters/me/achievements`. It returns `{ characterId, revision, achievements }`. Each achievement includes its ID, name, image key, unlock time, acknowledgement flag, and equipped slot or null. All routes require a session and POST commands require an allowed origin.
 
@@ -214,5 +229,5 @@ Commands use the existing account lock and return the updated state. Equipping r
 | ACH-01 | 413    | Request too large                                           |
 | ACH-01 | 415    | Unsupported request content type                            |
 | ACH-02 | 409    | Missing or changed character, or stale achievement revision |
-| ACH-03 | 404    | Achievement unavailable to this account                     |
+| ACH-03 | 404    | Achievement unavailable to this character                   |
 | ACH-04 | 500    | Achievement operation failed                                |

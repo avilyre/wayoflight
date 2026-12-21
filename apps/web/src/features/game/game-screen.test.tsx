@@ -35,6 +35,7 @@ const player = {
   equipment: { weapon: null, armor: null },
   inventoryCapacity: 10,
   inventoryRevision: 0,
+  achievementsRevision: 1,
   name: 'Fenwin',
   modelId: 'male-01',
   level: 3,
