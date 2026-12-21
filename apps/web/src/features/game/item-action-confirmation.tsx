@@ -1,11 +1,11 @@
 import type { InventoryEntry, ItemAction } from '@/shared/lib/character'
 import type { ReactNode } from 'react'
 import { ConfirmationModal } from '@/shared/ui/confirmation-modal'
-import { numberFormatter } from '@/shared/lib/number-format'
+import { formatItemLabel } from '@/shared/lib/item-label'
 import { Text } from '@/shared/ui/text'
 
 interface ItemActionConfirmationProps {
-  entry: Pick<InventoryEntry, 'name'>
+  entry: Pick<InventoryEntry, 'name' | 'stackable'>
   confirmation: {
     action: Extract<ItemAction, 'use' | 'discard'>
     quantity: number
@@ -17,7 +17,7 @@ interface ItemActionConfirmationProps {
 }
 
 export function ItemActionConfirmation({
-  entry: { name },
+  entry,
   confirmation: { action, quantity },
   loading,
   onCancel,
@@ -25,7 +25,6 @@ export function ItemActionConfirmation({
   feedback,
 }: ItemActionConfirmationProps) {
   const confirmingUse = action === 'use'
-  const formattedQuantity = numberFormatter.format(quantity)
   const confirmLabel = confirmingUse ? 'Consumir' : 'Descartar'
   return (
     <ConfirmationModal
@@ -40,7 +39,7 @@ export function ItemActionConfirmation({
       loadingLabel={confirmingUse ? 'Consumindo' : 'Descartando'}
     >
       <div className="space-y-2">
-        <Text as="p">{`${name} x${formattedQuantity}`}</Text>
+        <Text as="p">{formatItemLabel({ ...entry, quantity }, 'x')}</Text>
         {feedback}
       </div>
     </ConfirmationModal>

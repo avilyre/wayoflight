@@ -197,3 +197,59 @@ for (const [id, { name }] of Object.entries(chests))
     stackable: true,
     opensChest: true,
   })
+
+catalog.set('weapon_reinforced_bow', {
+  name: 'Arco Reforçado',
+  description: 'Um arco mais resistente que mantém a agilidade dos disparos.',
+  image: 'equipments/adventure_bow',
+  type: 'weapon',
+  stackable: false,
+  modifiers: { strength: 3, speed: 4 },
+})
+
+catalog.set('weapon_steel_bow', {
+  name: 'Arco de Aço',
+  description: 'Um arco avançado construído para disparos rápidos e precisos.',
+  image: 'equipments/compound_bow',
+  type: 'weapon',
+  stackable: false,
+  modifiers: { strength: 5, speed: 6 },
+})
+
+catalog.set('cloak_simple', {
+  name: 'Capa Simples',
+  description: 'Uma capa leve que favorece movimentos rápidos.',
+  image: 'equipments/adventure_cloak',
+  type: 'armor',
+  stackable: false,
+  modifiers: { defense: 0, speed: 3 },
+})
+
+catalog.set('cloak_reinforced', {
+  name: 'Capa Reforçada',
+  description:
+    'Uma capa reforçada que oferece mobilidade com um pouco mais de proteção.',
+  image: 'equipments/adventure_cloak',
+  type: 'armor',
+  stackable: false,
+  modifiers: { defense: 1, speed: 4 },
+})
+
+catalog.set('cloak_adventurer', {
+  name: 'Capa do Aventureiro',
+  description:
+    'Uma capa refinada que oferece excelente mobilidade para aventureiros experientes.',
+  image: 'equipments/master_cloak',
+  type: 'armor',
+  stackable: false,
+  modifiers: { defense: 2, speed: 6 },
+})
+
+catalog.set('cons_health_large_potion', {
+  name: 'Poção de Vida Grande',
+  description: 'Recupera até 110 HP, sem ultrapassar a vida máxima.',
+  image: 'materials/health_potion',
+  type: 'consumable',
+  stackable: true,
+  healing: 110,
+})

@@ -1,0 +1,137 @@
+import { randomUUID } from 'node:crypto'
+import process from 'node:process'
+import { resolve } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { createPool } from '../apps/api/src/database'
+import { loginFixtureAccount } from './account-fixture'
+
+test('builds equipment and a batch through the city blacksmith', async ({
+  page,
+  baseURL,
+}) => {
+  const origin = new URL(baseURL!).origin
+  const suffix = await loginFixtureAccount(page.request, origin)
+  const name =
+    'Fer' + suffix.replace(/[0-9]/g, (digit) => 'ABCDEFGHIJ'[Number(digit)]!)
+  const creation = await page.request.post('/api/characters', {
+    headers: { origin },
+    data: { name, modelId: 'male-01', replaceCharacterId: null },
+  })
+  expect(creation.status()).toBe(201)
+  const { character } = await creation.json()
+  const pool = createPool(process.env.E2E_DATABASE_URL!, { schema: 'public' })
+  try {
+    for (const [itemId, quantity] of [
+      ['mat_wood', 2],
+      ['mat_stone', 2],
+      ['mat_flax', 6],
+    ] as const) {
+      await pool.query(
+        'INSERT INTO character_items (id, character_id, item_id, quantity) VALUES ($1, $2, $3, $4)',
+        [randomUUID(), character.id, itemId, quantity],
+      )
+    }
+  } finally {
+    await pool.end()
+  }
+
+  const review = process.env.WAYOFLIGHT_CRAFT_REVIEW_DIR
+  async function capture(name: string) {
+    if (review)
+      await page.screenshot({
+        path: resolve(review, name + '.png'),
+        animations: 'disabled',
+      })
+  }
+
+  await page.goto('/game/city')
+  const smith = page.getByRole('button', { name: /^Ferreiro / })
+  const cityArtwork = await smith.locator('img').first().getAttribute('src')
+  await smith.click()
+  const catalog = page.getByRole('dialog', { name: 'Ferreiro', exact: true })
+  await expect(catalog.locator('header img')).toHaveAttribute(
+    'src',
+    /anvil\.webp$/,
+  )
+  await expect(catalog.getByRole('tab')).toHaveText([
+    'Equipamentos',
+    'Materiais',
+    'Consumíveis',
+  ])
+
+  await expect(
+    catalog.getByRole('button', { name: 'Espada Simples' }),
+  ).toBeVisible()
+  await capture('01-ferreiro')
+  await catalog.getByRole('button', { name: 'Armadura Simples' }).click()
+  const armor = page.getByRole('dialog', { name: 'Armadura Simples' })
+  await expect(armor.getByText('0/2', { exact: true })).toBeVisible()
+  await expect(armor.getByRole('button', { name: 'Construir' })).toBeDisabled()
+  await armor.getByRole('button', { name: 'Voltar' }).click()
+
+  const swordRow = catalog.getByRole('button', { name: 'Espada Simples' })
+  await expect(swordRow).toBeVisible()
+  await swordRow.click()
+  const sword = page.getByRole('dialog', { name: 'Espada Simples' })
+  const requirements = sword.getByRole('list', { name: 'Requisitos' })
+  await expect(requirements.getByRole('listitem')).toHaveCount(2)
+  await expect(requirements.getByText('2/2')).toHaveCount(2)
+  await expect(sword.getByRole('slider')).toHaveCount(0)
+  await capture('02-requisitos')
+  await page.route('**/api/characters/me/crafting', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    const result = await route.fetch()
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    await route.fulfill({ response: result })
+  })
+  const response = page
+    .waitForResponse(
+      (reply) =>
+        reply.url().endsWith('/me/crafting') &&
+        reply.request().method() === 'POST',
+    )
+    .then((reply) => {
+      expect(reply.ok()).toBe(true)
+      return Date.now()
+    })
+  await sword.getByRole('button', { name: 'Construir' }).click()
+  const activity = page.getByRole('dialog').filter({ hasText: 'Construindo' })
+  await expect(activity.getByRole('img')).toHaveAttribute('src', cityArtwork!)
+  await capture('03-construindo')
+  const acquired = page.getByRole('dialog', {
+    name: 'Item obtido',
+    exact: true,
+  })
+  await expect(
+    acquired.getByText('Espada Simples', { exact: true }),
+  ).toBeVisible()
+  expect(Date.now() - (await response)).toBeGreaterThanOrEqual(1900)
+  await capture('04-item-obtido')
+  await acquired
+    .getByRole('button', { name: 'Fechar feedback de itens' })
+    .press('Enter')
+  await expect(swordRow).toBeFocused()
+
+  await catalog.getByRole('tab', { name: 'Materiais' }).click()
+  await catalog.getByRole('button', { name: 'Fibra' }).click()
+  const fiber = page.getByRole('dialog', { name: 'Fibra' })
+  await fiber.getByRole('slider').press('End')
+  await expect(fiber.getByText('6/6', { exact: true })).toBeVisible()
+  await fiber.getByRole('button', { name: 'Construir' }).click()
+  const batch = page.getByRole('dialog', { name: 'Itens obtidos' })
+  await expect(batch.getByText('Fibra ×3', { exact: true })).toBeVisible()
+  await batch
+    .getByRole('button', { name: 'Fechar feedback de itens' })
+    .press('Enter')
+  await expect(catalog.getByRole('tab', { name: 'Materiais' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+
+  await page.reload()
+  const persisted = await page.request.get('/api/characters/me')
+  expect((await persisted.json()).character.inventory).toEqual([
+    expect.objectContaining({ itemId: 'weapon_simple_sword', quantity: 1 }),
+    expect.objectContaining({ itemId: 'mat_fiber', quantity: 3 }),
+  ])
+})

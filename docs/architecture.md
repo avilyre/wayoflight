@@ -167,3 +167,29 @@ On victory, the server credits gold and applicable XP and stores a pending rewar
 | INV-13 | 409    | Standalone inventory or gathering action blocked during combat    |
 
 After an interrupted command, the web client reconciles the character and pending rewards before enabling conflicting commands. The player can retry a failed reconciliation.
+
+## Blacksmith
+
+`GET /api/characters/me/crafting` returns the recipe catalog in display order with
+the inventory revision, projected equipment attributes, ingredient balances,
+and quantity bounds. A null minimum means no ingredient can free a slot.
+A batch can be valid even when a single unit cannot free a backpack slot.
+
+`POST /api/characters/me/crafting` takes `characterId`, `revision`, `recipeId`
+and `quantity`. Under the account lock, the API verifies the inventory revision,
+consumes ingredients and adds the result in the same transaction. It increments
+the revision once and returns the updated character and the acquisition.
+Equipment is built one unit at a time. Materials and consumables can be built in
+batches. Crafting and gathering send confirmed acquisitions to the same feedback
+queue. Loot from combat and chests uses the reward dialog.
+
+| Code   | HTTP | Meaning                              |
+| ------ | ---- | ------------------------------------ |
+| CRF-01 | 400  | Invalid crafting command or quantity |
+| CRF-02 | 404  | Recipe does not exist                |
+| CRF-03 | 409  | Insufficient ingredients             |
+| CRF-04 | 409  | A reward dialog is pending           |
+| CRF-05 | 500  | Unexpected crafting failure          |
+
+Crafting also uses the existing `AUTH-06`, `INV-03`, `INV-08` and `INV-13`
+codes for session, inventory, capacity and combat conflicts.

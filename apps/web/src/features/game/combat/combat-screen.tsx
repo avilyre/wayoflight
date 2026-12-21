@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { resolveGameImage } from '@/shared/lib/game-images'
 import type { Character } from '@/shared/lib/character'
-import { FeedbackOverlay } from '@/shared/ui/feedback-overlay'
+import { ActivityOverlay } from '../feedback/activity-overlay'
 import { Button } from '@/shared/ui/button'
 import { Text } from '@/shared/ui/text'
 import { Panel } from '@/shared/ui/panel'
@@ -30,32 +30,12 @@ export function CombatScreen({
   const scene = resolveGameImage(encounter.sceneImage)
   if (!showBattle || !battle) {
     return (
-      <FeedbackOverlay
+      <ActivityOverlay
         heading="Procurando batalha"
-        mode="temporary"
-        closeLabel=""
-        onClose={() => {}}
-      >
-        <div
-          role="status"
-          aria-label="Buscando inimigo"
-          tabIndex={-1}
-          autoFocus
-        >
-          <div className="relative mt-4 h-44 overflow-hidden rounded-[var(--rounded-lg)]">
-            <img
-              src={scene}
-              alt={encounter.sceneName}
-              className="combat-search-image size-full object-cover"
-            />
-          </div>
-          <div className="mt-5 flex justify-center gap-2.5" aria-hidden="true">
-            <i className="combat-search-dot" />
-            <i className="combat-search-dot" />
-            <i className="combat-search-dot" />
-          </div>
-        </div>
-      </FeedbackOverlay>
+        image={scene}
+        imageAlt={encounter.sceneName}
+        statusLabel="Buscando inimigo"
+      />
     )
   }
   const enemy = battle.enemy

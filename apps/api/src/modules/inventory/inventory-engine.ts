@@ -5,7 +5,7 @@ import {
 import { itemDefinition, type Slot } from '../items/item-catalog.js'
 
 export const inventoryCapacity = 10
-const maxPostgresInteger = 2_147_483_647
+export const maxPostgresInteger = 2_147_483_647
 
 export interface Entry {
   id: string

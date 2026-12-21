@@ -3,7 +3,7 @@ import type { AcquiredItem } from '../feedback/acquired-item'
 import { useGameFeedback } from '../feedback/game-feedback'
 import { GatheringError, gatheringApi } from './gathering-api'
 import { showGatheringError } from './gathering-feedback'
-import { GatheringPlayerContext } from './gathering-player'
+import { GamePlayerContext } from '../game-player'
 
 function wait(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve) => {
@@ -24,7 +24,7 @@ export function useResourceCollection(
   trigger: HTMLElement,
 ) {
   const feedback = useGameFeedback()
-  const game = useContext(GatheringPlayerContext)
+  const game = useContext(GamePlayerContext)
   const current = useRef<AbortController | null>(null)
   const cycle = useRef<{ ends: number; duration: number } | null>(null)
   const [status, setStatus] = useState<

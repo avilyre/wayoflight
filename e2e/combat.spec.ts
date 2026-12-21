@@ -131,7 +131,7 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   await selectGarden(page, 'Rei Slime')
   const search = page.getByRole('dialog', { name: 'Procurando batalha' })
   await expect(search.getByRole('img', { name: 'Jardim' })).toBeVisible()
-  await expect(search.locator('.combat-search-dot')).toHaveCount(3)
+  await expect(search.locator('.activity-dot')).toHaveCount(3)
   await capture(page, 'busca-mobile')
   const attack = page.getByRole('button', { name: 'Atacar', exact: true })
   await expect(attack).toBeEnabled({ timeout: 12_000 })

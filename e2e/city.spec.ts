@@ -106,8 +106,8 @@ test('shows Oakhaven and navigates between both protected areas', async ({
       'Chat',
       'Mercado',
       'Missões',
-      'Ferreiro',
     ])
+    await expect(main.getByRole('button', { name: /^Ferreiro / })).toBeVisible()
     await expect(main.getByRole('link')).toHaveCount(1)
     await expect(shortcuts.getByRole('button')).toHaveCount(5)
     const mail = shortcuts.getByRole('button', { name: 'Correio', exact: true })
@@ -231,7 +231,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     const last = (
       area === 'entrance'
         ? main.getByRole('region', { name: 'Arredores' }).getByRole('button')
-        : main.getByRole('article')
+        : main.getByRole('button', { name: /^Ferreiro / })
     ).last()
     const bar = (await navbar.boundingBox())!
     const viewport = (await scroller.boundingBox())!

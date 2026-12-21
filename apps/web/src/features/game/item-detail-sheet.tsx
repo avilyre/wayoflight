@@ -4,16 +4,13 @@ import type {
   InventoryEntry,
   ItemAction,
 } from '@/shared/lib/character'
-import { getItemImage } from '@/shared/lib/game-images'
-import { BottomSheet } from '@/shared/ui/bottom-sheet'
-import { numberFormatter } from '@/shared/lib/number-format'
+import { ItemDetails } from './item-details'
 import { getItemDetailModel } from './item-detail-model'
 import { ItemActionConfirmation } from './item-action-confirmation'
 import type { ItemFeedback } from './use-inventory'
 import { ConfirmationModal } from '@/shared/ui/confirmation-modal'
 import { Button } from '@/shared/ui/button'
 import { QuantitySlider } from '@/shared/ui/quantity-slider'
-import { ItemAttributeComparison } from './item-attribute-comparison'
 import { Text } from '@/shared/ui/text'
 
 export function ItemDetailSheet({
@@ -52,13 +49,11 @@ export function ItemDetailSheet({
     equipped,
     consumable,
     chest,
-    type,
     action,
     label,
     usefulQuantity,
     bagFull,
   } = getItemDetailModel(player, entry, selected)
-  const image = getItemImage(entry.image)
 
   function requestConfirmation(action: 'use' | 'discard') {
     setConfirmation({ action, quantity, revision: player.inventoryRevision })
@@ -87,15 +82,11 @@ export function ItemDetailSheet({
 
   return (
     <>
-      <BottomSheet
-        open
-        title={entry.name}
-        subtitle={equipped ? `${type} equipada` : type}
+      <ItemDetails
+        entry={entry}
+        player={player}
         onClose={onClose}
         dismissDisabled={pending !== null}
-        icon={
-          image && <img src={image} alt="" className="size-10 object-contain" />
-        }
         footerRight={
           <>
             {!equipped && !inCombat && (
@@ -126,24 +117,18 @@ export function ItemDetailSheet({
           </>
         }
       >
-        <div className="space-y-3 p-4">
-          <ItemDescription entry={entry} />
-          {!consumable && entry.type !== 'material' && (
-            <ItemAttributeComparison player={player} entry={entry} />
-          )}
-          {entry.stackable && !chest && (
-            <QuantitySlider
-              id={sliderId}
-              value={quantity}
-              max={entry.quantity}
-              snapTo={usefulQuantity}
-              disabled={pending !== null}
-              onChange={setSelected}
-            />
-          )}
-          {confirm === null && feedback}
-        </div>
-      </BottomSheet>
+        {entry.stackable && !chest && (
+          <QuantitySlider
+            id={sliderId}
+            value={quantity}
+            max={entry.quantity}
+            snapTo={usefulQuantity}
+            disabled={pending !== null}
+            onChange={setSelected}
+          />
+        )}
+        {confirm === null && feedback}
+      </ItemDetails>
       {bagNoticeOpen && (
         <ConfirmationModal
           open
@@ -170,36 +155,5 @@ export function ItemDetailSheet({
         />
       )}
     </>
-  )
-}
-
-function ItemDescription({ entry }: { entry: InventoryEntry }) {
-  const amount =
-    'healing' in entry
-      ? entry.healing
-      : 'experiencePerUnit' in entry
-        ? entry.experiencePerUnit
-        : null
-  const unit = 'healing' in entry ? 'HP' : 'XP'
-  const value = amount === null ? null : `${amount} ${unit}`
-  const start = value === null ? -1 : entry.description.lastIndexOf(value)
-  return (
-    <Text as="p" variant="body-sm" tone="tertiary">
-      {amount !== null && value !== null && start >= 0 ? (
-        <>
-          {entry.description.slice(0, start)}
-          <span
-            className={
-              amount < 0 ? 'text-[var(--danger)]' : 'text-[var(--success)]'
-            }
-          >
-            {numberFormatter.format(amount)} {unit}
-          </span>
-          {entry.description.slice(start + value.length)}
-        </>
-      ) : (
-        entry.description
-      )}
-    </Text>
   )
 }
