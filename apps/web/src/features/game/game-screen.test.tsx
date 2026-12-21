@@ -132,15 +132,24 @@ it('renders official status and opens the inventory with focus restoration', () 
   expect(within(equipment).getByText('Armadura, espaço vazio')).toBeTruthy()
   expect(within(equipment).queryByText(/Ferramenta/)).toBeNull()
   expect(within(items).getAllByRole('listitem')).toHaveLength(10)
-  expect(within(dialog).getAllByRole('button')).toHaveLength(4)
-  expect(
-    within(dialog).getByRole('heading', { name: 'Conquistas' }),
-  ).toBeTruthy()
-  expect(
-    within(dialog).getAllByRole('button', {
-      name: /Espaço [1-3]: equipar conquista/,
-    }),
-  ).toHaveLength(3)
+  expect(within(dialog).getAllByRole('button')).toHaveLength(3)
+  const attributes = within(dialog).getByRole('button', { name: 'Atributos' })
+  const achievements = within(dialog).getByRole('button', {
+    name: 'Conquistas',
+  })
+  const slots = { name: /Espaço [1-3]: equipar conquista/ }
+  expect(attributes.getAttribute('aria-expanded')).toBe('true')
+  expect(achievements.getAttribute('aria-expanded')).toBe('false')
+  expect(within(dialog).queryAllByRole('button', slots)).toHaveLength(0)
+  fireEvent.click(achievements)
+  expect(attributes.getAttribute('aria-expanded')).toBe('true')
+  expect(achievements.getAttribute('aria-expanded')).toBe('true')
+  expect(within(dialog).getAllByRole('button', slots)).toHaveLength(3)
+  fireEvent.click(attributes)
+  expect(attributes.getAttribute('aria-expanded')).toBe('false')
+  expect(within(dialog).getAllByRole('button', slots)).toHaveLength(3)
+  fireEvent.click(achievements)
+  expect(within(dialog).queryAllByRole('button', slots)).toHaveLength(0)
   const back = within(dialog).getByRole('button', { name: 'Voltar' })
   expect(document.activeElement).toBe(back)
   expect(back.querySelector('svg')).toBeTruthy()

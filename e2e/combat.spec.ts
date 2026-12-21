@@ -190,6 +190,7 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   })
   await expect(inventory).toBeVisible()
   await capture(page, 'inventario-sobre-recompensas')
+  await inventory.getByRole('button', { name: 'Conquistas' }).click()
   await inventory
     .getByRole('button', { name: 'Espaço 3: equipar conquista' })
     .click()

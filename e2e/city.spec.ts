@@ -822,6 +822,28 @@ test('equips the inaugural achievement and manages it in the inventory and city'
   const inventory = page.getByRole('dialog', { name: 'Inventário' })
   const list = page.getByRole('dialog', { name: 'Conquistas' })
   await navbar.getByRole('button', { name: 'Inventário' }).click()
+  const attributes = inventory.getByRole('button', { name: 'Atributos' })
+  const achievements = inventory.getByRole('button', { name: 'Conquistas' })
+  const screenshotDir = process.env.INVENTORY_DISCLOSURE_SCREENSHOTS
+  await expect(attributes).toHaveAttribute('aria-expanded', 'true')
+  await expect(achievements).toHaveAttribute('aria-expanded', 'false')
+  await expect(inventory.getByRole('button', { name: /^Espaço / })).toHaveCount(
+    0,
+  )
+  if (screenshotDir) {
+    await page.evaluate(() => document.fonts.ready)
+    await page.screenshot({
+      path: resolve(screenshotDir, 'inventario-padrao.png'),
+    })
+  }
+  await attributes.press('Enter')
+  await expect(attributes).toHaveAttribute('aria-expanded', 'false')
+  await achievements.press('Space')
+  await expect(achievements).toHaveAttribute('aria-expanded', 'true')
+  if (screenshotDir)
+    await page.screenshot({
+      path: resolve(screenshotDir, 'inventario-conquistas-abertas.png'),
+    })
   const equipped = inventory.getByRole('button', {
     name: 'Espaço 1: Pedra Fundamental',
   })

@@ -1,8 +1,7 @@
 import { Plus } from 'lucide-react'
 import { resolveGameImage } from '@/shared/lib/game-images'
 import { Button } from '@/shared/ui/button'
-import { Panel } from '@/shared/ui/panel'
-import { Text } from '@/shared/ui/text'
+import { InventorySection } from '../inventory-section'
 import {
   achievementSlots,
   type Achievement,
@@ -17,10 +16,7 @@ export function AchievementSlots({
   onOpen: (slot: AchievementSlot) => void
 }) {
   return (
-    <Panel className="space-y-2 p-3">
-      <Text as="h3" variant="label-mono" tone="primary">
-        Conquistas
-      </Text>
+    <InventorySection title="Conquistas">
       <div className="grid grid-cols-3 gap-1 min-[375px]:gap-2">
         {achievementSlots.map((slot) => {
           const achievement = achievements.find(
@@ -51,6 +47,6 @@ export function AchievementSlots({
           )
         })}
       </div>
-    </Panel>
+    </InventorySection>
   )
 }

@@ -1,3 +1,4 @@
+import { InventorySection } from './inventory-section'
 import { AchievementSlots } from './achievements/achievement-slots'
 import type {
   Achievement,
@@ -119,10 +120,7 @@ function CharacterOverview({
             />
           </div>
         </Panel>
-        <Panel className="space-y-2 p-3">
-          <Text as="h3" variant="label-mono" tone="primary">
-            Atributos
-          </Text>
+        <InventorySection title="Atributos" defaultOpen>
           <dl className="space-y-1 text-sm">
             {(
               [
@@ -140,7 +138,7 @@ function CharacterOverview({
               </div>
             ))}
           </dl>
-        </Panel>
+        </InventorySection>
         {onAchievements && (
           <AchievementSlots
             achievements={achievements}
