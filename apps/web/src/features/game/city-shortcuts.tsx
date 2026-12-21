@@ -14,7 +14,11 @@ const shortcuts: CityShortcut[] = [
   { name: 'Armazém', image: 'chest' },
 ]
 
-export function CityShortcuts() {
+export function CityShortcuts({
+  onAchievements,
+}: {
+  onAchievements?: () => void
+}) {
   const scrollId = useId()
   const {
     viewportRef,
@@ -54,8 +58,11 @@ export function CityShortcuts() {
             <CityShortcutButton
               key={shortcut.image}
               {...shortcut}
-              onClick={() =>
-                toast(shortcut.name, { style: { pointerEvents: 'none' } })
+              onClick={
+                shortcut.image === 'star'
+                  ? onAchievements
+                  : () =>
+                      toast(shortcut.name, { style: { pointerEvents: 'none' } })
               }
             />
           ))}

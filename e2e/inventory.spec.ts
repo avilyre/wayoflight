@@ -1,4 +1,7 @@
-import { loginFixtureAccount } from './account-fixture'
+import {
+  acknowledgeFixtureAchievements,
+  loginFixtureAccount,
+} from './account-fixture'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { access } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -51,6 +54,7 @@ test.beforeEach(async ({ page, baseURL }, info) => {
     },
   })
   expect(created.status()).toBe(201)
+  await acknowledgeFixtureAchievements(page.request, headers.origin)
   const connection = process.env.E2E_DATABASE_URL
   if (!connection)
     throw new Error(

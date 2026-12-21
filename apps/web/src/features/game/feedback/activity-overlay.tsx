@@ -1,3 +1,4 @@
+import { useFeedbackActivity } from './game-feedback'
 import { FeedbackOverlay } from '@/shared/ui/feedback-overlay'
 import './activity-overlay.css'
 
@@ -14,6 +15,7 @@ export function ActivityOverlay({
   imageAlt: string
   statusLabel: string
 }) {
+  useFeedbackActivity()
   return (
     <FeedbackOverlay
       subtitle={subtitle}

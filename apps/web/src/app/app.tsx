@@ -1,3 +1,7 @@
+import {
+  getAchievements,
+  type AchievementState,
+} from '@/features/game/achievements/achievement-api'
 import { GameToaster } from '@/shared/ui/game-toaster'
 import { recoverInventory } from '@/features/characters/inventory-recovery'
 import {
@@ -75,7 +79,11 @@ function CharacterMenu() {
 
 const loadGame = protectedCharacterLoader(async (signal) => {
   const { character } = await getCharacter(signal)
-  return character ?? redirect('/character-selection')
+  if (!character) return redirect('/character-selection')
+  const achievements = await getAchievements(signal)
+  if (achievements.characterId !== character.id)
+    return redirect('/character-selection')
+  return { character, achievements }
 })
 
 async function loadLocations({ request }: LoaderFunctionArgs) {
@@ -94,13 +102,17 @@ function reportLocationError(error: unknown) {
 }
 
 function GameRoute() {
-  const character = useLoaderData() as Character
+  const { character, achievements } = useLoaderData() as {
+    character: Character
+    achievements: AchievementState
+  }
   const navigate = useNavigate()
   const { busy, error, logout } = useLogout({ inlineError: true })
   return (
     <GameScreen
       key={character.id}
       player={character}
+      achievementState={achievements}
       content={<Outlet />}
       mutateInventory={updateInventory}
       recoverInventory={(error) =>

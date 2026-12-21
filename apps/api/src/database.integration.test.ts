@@ -22,6 +22,8 @@ describe('database deployment', () => {
     )
     expect(tables.map(({ tablename }) => tablename)).toEqual([
       'auth_attempts',
+      'character_achievement_slots',
+      'character_achievements',
       'character_combat',
       'character_gathering',
       'character_items',
@@ -52,6 +54,8 @@ describe('database deployment', () => {
         { name: '003-inventory.sql' },
         { name: '004-gathering.sql' },
         { name: '005-combat.sql' },
+        { name: '006-achievements.sql' },
+        { name: '007-character-achievements.sql' },
       ])
     } finally {
       await pool.query(
@@ -86,7 +90,40 @@ describe('database deployment', () => {
         INSERT INTO characters (user_id, name, model_id, level, experience, strength, defense, speed, current_hp, max_hp, gold)
         SELECT id, 'Fighter', 'male-01', 1, 0, 30, 30, 30, 73, 100, 5 FROM account
       `)
+      for (const name of ['005-combat.sql', '006-achievements.sql'])
+        await copyFile(
+          new URL('../migrations/' + name, import.meta.url),
+          join(directory, name),
+        )
+      await migrate(admin, {
+        schema: legacySchema,
+        directory: pathToFileURL(directory + sep),
+      })
+      await legacy.query(`
+        UPDATE user_achievements SET acknowledged_at = now();
+        INSERT INTO character_achievement_slots (character_id, user_id, slot, achievement_id)
+        SELECT c.id, c.user_id, 2, a.achievement_id FROM characters c JOIN user_achievements a USING (user_id);
+      `)
+      const old = (
+        await legacy.query(
+          'SELECT achievement_id, unlocked_at, acknowledged_at FROM user_achievements',
+        )
+      ).rows
       await migrate(admin, { schema: legacySchema })
+      expect(
+        (
+          await legacy.query(
+            'SELECT achievement_id, unlocked_at, acknowledged_at FROM character_achievements',
+          )
+        ).rows,
+      ).toEqual(old)
+      expect(
+        (
+          await legacy.query(
+            'SELECT slot, achievement_id FROM character_achievement_slots',
+          )
+        ).rows,
+      ).toEqual([{ slot: 2, achievement_id: 'foundation_stone' }])
       expect(
         (await legacy.query('SELECT current_hp, gold FROM characters')).rows,
       ).toEqual([{ current_hp: 73, gold: 5 }])

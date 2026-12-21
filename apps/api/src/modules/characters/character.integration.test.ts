@@ -33,6 +33,7 @@ describe('character creation', () => {
       equipment: { weapon: null, armor: null },
       inventoryCapacity: 10,
       inventoryRevision: 0,
+      achievementsRevision: 1,
       createdAt: expect.any(String),
     })
     expect((await read(cookie)).json()).toEqual({ character })

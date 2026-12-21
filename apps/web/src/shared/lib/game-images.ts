@@ -1,4 +1,5 @@
 const interfaceImages = [
+  'achievement_foundation_stones',
   'anvil',
   'arrow-left',
   'attack',

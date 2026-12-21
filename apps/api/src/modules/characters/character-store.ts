@@ -1,3 +1,4 @@
+import { grantAchievement } from '../achievements/grant-achievement.js'
 import {
   baseStatsForLevel,
   experienceForNextLevel,
@@ -36,12 +37,14 @@ interface CharacterRow {
   maxHp: number
   gold: number
   createdAt: Date
+  achievementsRevision: number
   inventoryRevision: number
 }
 
 const columns = `id, name, model_id AS "modelId", level, experience,
     strength::float8 AS strength, defense::float8 AS defense, speed::float8 AS speed,
-    current_hp AS "currentHp", max_hp AS "maxHp", gold, created_at AS "createdAt", inventory_revision AS "inventoryRevision"`
+    current_hp AS "currentHp", max_hp AS "maxHp", gold, created_at AS "createdAt", inventory_revision AS "inventoryRevision",
+    achievements_revision AS "achievementsRevision"`
 
 export function presentCharacter(
   row: CharacterRow & { entries?: Entry[] },
@@ -155,6 +158,12 @@ export async function createCharacter(
     for (const [itemId, quantity] of starterKit)
       entries = addItem(entries, itemId, quantity, randomUUID)
     await persistEntries(client, character.id, [], entries)
+    const revision = await grantAchievement(
+      client,
+      character.id,
+      'foundation_stone',
+    )
+    if (revision !== null) character.achievementsRevision = revision
     const response = presentCharacter(character, entries)
     await client.query('COMMIT')
     return { outcome: 'created', character: response } as const

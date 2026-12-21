@@ -23,6 +23,7 @@ const player: Character = {
   inventory: [],
   inventoryCapacity: 10,
   inventoryRevision: 0,
+  achievementsRevision: 1,
 }
 
 const item = {

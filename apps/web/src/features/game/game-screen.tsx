@@ -1,3 +1,9 @@
+import {
+  AchievementDialogs,
+  type AchievementSheetSource,
+} from './achievements/achievement-dialogs'
+import type { AchievementState } from './achievements/achievement-api'
+import { useAchievements } from './achievements/use-achievements'
 import { FeedbackOverlay } from '@/shared/ui/feedback-overlay'
 import { GameEffectsProvider } from './effects/game-effects'
 import { CombatContext } from './combat/combat-context'
@@ -5,7 +11,7 @@ import { CombatScreen } from './combat/combat-screen'
 import { RewardOverlay } from './combat/reward-overlay'
 import { useCombat } from './combat/use-combat'
 import type { ItemAction } from '@/shared/lib/character'
-import { GameFeedbackProvider } from './feedback/game-feedback'
+import { GameFeedbackProvider, useGameFeedback } from './feedback/game-feedback'
 import { useState, type ReactNode } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
@@ -31,6 +37,7 @@ export function GameScreen(props: Parameters<typeof GameContent>[0]) {
 
 function GameContent({
   player: initialPlayer,
+  achievementState,
   content,
   mutateInventory,
   recoverInventory,
@@ -43,6 +50,7 @@ function GameContent({
   logoutError,
 }: InventoryOperations & {
   player: Character
+  achievementState?: AchievementState
   content?: ReactNode
   reconcileGathering?: GamePlayer['reconcile']
   onMenu: () => void
@@ -52,13 +60,23 @@ function GameContent({
   logoutBusy: boolean
   logoutError?: { message: string; code: string }
 }) {
+  const [achievementSource, setAchievementSource] =
+    useState<AchievementSheetSource | null>(null)
+  const feedback = useGameFeedback()
   const [activeSheet, setActiveSheet] = useState<Sheet | null>(null)
   const { player, applyCharacter, entry, selectItem, act, pending, error } =
     useInventory(initialPlayer, { mutateInventory, recoverInventory })
+  const achievements = useAchievements(
+    achievementState,
+    player.achievementsRevision,
+    onSessionExpired,
+    onMenu,
+  )
   const [locationVersion, setLocationVersion] = useState(0)
   const [opening, setOpening] = useState(false)
   const close = () => {
     selectItem(null)
+    setAchievementSource(null)
     setActiveSheet(null)
   }
   const combat = useCombat(
@@ -112,7 +130,12 @@ function GameContent({
   return (
     <>
       <GamePlayerContext.Provider
-        value={{ player, applyCharacter, reconcile: reconcileGathering }}
+        value={{
+          player,
+          applyCharacter,
+          reconcile: reconcileGathering,
+          openAchievements: () => setAchievementSource({ type: 'city' }),
+        }}
       >
         <CombatContext.Provider
           value={{
@@ -152,6 +175,10 @@ function GameContent({
       )}
       <InventorySheet
         open={activeSheet === 'inventory'}
+        achievements={achievements.achievements}
+        onAchievements={(slot) =>
+          setAchievementSource({ type: 'inventory', slot })
+        }
         player={player}
         onClose={close}
         onSelect={selectItem}
@@ -213,6 +240,18 @@ function GameContent({
           )}
         </div>
       </BottomSheet>
+      <AchievementDialogs
+        manager={achievements}
+        source={achievementSource}
+        onClose={() => setAchievementSource(null)}
+        canNotify={
+          !overlayActive &&
+          !combat.reward &&
+          !activeSheet &&
+          !feedback?.hasFeedback &&
+          combat.readiness === 'ready'
+        }
+      />
       {combat.readiness === 'failed' && (
         <FeedbackOverlay
           heading="Conexão com o jogo indisponível"
