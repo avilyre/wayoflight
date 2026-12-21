@@ -23,10 +23,12 @@ export function FeedbackOverlay({
   useEffect(() => {
     const element = dialog.current
     if (!element) return
+    const previousFocus = document.activeElement
     element.showModal()
     return () => {
       element.close()
-      if (returnFocus?.isConnected) returnFocus.focus()
+      const target = returnFocus ?? previousFocus
+      if (target instanceof HTMLElement && target.isConnected) target.focus()
       const dialogs = [...document.querySelectorAll('dialog[open]')]
       const parent = dialogs.at(-1)
       if (parent && !parent.contains(document.activeElement))
