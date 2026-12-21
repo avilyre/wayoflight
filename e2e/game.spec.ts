@@ -1,4 +1,7 @@
-import { loginFixtureAccount } from './account-fixture'
+import {
+  acknowledgeFixtureAchievements,
+  loginFixtureAccount,
+} from './account-fixture'
 import { resolve } from 'node:path'
 import process from 'node:process'
 import { expect, test } from '@playwright/test'
@@ -35,6 +38,7 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
       })
     ).status(),
   ).toBe(201)
+  await acknowledgeFixtureAchievements(page.request, origin)
   await page.reload()
   await page.getByRole('button', { name: `Jogar com ${characterName}` }).click()
   await expect(page).toHaveURL(/\/game\/entrance$/)

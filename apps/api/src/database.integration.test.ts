@@ -22,6 +22,7 @@ describe('database deployment', () => {
     )
     expect(tables.map(({ tablename }) => tablename)).toEqual([
       'auth_attempts',
+      'character_achievement_slots',
       'character_combat',
       'character_gathering',
       'character_items',
@@ -29,6 +30,7 @@ describe('database deployment', () => {
       'characters',
       'schema_migrations',
       'sessions',
+      'user_achievements',
       'users',
     ])
     await pool.query(
@@ -52,6 +54,7 @@ describe('database deployment', () => {
         { name: '003-inventory.sql' },
         { name: '004-gathering.sql' },
         { name: '005-combat.sql' },
+        { name: '006-achievements.sql' },
       ])
     } finally {
       await pool.query(
@@ -87,6 +90,13 @@ describe('database deployment', () => {
         SELECT id, 'Fighter', 'male-01', 1, 0, 30, 30, 30, 73, 100, 5 FROM account
       `)
       await migrate(admin, { schema: legacySchema })
+      expect(
+        (
+          await legacy.query(
+            'SELECT achievement_id, acknowledged_at FROM user_achievements',
+          )
+        ).rows,
+      ).toEqual([{ achievement_id: 'foundation_stone', acknowledged_at: null }])
       expect(
         (await legacy.query('SELECT current_hp, gold FROM characters')).rows,
       ).toEqual([{ current_hp: 73, gold: 5 }])

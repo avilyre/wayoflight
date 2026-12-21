@@ -3,7 +3,10 @@ import process from 'node:process'
 import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { createPool } from '../apps/api/src/database'
-import { loginFixtureAccount } from './account-fixture'
+import {
+  acknowledgeFixtureAchievements,
+  loginFixtureAccount,
+} from './account-fixture'
 
 test('builds equipment and a batch through the city blacksmith', async ({
   page,
@@ -18,6 +21,7 @@ test('builds equipment and a batch through the city blacksmith', async ({
     data: { name, modelId: 'male-01', replaceCharacterId: null },
   })
   expect(creation.status()).toBe(201)
+  await acknowledgeFixtureAchievements(page.request, origin)
   const { character } = await creation.json()
   const pool = createPool(process.env.E2E_DATABASE_URL!, { schema: 'public' })
   try {

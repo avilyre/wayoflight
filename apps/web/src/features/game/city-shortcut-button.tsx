@@ -12,7 +12,7 @@ export function CityShortcutButton({
   image,
   hasNotification = false,
   onClick,
-}: CityShortcut & { onClick: () => void }) {
+}: CityShortcut & { onClick?: () => void }) {
   return (
     <Button
       variant="ghost"

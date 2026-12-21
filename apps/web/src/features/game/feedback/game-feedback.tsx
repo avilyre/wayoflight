@@ -20,6 +20,7 @@ type GameFeedback =
   | { type: 'level-up'; before: Character; after: Character }
 
 const FeedbackContext = createContext<{
+  hasFeedback: boolean
   showItemsAcquired: (
     items: readonly AcquiredItem[],
     returnFocus?: HTMLElement,
@@ -46,6 +47,7 @@ export function GameFeedbackProvider({ children }: { children: ReactNode }) {
   return (
     <FeedbackContext.Provider
       value={{
+        hasFeedback: Boolean(active),
         showItemsAcquired(items, returnFocus) {
           const consolidated = consolidateAcquiredItems(items)
           if (consolidated.length)

@@ -31,7 +31,7 @@ export function CityInterior() {
         showDescription={false}
       />
       <div className="city-scroll content-enter space-y-3 pt-1">
-        <CityShortcuts />
+        <CityShortcuts onAchievements={game?.openAchievements} />
         <Separator className="opacity-70" />
         <section
           aria-label="Locais da cidade"

@@ -131,7 +131,15 @@ it('renders official status and opens the inventory with focus restoration', () 
   expect(within(equipment).getByText('Armadura, espaço vazio')).toBeTruthy()
   expect(within(equipment).queryByText(/Ferramenta/)).toBeNull()
   expect(within(items).getAllByRole('listitem')).toHaveLength(10)
-  expect(within(dialog).getAllByRole('button')).toHaveLength(1)
+  expect(within(dialog).getAllByRole('button')).toHaveLength(4)
+  expect(
+    within(dialog).getByRole('heading', { name: 'Conquistas' }),
+  ).toBeTruthy()
+  expect(
+    within(dialog).getAllByRole('button', {
+      name: /Espaço [1-3]: equipar conquista/,
+    }),
+  ).toHaveLength(3)
   const back = within(dialog).getByRole('button', { name: 'Voltar' })
   expect(document.activeElement).toBe(back)
   expect(back.querySelector('svg')).toBeTruthy()

@@ -1,3 +1,8 @@
+import { AchievementSlots } from './achievements/achievement-slots'
+import type {
+  Achievement,
+  AchievementSlot,
+} from './achievements/achievement-api'
 import { numberFormatter } from '@/shared/lib/number-format'
 import { Shield, Sword } from 'lucide-react'
 import {
@@ -76,7 +81,15 @@ function CharacterArtwork({
   )
 }
 
-function CharacterOverview({ player }: { player: Character }) {
+function CharacterOverview({
+  player,
+  achievements,
+  onAchievements,
+}: {
+  player: Character
+  achievements: readonly Achievement[]
+  onAchievements?: (slot: AchievementSlot) => void
+}) {
   return (
     <section
       aria-label="Visão geral do personagem"
@@ -128,6 +141,12 @@ function CharacterOverview({ player }: { player: Character }) {
             ))}
           </dl>
         </Panel>
+        {onAchievements && (
+          <AchievementSlots
+            achievements={achievements}
+            onOpen={onAchievements}
+          />
+        )}
       </div>
     </section>
   )
@@ -181,11 +200,15 @@ function EquipmentSlots({
 export function InventorySheet({
   open,
   player,
+  achievements = [],
+  onAchievements,
   onClose,
   onSelect,
 }: {
   open: boolean
   player: Character
+  achievements?: readonly Achievement[]
+  onAchievements?: (slot: AchievementSlot) => void
   onClose: () => void
   onSelect: (id: string) => void
 }) {
@@ -204,7 +227,11 @@ export function InventorySheet({
       }
     >
       <div className="mx-auto max-w-4xl space-y-4 p-3 sm:p-5">
-        <CharacterOverview player={player} />
+        <CharacterOverview
+          player={player}
+          achievements={achievements}
+          onAchievements={onAchievements}
+        />
         <EquipmentSlots player={player} onSelect={onSelect} />
         <Panel className="space-y-3 p-3">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">

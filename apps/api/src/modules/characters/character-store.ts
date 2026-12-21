@@ -1,3 +1,4 @@
+import { grantFoundationAchievement } from '../achievements/achievement-store.js'
 import {
   baseStatsForLevel,
   experienceForNextLevel,
@@ -155,6 +156,7 @@ export async function createCharacter(
     for (const [itemId, quantity] of starterKit)
       entries = addItem(entries, itemId, quantity, randomUUID)
     await persistEntries(client, character.id, [], entries)
+    await grantFoundationAchievement(client, userId)
     const response = presentCharacter(character, entries)
     await client.query('COMMIT')
     return { outcome: 'created', character: response } as const

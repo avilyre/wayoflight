@@ -1,3 +1,8 @@
+import {
+  CharacterError,
+  characterRequest,
+} from '@/shared/lib/character-request'
+export { CharacterError } from '@/shared/lib/character-request'
 import { toast } from 'sonner'
 
 import type { Character, ItemAction } from '@/shared/lib/character'
@@ -31,13 +36,8 @@ const messages: Record<string, string> = {
     'Selecione apenas a experiência necessária para atingir o nível máximo.',
   'INV-10': 'Selecione apenas a quantidade necessária para recuperar a vida.',
   'INV-13': 'Ação indisponível durante a batalha.',
+  'ACH-04': 'Não foi possível atualizar suas conquistas.',
   'CHAR-10': 'Não foi possível conectar ao servidor.',
-}
-
-export class CharacterError extends Error {
-  constructor(public readonly code: string) {
-    super(code)
-  }
 }
 
 export function characterErrorFeedback(error: unknown, fallback = 'CHAR-05') {
@@ -54,34 +54,6 @@ export function characterErrorFeedback(error: unknown, fallback = 'CHAR-05') {
 export function showCharacterError(error: unknown, fallback = 'CHAR-05') {
   const { code, message } = characterErrorFeedback(error, fallback)
   toast.error(message, { description: code, id: code })
-}
-
-async function characterRequest<T>(
-  path: string,
-  fallback: string,
-  signal?: AbortSignal,
-  body?: object,
-): Promise<T> {
-  let response: Response
-  try {
-    response = await fetch(`/api/characters${path}`, {
-      credentials: 'same-origin',
-      signal,
-      ...(body && {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
-    })
-  } catch (error) {
-    if (signal?.aborted) throw error
-    throw new CharacterError('CHAR-10')
-  }
-  if (!response.ok) {
-    const data = await response.json().catch(() => null)
-    throw new CharacterError(data?.error?.code ?? fallback)
-  }
-  return response.json() as Promise<T>
 }
 
 export const getCharacter = (signal?: AbortSignal) =>

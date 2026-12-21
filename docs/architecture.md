@@ -193,3 +193,26 @@ queue. Loot from combat and chests uses the reward dialog.
 
 Crafting also uses the existing `AUTH-06`, `INV-03`, `INV-08` and `INV-13`
 codes for session, inventory, capacity and combat conflicts.
+
+## Achievements
+
+Migration 006 grants Pedra Fundamental to accounts with existing characters. Character creation grants the same unlock within its transaction while the inaugural phase is open. The unlock and its acknowledgement belong to the account. Equipment belongs to the character and clears on character replacement. Equipment is cosmetic and uses a separate revision from inventory and combat.
+
+The game loader reads `GET /api/characters/me/achievements`. It returns `{ characterId, revision, achievements }`. Each achievement includes its ID, name, image key, unlock time, acknowledgement flag, and equipped slot or null. All routes require a session and POST commands require an allowed origin.
+
+| POST suffix    | Fields in addition to `characterId` and `revision` |
+| -------------- | -------------------------------------------------- |
+| `/equip`       | `achievementId` and `slot` (1–3)                   |
+| `/remove`      | `achievementId`                                    |
+| `/acknowledge` | `achievementIds`                                   |
+
+Commands use the existing account lock and return the updated state. Equipping replaces the target slot atomically and acknowledges its unlock. Removing only clears the slot. Limits and ownership are also enforced by foreign keys and unique constraints.
+
+| Code   | Status | Meaning                                                     |
+| ------ | ------ | ----------------------------------------------------------- |
+| ACH-01 | 400    | Invalid command                                             |
+| ACH-01 | 413    | Request too large                                           |
+| ACH-01 | 415    | Unsupported request content type                            |
+| ACH-02 | 409    | Missing or changed character, or stale achievement revision |
+| ACH-03 | 404    | Achievement unavailable to this account                     |
+| ACH-04 | 500    | Achievement operation failed                                |

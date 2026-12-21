@@ -1,4 +1,7 @@
-import { loginFixtureAccount } from './account-fixture'
+import {
+  acknowledgeFixtureAchievements,
+  loginFixtureAccount,
+} from './account-fixture'
 import process from 'node:process'
 import { resolve } from 'node:path'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
@@ -362,6 +365,16 @@ test('scrolls the city shortcuts and activates visible options', async ({
         .evaluate((node: HTMLImageElement) => node.naturalWidth),
     ).toBeGreaterThan(0)
     await button.press('Enter')
+    if (name === 'Conquistas') {
+      const sheet = page.getByRole('dialog', { name })
+      await expect(sheet.getByText('Suas', { exact: true })).toBeVisible()
+      await expect(
+        sheet.getByRole('button', { name: 'Equipar Pedra Fundamental' }),
+      ).toBeVisible()
+      await sheet.getByRole('button', { name: 'Voltar' }).click()
+      await expect(button).toBeFocused()
+      continue
+    }
     await expect(
       page.locator('[data-sonner-toast]').getByText(name, { exact: true }),
     ).toBeVisible()
@@ -656,7 +669,7 @@ async function prepareCityPage(page: Page) {
   })
 }
 
-async function createCityPlayer(page: Page) {
+async function createCityPlayer(page: Page, acknowledge = true) {
   const origin = new URL(test.info().project.use.baseURL!).origin
   const headers = { origin }
   const suffix = await loginFixtureAccount(page.request, origin)
@@ -667,6 +680,7 @@ async function createCityPlayer(page: Page) {
     data: { name: characterName, modelId: 'male-01', replaceCharacterId: null },
   })
   expect(creation.status()).toBe(201)
+  if (acknowledge) await acknowledgeFixtureAchievements(page.request, origin)
   return characterName
 }
 
@@ -789,4 +803,122 @@ test('recovers a committed gathering unit after losing confirmation responses', 
   await expect(page.getByText('GAT-09', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(modal.getByRole('button', { name: 'Coletar' })).toBeEnabled()
+})
+
+test('equips the inaugural achievement and manages it in the inventory and city', async ({
+  page,
+}) => {
+  await prepareCityPage(page)
+  await createCityPlayer(page, false)
+  await page.goto('/game/entrance')
+  const notice = page.getByRole('dialog', { name: 'Nova conquista' })
+  await expect(notice.getByText('Atualização')).toBeVisible()
+  await notice
+    .getByRole('button', { name: 'Equipar Pedra Fundamental' })
+    .click()
+  await expect(notice).toBeHidden()
+
+  const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
+  const inventory = page.getByRole('dialog', { name: 'Inventário' })
+  const list = page.getByRole('dialog', { name: 'Conquistas' })
+  await navbar.getByRole('button', { name: 'Inventário' }).click()
+  const equipped = inventory.getByRole('button', {
+    name: 'Espaço 1: Pedra Fundamental',
+  })
+  await expect(equipped.locator('img')).toHaveAttribute(
+    'src',
+    /achievement_foundation_stones\.webp$/,
+  )
+  const inventoryBounds = await inventory.boundingBox()
+  await equipped.click()
+  expect(await list.boundingBox()).toEqual(inventoryBounds)
+  await list.getByRole('button', { name: 'Remover Pedra Fundamental' }).click()
+  const emptyFirst = inventory.getByRole('button', {
+    name: 'Espaço 1: equipar conquista',
+  })
+  await expect(emptyFirst).toBeFocused()
+  for (const width of [320, 375, 390, 430, 1440]) {
+    await page.setViewportSize({ width, height: 812 })
+    const slots = inventory.getByRole('button', {
+      name: /Espaço [1-3]: equipar conquista/,
+    })
+    const boxes = await Promise.all(
+      (await slots.all()).map((slot) => slot.boundingBox()),
+    )
+    expect(boxes).toHaveLength(3)
+    for (const box of boxes) {
+      expect(box!.y).toBe(boxes[0]!.y)
+      expect(box!.width).toBeCloseTo(box!.height, 0)
+    }
+  }
+
+  await inventory
+    .getByRole('button', { name: 'Espaço 2: equipar conquista' })
+    .click()
+  await list.getByRole('button', { name: 'Equipar Pedra Fundamental' }).click()
+  await expect(
+    inventory.getByRole('button', { name: 'Espaço 2: Pedra Fundamental' }),
+  ).toBeFocused()
+  await inventory.getByRole('button', { name: 'Voltar' }).click()
+
+  await page.goto('/game/city')
+  await expect(notice).toBeHidden()
+  await page.getByRole('button', { name: 'Conquistas', exact: true }).click()
+  await list.getByRole('button', { name: 'Remover Pedra Fundamental' }).click()
+  await expect(
+    list.getByRole('button', { name: 'Equipar Pedra Fundamental' }),
+  ).toBeVisible()
+})
+
+test('chooses which achievement to replace when all three spaces are occupied', async ({
+  page,
+}) => {
+  await prepareCityPage(page)
+  await createCityPlayer(page)
+  await page.route('**/api/characters/me/achievements', async (route) => {
+    const response = await route.fetch()
+    const state = await response.json()
+    const [foundation] = state.achievements
+    await route.fulfill({
+      response,
+      json: {
+        ...state,
+        achievements: [
+          foundation,
+          ...['Jardineiro', 'Ferreiro', 'Explorador'].map((name, index) => ({
+            ...foundation,
+            id: 'fixture_' + index,
+            name,
+            equippedSlot: index + 1,
+          })),
+        ],
+      },
+    })
+  })
+  await page.goto('/game/city')
+  const trigger = page.getByRole('button', { name: 'Conquistas', exact: true })
+  const sheet = page.getByRole('dialog', { name: 'Conquistas' })
+  const equip = sheet.getByRole('button', { name: 'Equipar Pedra Fundamental' })
+  const replacement = page.getByRole('dialog', { name: 'Substituir conquista' })
+  await trigger.click()
+  await equip.click()
+  await expect(
+    replacement.getByRole('button', { name: /^Substituir / }),
+  ).toHaveCount(3)
+  await replacement.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(equip).toBeFocused()
+
+  await equip.click()
+  const [request] = await Promise.all([
+    page.waitForRequest('**/api/characters/me/achievements/equip'),
+    replacement.getByRole('button', { name: 'Substituir Ferreiro' }).click(),
+  ])
+  expect(request.postDataJSON()).toMatchObject({
+    achievementId: 'foundation_stone',
+    slot: 2,
+  })
+  await expect(replacement).toBeHidden()
+  await expect(
+    sheet.getByRole('button', { name: 'Remover Pedra Fundamental' }),
+  ).toBeVisible()
 })

@@ -42,3 +42,24 @@ export async function loginFixtureAccount(
   expect(login.status()).toBe(200)
   return suffix
 }
+
+export async function acknowledgeFixtureAchievements(
+  request: APIRequestContext,
+  origin: string,
+) {
+  const response = await request.get('/api/characters/me/achievements')
+  expect(response.status()).toBe(200)
+  const { characterId, revision, achievements } = await response.json()
+  const achievementIds = achievements
+    .filter((item: { acknowledged: boolean }) => !item.acknowledged)
+    .map((item: { id: string }) => item.id)
+  if (!achievementIds.length) return
+  const acknowledgement = await request.post(
+    '/api/characters/me/achievements/acknowledge',
+    {
+      headers: { origin },
+      data: { characterId, revision, achievementIds },
+    },
+  )
+  expect(acknowledgement.status()).toBe(200)
+}

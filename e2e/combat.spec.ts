@@ -9,7 +9,10 @@ import {
 } from '@playwright/test'
 import type { CombatResponse } from '../apps/web/src/features/game/combat/combat-api'
 import { createPool } from '../apps/api/src/database'
-import { loginFixtureAccount } from './account-fixture'
+import {
+  acknowledgeFixtureAchievements,
+  loginFixtureAccount,
+} from './account-fixture'
 
 async function fighter(
   page: Page,
@@ -29,6 +32,7 @@ async function fighter(
     data: { name, modelId: 'male-01', replaceCharacterId: null },
   })
   expect(created.status()).toBe(201)
+  await acknowledgeFixtureAchievements(page.request, origin)
   const id = (await created.json()).character.id
   if (setup !== 'default') {
     const pool = createPool(process.env.E2E_DATABASE_URL)
@@ -186,6 +190,17 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   })
   await expect(inventory).toBeVisible()
   await capture(page, 'inventario-sobre-recompensas')
+  await inventory
+    .getByRole('button', { name: 'Espaço 3: equipar conquista' })
+    .click()
+  await page
+    .getByRole('dialog', { name: 'Conquistas' })
+    .getByRole('button', { name: 'Equipar Pedra Fundamental' })
+    .click()
+  await expect(
+    inventory.getByRole('button', { name: 'Espaço 3: Pedra Fundamental' }),
+  ).toBeFocused()
+
   await inventory
     .getByRole('button', { name: /Espada Simples/ })
     .first()
