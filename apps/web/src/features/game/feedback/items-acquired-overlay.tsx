@@ -18,14 +18,12 @@ export function ItemsAcquiredOverlay({
   return (
     <FeedbackOverlay
       heading={single ? 'Item obtido' : 'Itens obtidos'}
-      closeLabel="Fechar feedback de itens"
       onClose={onClose}
       returnFocus={returnFocus}
     >
       <ul
         aria-label="Itens recebidos"
         className="relative z-10 mt-4 max-h-[55svh] space-y-3 overflow-y-auto"
-        onClick={onClose}
       >
         {items.map((item, index) => {
           const image = getItemImage(item.image)

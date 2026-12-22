@@ -151,10 +151,10 @@ test('builds equipment and a batch through the city blacksmith', async ({
   await expect(notice).toBeHidden()
   await capture('04-item-obtido')
   await acquired
-    .getByRole('button', { name: 'Fechar feedback de itens' })
+    .getByRole('button', { name: 'Toque para continuar' })
     .press('Enter')
   await expect(notice.getByText('Pedra Fundamental')).toBeVisible()
-  await notice.getByRole('button', { name: 'Continuar' }).click()
+  await notice.getByRole('button', { name: 'Toque para continuar' }).click()
   await expect(notice).toBeHidden()
   await expect(swordRow).toBeFocused()
 
@@ -167,7 +167,7 @@ test('builds equipment and a batch through the city blacksmith', async ({
   const batch = page.getByRole('dialog', { name: 'Itens obtidos' })
   await expect(batch.getByText('Fibra ×3', { exact: true })).toBeVisible()
   await batch
-    .getByRole('button', { name: 'Fechar feedback de itens' })
+    .getByRole('button', { name: 'Toque para continuar' })
     .press('Enter')
   await expect(catalog.getByRole('tab', { name: 'Materiais' })).toHaveAttribute(
     'aria-selected',

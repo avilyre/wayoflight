@@ -255,7 +255,6 @@ function GameContent({
       {combat.readiness === 'failed' && (
         <FeedbackOverlay
           heading="Conexão com o jogo indisponível"
-          closeLabel=""
           mode="temporary"
           onClose={() => {}}
         >

@@ -21,7 +21,6 @@ export function ActivityOverlay({
       subtitle={subtitle}
       heading={heading}
       mode="temporary"
-      closeLabel=""
       onClose={() => {}}
     >
       <div role="status" aria-label={statusLabel} tabIndex={-1} autoFocus>

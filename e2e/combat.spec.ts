@@ -234,7 +234,7 @@ test('claims a boss drop after clearing space without closing rewards', async ({
     .evaluateAll((buttons) =>
       buttons.some((button) => !(button as HTMLButtonElement).disabled),
     )
-  await rewards.getByRole('button', { name: 'Continuar' }).click()
+  await rewards.getByRole('button', { name: 'Toque para continuar' }).click()
   const abandon = page.getByRole('dialog', { name: 'Deixar itens para trás?' })
   if (hasPending)
     await abandon.getByRole('button', { name: 'Continuar' }).click()
@@ -638,9 +638,18 @@ test('recovers a chest reward when the committed response is lost', async ({
     }
   })
   await openRareChest(page)
+  const rewards = page.getByRole('dialog', { name: 'Recompensa do baú' })
+  await expect(rewards).toBeVisible()
   await expect(
-    page.getByRole('dialog', { name: 'Recompensa do baú' }),
-  ).toBeVisible()
+    rewards.getByRole('button', { name: 'Inventário' }),
+  ).toHaveAttribute('data-variant', 'outline')
+  const hint = rewards.getByRole('button', { name: 'Toque para continuar' })
+  await hint.focus()
+  await page.keyboard.press('Enter')
+  const abandon = page.getByRole('dialog', { name: 'Deixar itens para trás?' })
+  await expect(abandon).toBeVisible()
+  await abandon.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(hint).toBeFocused()
   expect(rewardIds).toEqual([rewardIds[0], rewardIds[0]])
   const pool = createPool(process.env.E2E_DATABASE_URL)
   try {
@@ -662,6 +671,9 @@ test('can retry a failed initial reward check', async ({ page, baseURL }) => {
   await fighter(page, baseURL!)
   const retry = page.getByRole('button', { name: 'Reconectar ao jogo' })
   await expect(retry).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Toque para continuar' }),
+  ).toHaveCount(0)
   const recovered = page.waitForResponse('**/me/rewards')
   await retry.click()
   expect((await recovered).ok()).toBe(true)

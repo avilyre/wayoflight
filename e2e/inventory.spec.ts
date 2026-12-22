@@ -634,9 +634,7 @@ test('validates progression and keeps excess stars at the level cap', async ({
   await expect(xp).toHaveText('0/40')
   await spend('130')
   await expect(overlay.getByText('4', { exact: true })).toBeVisible()
-  await overlay
-    .getByRole('button', { name: 'Fechar feedback de nível' })
-    .click()
+  await overlay.getByRole('button', { name: 'Toque para continuar' }).click()
   await expect(xp).toHaveText('30/80')
 
   await spend('8550')
