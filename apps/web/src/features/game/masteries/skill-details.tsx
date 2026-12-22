@@ -51,9 +51,28 @@ export function formatTurns(turns: number) {
   return `${turns} ${turns === 1 ? 'turno' : 'turnos'}`
 }
 
-export function SkillDescription({ children }: { children: string }) {
+export function SkillLevel({ level }: { level: number }) {
+  return (
+    <strong className="whitespace-nowrap font-bold text-[var(--text-secondary)]">
+      Nv. {level}
+    </strong>
+  )
+}
+
+export function SkillDescription({
+  children,
+  upgradeLevel,
+}: {
+  children: string
+  upgradeLevel?: number
+}) {
   return (
     <DetailDescription>
+      {upgradeLevel !== undefined && (
+        <>
+          <SkillLevel level={upgradeLevel} />:{' '}
+        </>
+      )}
       {children.split(/(\d+%)/).map((part, index) =>
         part.endsWith('%') ? (
           <span key={index} className="text-[var(--success)]">
@@ -109,15 +128,10 @@ export function SkillDetails({
       </summary>
       <div className="mt-2 space-y-1">
         <SkillDescription>{copy.effect(upgraded)}</SkillDescription>
-        {skill.upgrade !== undefined && 'upgrade' in copy && (
-          <Text as="p" variant="body-sm">
-            {upgraded
-              ? 'Aprimoramento adquirido'
-              : `Aprimoramento no nível ${skill.upgrade}`}
-          </Text>
-        )}
         {skill.upgrade !== undefined && !upgraded && 'upgrade' in copy && (
-          <SkillDescription>{copy.upgrade}</SkillDescription>
+          <SkillDescription upgradeLevel={skill.upgrade}>
+            {copy.upgrade}
+          </SkillDescription>
         )}
       </div>
     </details>

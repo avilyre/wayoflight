@@ -6,12 +6,14 @@ import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Panel } from '@/shared/ui/panel'
 import { Tabs } from '@/shared/ui/tabs'
 import { Text } from '@/shared/ui/text'
+import { DetailDescription } from '../detail-description'
 import { PlayerLevel } from '../player-status-display'
 import { ExperienceBar } from '../resource-bar'
 import {
   familyNames,
   formatTurns,
   SkillDescription,
+  SkillLevel,
   SkillIcon,
   skillCopy,
 } from './skill-details'
@@ -44,12 +46,10 @@ function WeaponLevel({ family, level }: { family: Family; level: number }) {
 function SkillDetailSheet({
   skill,
   level,
-  family,
   onClose,
 }: {
   skill: Skill
   level: number
-  family: Family
   onClose: () => void
 }) {
   const copy = skillCopy[skill.id]
@@ -74,39 +74,26 @@ function SkillDetailSheet({
           <Text as="h3" variant="label-mono">
             Tempo de recarga
           </Text>
-          <Text as="p" variant="body-sm">
-            {formatTurns(skill.cooldown)}
-          </Text>
+          <DetailDescription>{formatTurns(skill.cooldown)}</DetailDescription>
         </section>
         {level < skill.level && (
           <section className="space-y-1">
             <Text as="h3" variant="label-mono">
               Desbloqueio
             </Text>
-            <p>
-              <WeaponLevel level={skill.level} family={family} />
-            </p>
+            <DetailDescription>
+              <SkillLevel level={skill.level} />
+            </DetailDescription>
           </section>
         )}
-        {skill.upgrade !== undefined && 'upgrade' in copy && (
+        {skill.upgrade !== undefined && !upgraded && 'upgrade' in copy && (
           <section className="space-y-1">
             <Text as="h3" variant="label-mono">
               Aprimoramento
             </Text>
-            <p className="flex items-center">
-              <WeaponLevel level={skill.upgrade} family={family} />
-              {upgraded && (
-                <Text
-                  as="span"
-                  variant="body-sm"
-                  tone="success"
-                  className="ml-1"
-                >
-                  · Adquirido
-                </Text>
-              )}
-            </p>
-            {!upgraded && <SkillDescription>{copy.upgrade}</SkillDescription>}
+            <SkillDescription upgradeLevel={skill.upgrade}>
+              {copy.upgrade}
+            </SkillDescription>
           </section>
         )}
       </div>
@@ -128,7 +115,6 @@ export function MasterySheet({
   const [detail, setDetail] = useState<{
     skill: Skill
     level: number
-    family: Family
   } | null>(null)
 
   return (
@@ -209,7 +195,6 @@ export function MasterySheet({
                         setDetail({
                           skill,
                           level: mastery.level,
-                          family: mastery.family,
                         })
                       }
                     />

@@ -804,7 +804,11 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
   await expect(
     lockedDetail.getByRole('heading', { name: 'Desbloqueio' }),
   ).toBeVisible()
-  await expect(lockedDetail.getByText('Nv. 5')).toBeVisible()
+  for (const label of ['Nv. 5', 'Nv. 7']) {
+    const level = lockedDetail.getByText(label, { exact: true })
+    await expect(level).toHaveCSS('color', 'rgb(198, 169, 137)')
+    await expect(level).toHaveCSS('font-weight', '700')
+  }
   await expect(
     lockedDetail.getByRole('heading', { name: 'Tempo de recarga' }),
   ).toBeVisible()
@@ -814,7 +818,9 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
   await expect(
     lockedDetail.getByRole('heading', { name: 'Aprimoramento' }),
   ).toBeVisible()
-  await expect(lockedDetail.getByText('Nv. 7')).toBeVisible()
+  await expect(
+    lockedDetail.getByText('Nv. 7: A redução sobe para 85%.', { exact: true }),
+  ).toHaveCSS('color', 'rgb(150, 121, 95)')
   const benefit = lockedDetail.getByText('75%', { exact: true })
   await expect(benefit).toHaveCSS('color', 'rgb(117, 154, 40)')
   await capture(page, 'mastery-skill-320')
@@ -827,6 +833,9 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
     await masteries.getByRole('button', { name: new RegExp(name) }).click()
     const detail = page.getByRole('dialog', { name, exact: true })
     await expect(detail.getByText(value, { exact: true })).toBeVisible()
+    await expect(
+      detail.getByRole('heading', { name: 'Aprimoramento' }),
+    ).toHaveCount(0)
     await page.keyboard.press('Escape')
   }
   for (const width of [375, 430, 768, 1440]) {
@@ -855,8 +864,7 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
   const upgradedDetail = page.getByRole('dialog', { name: 'Disparo Preciso' })
   await expect(
     upgradedDetail.getByRole('heading', { name: 'Aprimoramento' }),
-  ).toBeVisible()
-  await expect(upgradedDetail.getByText(/Adquirido/)).toBeVisible()
+  ).toHaveCount(0)
   await expect(upgradedDetail.getByText('150%', { exact: true })).toBeVisible()
   await expect(upgradedDetail.getByText('135%', { exact: true })).toHaveCount(0)
   await expect(
@@ -872,6 +880,9 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
     await masteries.getByRole('button', { name: new RegExp(name) }).click()
     const detail = page.getByRole('dialog', { name, exact: true })
     await expect(detail.getByText(value, { exact: true })).toBeVisible()
+    await expect(
+      detail.getByRole('heading', { name: 'Aprimoramento' }),
+    ).toHaveCount(0)
     await page.keyboard.press('Escape')
   }
   await expect(masteries.getByRole('tab', { name: 'Arco' })).toHaveAttribute(
