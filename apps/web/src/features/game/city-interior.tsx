@@ -3,6 +3,7 @@ import { CraftingSheet } from './crafting/crafting-sheet'
 import { GamePlayerContext } from './game-player'
 import { Link } from 'react-router'
 import { getGameImage } from '@/shared/lib/game-images'
+import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Separator } from '@/shared/ui/separator'
 import { indoorLocations } from './city-content'
 import { CityHeader } from './city-header'
@@ -11,7 +12,8 @@ import { LocationCard } from './location-card'
 
 export function CityInterior() {
   const game = useContext(GamePlayerContext)
-  const [blacksmithOpen, setBlacksmithOpen] = useState(false)
+  const [openLocation, setOpenLocation] = useState<'market' | 'blacksmith'>()
+  const closeLocation = () => setOpenLocation(undefined)
   return (
     <div className="city-area city-area-interior">
       <CityHeader
@@ -43,7 +45,11 @@ export function CityInterior() {
             iconPosition="left"
             titleClassName="text-lg"
           />
-          <LocationCard {...indoorLocations.market} className="min-h-64" />
+          <LocationCard
+            {...indoorLocations.market}
+            onClick={game ? () => setOpenLocation('market') : undefined}
+            className="min-h-64"
+          />
           <LocationCard
             {...indoorLocations.missions}
             className="min-h-64"
@@ -51,15 +57,29 @@ export function CityInterior() {
           />
           <LocationCard
             {...indoorLocations.blacksmith}
-            onClick={game ? () => setBlacksmithOpen(true) : undefined}
+            onClick={() => setOpenLocation('blacksmith')}
             className="col-span-2 min-h-32"
             iconPosition="left"
             titleClassName="text-[22px]"
           />
         </section>
       </div>
-      {blacksmithOpen && game && (
-        <CraftingSheet game={game} onClose={() => setBlacksmithOpen(false)} />
+      {openLocation === 'market' && game && (
+        <CraftingSheet
+          game={game}
+          location={indoorLocations.market}
+          onClose={closeLocation}
+        />
+      )}
+      {openLocation === 'blacksmith' && (
+        <BottomSheet
+          open
+          size="expanded"
+          title={indoorLocations.blacksmith.title}
+          onClose={closeLocation}
+        >
+          {null}
+        </BottomSheet>
       )}
     </div>
   )

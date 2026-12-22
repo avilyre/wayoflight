@@ -73,9 +73,7 @@ it('presents grants in order and ignores empty grants', () => {
   expect(screen.getByRole('dialog', { name: 'Item obtido' })).toBeTruthy()
   expect(screen.getByText('Folhas ×1')).toBeTruthy()
   expect(screen.queryByText('Espada', { exact: true })).toBeNull()
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Fechar feedback de itens' }),
-  )
+  fireEvent.click(screen.getByRole('button', { name: 'Toque para continuar' }))
   expect(screen.getByRole('dialog', { name: 'Itens obtidos' })).toBeTruthy()
   expect(screen.getByText('Folhas ×2')).toBeTruthy()
   expect(screen.getByText('Espada', { exact: true })).toBeTruthy()

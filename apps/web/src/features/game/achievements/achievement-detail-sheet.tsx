@@ -36,7 +36,7 @@ export function AchievementDetailSheet({
       }
       footerRight={
         <Button
-          variant="solid"
+          variant={achievement.equippedSlot === null ? 'solid' : 'outline'}
           disabled={pending !== undefined}
           loading={pending === achievement.id}
           loadingLabel={`Atualizando ${achievement.name}`}

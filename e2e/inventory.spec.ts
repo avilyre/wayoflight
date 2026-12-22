@@ -129,7 +129,7 @@ test('renders the inventory fixture and persists equipment across reloads', asyn
   await expect(bag.getByText('6 itens')).toBeVisible()
   await expect(items.getByRole('listitem')).toHaveCount(10)
   await expect(items.getByRole('button')).toHaveCount(6)
-  const potions = items.getByRole('button', { name: /Poção de Vida/ })
+  const potions = items.getByRole('button', { name: /Poção P/ })
   const count = potions.getByText('x5')
   await expect(count).toBeVisible()
   await expect(count).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
@@ -248,9 +248,9 @@ test('consumes and discards selected quantities with confirmation and persistenc
     .getByRole('dialog', { name: 'Armadura Simples' })
     .getByRole('button', { name: 'Equipar' })
     .click()
-  const potions = items.getByRole('button', { name: /Poção de Vida/ })
+  const potions = items.getByRole('button', { name: /Poção P/ })
   await potions.click()
-  const potion = page.getByRole('dialog', { name: 'Poção de Vida' })
+  const potion = page.getByRole('dialog', { name: 'Poção P' })
   const selection = potion.getByLabel('Quantidade selecionada')
   const slider = potion.getByRole('slider', {
     name: 'Quantidade',
@@ -293,7 +293,7 @@ test('consumes and discards selected quantities with confirmation and persistenc
   await capture(page, '14-pocao-slider-dois-320')
   await use.click()
   const consumeTwo = page.getByRole('dialog', { name: 'Consumir itens?' })
-  await expect(consumeTwo).toHaveAccessibleDescription('Poção de Vida x2')
+  await expect(consumeTwo).toHaveAccessibleDescription('Poção P x2')
   await capture(page, '15-confirmacao-consumo-320')
   await page.keyboard.press('Escape')
   await expect(use).toBeFocused()
@@ -343,7 +343,7 @@ test('consumes and discards selected quantities with confirmation and persistenc
   const confirm = page.getByRole('dialog', { name: 'Descartar itens?' })
   const cancel = confirm.getByRole('button', { name: 'Cancelar' })
   await expect(cancel).toBeFocused()
-  await expect(confirm).toHaveAccessibleDescription('Poção de Vida x2')
+  await expect(confirm).toHaveAccessibleDescription('Poção P x2')
   await capture(page, '07-confirmacao-descarte-320')
   await page.keyboard.press('Escape')
   await expect(discardPotion).toBeFocused()
@@ -420,6 +420,9 @@ test('confirms equipment discard and persists the result', async ({
   await sword.getByRole('button', { name: 'Descartar' }).click()
   const single = page.getByRole('dialog', { name: 'Descartar item?' })
   await expect(single).toHaveAccessibleDescription('Espada Simples')
+  await expect(
+    single.getByRole('button', { name: 'Descartar' }),
+  ).toHaveAttribute('data-variant', 'outline')
   await capture(page, '09-descarte-equipamento-375')
 
   const gate = Promise.withResolvers<void>()
@@ -467,8 +470,8 @@ test('caps healing at maximum HP and keeps the remaining potion', async ({
   page,
 }) => {
   const { items } = await openInventory(page)
-  await items.getByRole('button', { name: /Poção de Vida/ }).click()
-  const potion = page.getByRole('dialog', { name: 'Poção de Vida' })
+  await items.getByRole('button', { name: /Poção P/ }).click()
+  const potion = page.getByRole('dialog', { name: 'Poção P' })
   const slider = potion.getByRole('slider', {
     name: 'Quantidade',
   })
@@ -484,7 +487,7 @@ test('caps healing at maximum HP and keeps the remaining potion', async ({
     await expect(slider).toHaveAttribute('max', String(5 - used))
   }
   await use.click()
-  await expect(consumeOne).toHaveAccessibleDescription('Poção de Vida x1')
+  await expect(consumeOne).toHaveAccessibleDescription('Poção P x1')
   await capture(page, '13-pocao-cura-parcial-320')
   await consumeOne.getByRole('button', { name: 'Consumir' }).click()
   await expect(use).toBeDisabled()
@@ -500,8 +503,8 @@ test('refreshes a stale confirmation when an item disappears in another session'
   baseURL,
 }) => {
   const { items, bag } = await openInventory(page)
-  await items.getByRole('button', { name: /Poção de Vida/ }).click()
-  const potion = page.getByRole('dialog', { name: 'Poção de Vida' })
+  await items.getByRole('button', { name: /Poção P/ }).click()
+  const potion = page.getByRole('dialog', { name: 'Poção P' })
   await potion.getByRole('button', { name: 'Consumir' }).click()
   const confirm = page.getByRole('dialog', { name: 'Consumir item?' })
   const { character } = await (
@@ -536,8 +539,8 @@ test('reconciles a committed consumption after losing the response', async ({
   page,
 }) => {
   const { items } = await openInventory(page)
-  await items.getByRole('button', { name: /Poção de Vida/ }).click()
-  const potion = page.getByRole('dialog', { name: 'Poção de Vida' })
+  await items.getByRole('button', { name: /Poção P/ }).click()
+  const potion = page.getByRole('dialog', { name: 'Poção P' })
   let attempts = 0
   await page.route('**/inventory/use', async (route) => {
     attempts++
@@ -634,9 +637,7 @@ test('validates progression and keeps excess stars at the level cap', async ({
   await expect(xp).toHaveText('0/40')
   await spend('130')
   await expect(overlay.getByText('4', { exact: true })).toBeVisible()
-  await overlay
-    .getByRole('button', { name: 'Fechar feedback de nível' })
-    .click()
+  await overlay.getByRole('button', { name: 'Toque para continuar' }).click()
   await expect(xp).toHaveText('30/80')
 
   await spend('8550')
@@ -704,6 +705,7 @@ test('shows one close action when unequipping with a full backpack', async ({
   await gear.getByRole('button', { name: 'Espada Simples' }).click()
   const detail = page.getByRole('dialog', { name: 'Espada Simples' })
   const unequip = detail.getByRole('button', { name: 'Desequipar' })
+  await expect(unequip).toHaveAttribute('data-variant', 'outline')
   const requests: string[] = []
   page.on('request', (request) => {
     if (request.url().endsWith('/inventory/unequip'))

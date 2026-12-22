@@ -7,6 +7,7 @@ type ConfirmationModalProps = {
   children: ReactNode
   cancelLabel: string
   danger?: boolean
+  confirmVariant?: 'solid' | 'outline'
   loading?: boolean
   loadingLabel?: string
   onCancel: () => void
@@ -22,6 +23,7 @@ export function ConfirmationModal({
   confirmLabel,
   cancelLabel,
   danger,
+  confirmVariant = 'solid',
   loading,
   loadingLabel,
   onConfirm,
@@ -74,7 +76,7 @@ export function ConfirmationModal({
           <Button
             ref={cancel}
             type="button"
-            variant={confirmLabel === undefined ? 'solid' : 'outline'}
+            variant="outline"
             onClick={onCancel}
             disabled={loading}
           >
@@ -83,10 +85,12 @@ export function ConfirmationModal({
           {confirmLabel !== undefined && (
             <Button
               type="button"
-              variant="solid"
+              variant={confirmVariant}
               className={
                 danger
-                  ? '[--button-background:var(--danger)] [--button-foreground:var(--text-primary)]'
+                  ? confirmVariant === 'outline'
+                    ? 'border-[var(--danger)]'
+                    : '[--button-background:var(--danger)] [--button-foreground:var(--text-primary)]'
                   : undefined
               }
               onClick={onConfirm}

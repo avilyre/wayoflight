@@ -107,10 +107,16 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     )
     await expect(main.getByRole('article').getByRole('heading')).toHaveText([
       'Chat',
-      'Mercado',
       'Missões',
     ])
-    await expect(main.getByRole('button', { name: /^Ferreiro / })).toBeVisible()
+    await expect(
+      main.getByRole('button', {
+        name: 'Mercado Construa, compre e venda equipamentos.',
+      }),
+    ).toBeVisible()
+    await expect(
+      main.getByRole('button', { name: 'Ferreiro Evolua seus equipamentos.' }),
+    ).toBeVisible()
     await expect(main.getByRole('link')).toHaveCount(1)
     await expect(shortcuts.getByRole('button')).toHaveCount(5)
     const mail = shortcuts.getByRole('button', { name: 'Correio', exact: true })
@@ -886,7 +892,9 @@ test('equips the inaugural achievement and manages it in the inventory and city'
   await detail.getByRole('button', { name: 'Voltar' }).click()
   await expect(equipped).toBeFocused()
   await equipped.click()
-  await detail.getByRole('button', { name: 'Remover', exact: true }).click()
+  const remove = detail.getByRole('button', { name: 'Remover', exact: true })
+  await expect(remove).toHaveAttribute('data-variant', 'outline')
+  await remove.click()
   await expect(detail).toBeHidden()
   const emptyFirst = inventory.getByRole('button', {
     name: 'Espaço 1: equipar conquista',

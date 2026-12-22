@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { ContinueHint } from './continue-hint'
 import { Text } from './text'
 
 export function FeedbackOverlay({
   heading,
   subtitle = 'Atualização',
-  closeLabel,
+  dismissDisabled = false,
   children,
   onClose,
   returnFocus,
@@ -12,7 +13,7 @@ export function FeedbackOverlay({
 }: {
   heading: string
   subtitle?: string
-  closeLabel: string
+  dismissDisabled?: boolean
   children: ReactNode
   onClose: () => void
   returnFocus?: HTMLElement
@@ -20,6 +21,8 @@ export function FeedbackOverlay({
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useId()
+  const pointerStart = useRef<{ x: number; y: number } | null>(null)
+  const canDismiss = mode !== 'temporary' && !dismissDisabled
   useEffect(() => {
     const element = dialog.current
     if (!element) return
@@ -46,13 +49,31 @@ export function FeedbackOverlay({
     <dialog
       ref={dialog}
       aria-labelledby={title}
-      className="feedback-overlay fixed inset-0 m-auto w-[calc(100%-2.5rem)] max-w-sm bg-transparent text-[var(--text-primary)]"
+      className="feedback-overlay fixed inset-0 m-auto w-[calc(100%-2.5rem)] max-w-sm bg-transparent text-[var(--text-primary)] [&_button:disabled]:pointer-events-auto"
       onCancel={(event) => {
         event.preventDefault()
-        if (mode !== 'temporary') onClose()
+        if (canDismiss) onClose()
+      }}
+      onPointerDown={(event) => {
+        pointerStart.current = { x: event.clientX, y: event.clientY }
+      }}
+      onPointerCancel={() => {
+        pointerStart.current = null
       }}
       onClick={(event) => {
-        if (mode !== 'temporary' && event.target === event.currentTarget)
+        const start = pointerStart.current
+        pointerStart.current = null
+        if (
+          !canDismiss ||
+          !start ||
+          !(event.target instanceof Element) ||
+          event.target.closest(
+            'button, a, input, select, textarea, [role="button"]',
+          )
+        )
+          return
+
+        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 8)
           onClose()
       }}
     >
@@ -70,15 +91,10 @@ export function FeedbackOverlay({
           {heading}
         </Text>
         {children}
+        {mode !== 'temporary' && (
+          <ContinueHint onContinue={onClose} disabled={!canDismiss} />
+        )}
       </div>
-      {mode === 'informative' && (
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute inset-0 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--gold-primary)]"
-          aria-label={closeLabel}
-        />
-      )}
     </dialog>
   )
 }

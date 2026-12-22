@@ -20,11 +20,7 @@ export function LevelUpOverlay({
   ] as const
 
   return (
-    <FeedbackOverlay
-      heading="Novo nível"
-      closeLabel="Fechar feedback de nível"
-      onClose={onClose}
-    >
+    <FeedbackOverlay heading="Novo nível" onClose={onClose}>
       <span className="mt-3 block font-[family-name:var(--font-display)] text-7xl leading-none font-extrabold tabular-nums">
         {after.level}
       </span>

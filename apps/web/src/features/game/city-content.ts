@@ -21,7 +21,7 @@ export const indoorLocations = {
   market: {
     image: 'city/market',
     title: 'Mercado',
-    description: 'Compre e venda equipamentos.',
+    description: 'Construa, compre e venda equipamentos.',
     icon: 'interface/treasure',
   },
   missions: {
@@ -33,7 +33,7 @@ export const indoorLocations = {
   blacksmith: {
     image: 'city/blacksmith',
     title: 'Ferreiro',
-    description: 'Construa equipamentos, materiais e consumíveis.',
+    description: 'Evolua seus equipamentos.',
     icon: 'interface/anvil',
   },
 } satisfies Record<string, LocationArtwork>

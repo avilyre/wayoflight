@@ -88,11 +88,9 @@ export function CraftItemDetail({
             disabled={!fresh || pending}
           />
         )}
-      {fresh && (missing || bagFull) && (
+      {fresh && !missing && bagFull && (
         <Text as="p" variant="body-sm" tone="tertiary">
-          {missing
-            ? 'Materiais insuficientes.'
-            : 'A mochila não tem espaço para esta quantidade.'}
+          A mochila não tem espaço para esta quantidade.
         </Text>
       )}
     </ItemDetails>

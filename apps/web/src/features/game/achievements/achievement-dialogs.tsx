@@ -2,7 +2,6 @@ import { AchievementDetailSheet } from './achievement-detail-sheet'
 import { useState } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
-import { Button } from '@/shared/ui/button'
 import { ConfirmationModal } from '@/shared/ui/confirmation-modal'
 import { FeedbackOverlay } from '@/shared/ui/feedback-overlay'
 import { Text } from '@/shared/ui/text'
@@ -151,8 +150,8 @@ export function AchievementDialogs({
       {showNotice && (
         <FeedbackOverlay
           heading={notice.length === 1 ? 'Nova conquista' : 'Novas conquistas'}
-          closeLabel="Continuar"
           mode="interactive"
+          dismissDisabled={pending !== undefined || Boolean(replacement)}
           onClose={() => void dismissNotice()}
         >
           <ul className="mt-4 space-y-2" role="list">
@@ -171,15 +170,6 @@ export function AchievementDialogs({
               </li>
             ))}
           </ul>
-          <Button
-            className="mt-4"
-            data-feedback-focus
-            disabled={pending !== undefined}
-            loading={pending === 'acknowledge'}
-            onClick={() => void dismissNotice()}
-          >
-            Continuar
-          </Button>
         </FeedbackOverlay>
       )}
       {detail && (

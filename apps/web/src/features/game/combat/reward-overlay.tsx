@@ -1,5 +1,3 @@
-import { cn } from '@/shared/lib/cn'
-import { Separator } from '@/shared/ui/separator'
 import { useRef, useState } from 'react'
 import { getGameImage, getItemImage } from '@/shared/lib/game-images'
 import { formatItemLabel } from '@/shared/lib/item-label'
@@ -8,7 +6,6 @@ import { FeedbackOverlay } from '@/shared/ui/feedback-overlay'
 import { ListEntry } from '@/shared/ui/list-entry'
 import { Button } from '@/shared/ui/button'
 import { ConfirmationModal } from '@/shared/ui/confirmation-modal'
-import { InventoryButton } from '../player-navbar'
 import { gameCommand, type RewardResponse, type Reward } from './combat-api'
 
 export function RewardOverlay({
@@ -57,10 +54,10 @@ export function RewardOverlay({
     <>
       <FeedbackOverlay
         mode="interactive"
+        dismissDisabled={pending !== undefined}
         heading={
           reward.source === 'combat' ? 'Recompensas' : 'Recompensa do baú'
         }
-        closeLabel="Fechar recompensas"
         onClose={close}
       >
         <ul
@@ -93,7 +90,7 @@ export function RewardOverlay({
                 title={formatItemLabel(item)}
                 action={
                   <Button
-                    variant="outline"
+                    variant="solid"
                     size="sm"
                     disabled={item.claimed || pending !== undefined}
                     loading={pending === item.id}
@@ -108,36 +105,18 @@ export function RewardOverlay({
             </li>
           ))}
         </ul>
-        {reward.source === 'combat' && (
-          <Separator className="my-6 opacity-70" />
-        )}
-        <footer
-          className={cn(
-            'flex items-center justify-center gap-3',
-            reward.source === 'chest' && 'mt-4',
-          )}
-        >
-          {reward.source === 'combat' ? (
-            <Button
-              variant="outline"
-              onClick={onInventory}
-              disabled={pending !== undefined}
-            >
-              <img
-                src={getGameImage('interface', 'backpack')}
-                alt=""
-                className="size-5 object-contain"
-              />
-              Inventário
-            </Button>
-          ) : (
-            <InventoryButton
-              onClick={onInventory}
-              disabled={pending !== undefined}
+        <footer className="mt-4 flex justify-center">
+          <Button
+            variant="outline"
+            onClick={onInventory}
+            disabled={pending !== undefined}
+          >
+            <img
+              src={getGameImage('interface', 'backpack')}
+              alt=""
+              className="size-5 object-contain"
             />
-          )}
-          <Button disabled={pending !== undefined} onClick={close}>
-            Continuar
+            Inventário
           </Button>
         </footer>
       </FeedbackOverlay>

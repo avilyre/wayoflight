@@ -6,7 +6,7 @@ import { ListEntry } from '@/shared/ui/list-entry'
 import { Panel } from '@/shared/ui/panel'
 import { Tabs } from '@/shared/ui/tabs'
 import { Text } from '@/shared/ui/text'
-import { indoorLocations } from '../city-content'
+import type { LocationArtwork } from '../city-content'
 import { ActivityOverlay } from '../feedback/activity-overlay'
 import type { GamePlayer } from '../game-player'
 import { CraftItemDetail } from './craft-item-detail'
@@ -15,9 +15,11 @@ import { useCrafting } from './use-crafting'
 
 export function CraftingSheet({
   game,
+  location,
   onClose,
 }: {
   game: GamePlayer
+  location: LocationArtwork
   onClose: () => void
 }) {
   const { catalog, fresh, loadError, reload, constructing, craft } =
@@ -30,7 +32,6 @@ export function CraftingSheet({
   const recipe =
     catalog?.recipes.find(({ id }) => id === selection?.recipe.id) ??
     selection?.recipe
-  const blacksmith = indoorLocations.blacksmith
 
   return (
     <>
@@ -38,22 +39,24 @@ export function CraftingSheet({
         <BottomSheet
           open
           size="expanded"
-          title="Ferreiro"
+          title={location.title}
           eyebrow="Construção"
           onClose={onClose}
           contentKey={tab}
           icon={
-            <Panel
-              variant="muted"
-              padded={false}
-              className="grid size-12 shrink-0 place-items-center"
-            >
-              <img
-                src={resolveGameImage(blacksmith.icon)}
-                alt=""
-                className="size-10 object-contain"
-              />
-            </Panel>
+            location.icon && (
+              <Panel
+                variant="muted"
+                padded={false}
+                className="grid size-12 shrink-0 place-items-center"
+              >
+                <img
+                  src={resolveGameImage(location.icon)}
+                  alt=""
+                  className="size-10 object-contain"
+                />
+              </Panel>
+            )
           }
           tabs={
             <Tabs.List
@@ -138,8 +141,8 @@ export function CraftingSheet({
         <ActivityOverlay
           subtitle="Construindo"
           heading={constructing.item.name}
-          image={resolveGameImage(blacksmith.image)}
-          imageAlt={blacksmith.title}
+          image={resolveGameImage(location.image)}
+          imageAlt={location.title}
           statusLabel="Construindo item"
         />
       )}

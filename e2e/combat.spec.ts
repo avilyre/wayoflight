@@ -161,9 +161,25 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   await attack.click()
 
   const rewards = page.getByRole('dialog', { name: 'Recompensas', exact: true })
+  const continueHint = rewards.getByRole('button', {
+    name: 'Toque para continuar',
+  })
+  await expect(continueHint).toBeVisible()
+  await expect(continueHint.locator('[data-slot="separator"]')).toHaveCount(2)
   await expect(
-    rewards.locator('ul + [data-slot="separator"] + footer'),
-  ).toBeVisible()
+    rewards.getByRole('button', { name: 'Continuar', exact: true }),
+  ).toHaveCount(0)
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await expect(continueHint).toBeInViewport()
+    const hintBounds = (await continueHint.boundingBox())!
+    const footerBounds = (await rewards.locator('footer').boundingBox())!
+    expect(hintBounds.y).toBeGreaterThan(footerBounds.y + footerBounds.height)
+  }
+  await page.setViewportSize({ width: 375, height: 812 })
   const inventoryButton = rewards.getByRole('button', {
     name: 'Inventário',
     exact: true,
@@ -177,6 +193,7 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   await expect(rewards.getByText(/^Ouro ×/)).toBeVisible()
   const claim = rewards.getByRole('button', { name: 'Pegar Baú Raro' })
   await expect(claim).toBeEnabled({ timeout: 12_000 })
+  await expect(claim).toHaveAttribute('data-variant', 'solid')
   await capture(page, 'recompensas-mobile')
   await claim.click()
   await expect(page.getByText('A mochila está cheia.')).toBeVisible()
@@ -234,7 +251,7 @@ test('claims a boss drop after clearing space without closing rewards', async ({
     .evaluateAll((buttons) =>
       buttons.some((button) => !(button as HTMLButtonElement).disabled),
     )
-  await rewards.getByRole('button', { name: 'Continuar' }).click()
+  await rewards.getByRole('button', { name: 'Toque para continuar' }).click()
   const abandon = page.getByRole('dialog', { name: 'Deixar itens para trás?' })
   if (hasPending)
     await abandon.getByRole('button', { name: 'Continuar' }).click()
@@ -458,9 +475,9 @@ test('plays the healing wave over the inventory after consuming a potion', async
   await page.getByRole('button', { name: 'Inventário', exact: true }).click()
   await page
     .getByRole('dialog', { name: 'Inventário' })
-    .getByRole('button', { name: /Poção de Vida/ })
+    .getByRole('button', { name: /Poção P/ })
     .click()
-  const potion = page.getByRole('dialog', { name: 'Poção de Vida' })
+  const potion = page.getByRole('dialog', { name: 'Poção P' })
   await potion.getByRole('button', { name: 'Consumir' }).click()
   await page
     .getByRole('dialog', { name: 'Consumir item?' })
@@ -518,10 +535,10 @@ test('heals during combat and dismisses a successful escape over the origin', as
   await page.getByRole('button', { name: 'Inventário', exact: true }).click()
   await page
     .getByRole('dialog', { name: 'Inventário' })
-    .getByRole('button', { name: /Poção de Vida/ })
+    .getByRole('button', { name: /Poção P/ })
     .click()
   await page
-    .getByRole('dialog', { name: 'Poção de Vida' })
+    .getByRole('dialog', { name: 'Poção P' })
     .getByRole('button', { name: 'Consumir' })
     .click()
   await page
@@ -638,9 +655,18 @@ test('recovers a chest reward when the committed response is lost', async ({
     }
   })
   await openRareChest(page)
+  const rewards = page.getByRole('dialog', { name: 'Recompensa do baú' })
+  await expect(rewards).toBeVisible()
   await expect(
-    page.getByRole('dialog', { name: 'Recompensa do baú' }),
-  ).toBeVisible()
+    rewards.getByRole('button', { name: 'Inventário' }),
+  ).toHaveAttribute('data-variant', 'outline')
+  const hint = rewards.getByRole('button', { name: 'Toque para continuar' })
+  await hint.focus()
+  await page.keyboard.press('Enter')
+  const abandon = page.getByRole('dialog', { name: 'Deixar itens para trás?' })
+  await expect(abandon).toBeVisible()
+  await abandon.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(hint).toBeFocused()
   expect(rewardIds).toEqual([rewardIds[0], rewardIds[0]])
   const pool = createPool(process.env.E2E_DATABASE_URL)
   try {
@@ -662,6 +688,9 @@ test('can retry a failed initial reward check', async ({ page, baseURL }) => {
   await fighter(page, baseURL!)
   const retry = page.getByRole('button', { name: 'Reconectar ao jogo' })
   await expect(retry).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Toque para continuar' }),
+  ).toHaveCount(0)
   const recovered = page.waitForResponse('**/me/rewards')
   await retry.click()
   expect((await recovered).ok()).toBe(true)

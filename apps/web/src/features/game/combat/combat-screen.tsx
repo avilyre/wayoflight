@@ -93,7 +93,7 @@ export function CombatScreen({
                 </Button>
               )}
               <Button
-                variant={result === 'won' ? 'outline' : 'solid'}
+                variant={result === 'won' ? 'solid' : 'outline'}
                 onClick={combat.finish}
               >
                 {result === 'lost' ? 'Voltar aos arredores' : 'Continuar'}

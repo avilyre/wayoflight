@@ -25,7 +25,7 @@ const messages: Record<string, string> = {
 function reportError(error: unknown) {
   const code = error instanceof CraftRequestError ? error.code : 'CRF-05'
   toast.error(
-    messages[code] ?? 'Não foi possível concluir a solicitação do Ferreiro.',
+    messages[code] ?? 'Não foi possível concluir a solicitação de construção.',
     { description: code, toasterId: 'gathering' },
   )
   return code
