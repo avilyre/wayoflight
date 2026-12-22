@@ -12,7 +12,7 @@ export function SkillSlots({
   onOpen: () => void
 }) {
   return (
-    <InventorySection title="Habilidades">
+    <InventorySection title="Habilidades" defaultOpen>
       <div className="grid grid-cols-3 gap-1 min-[375px]:gap-2">
         {[0, 1, 2].map((index) => {
           const skill = mastery?.skills[index]
@@ -34,7 +34,7 @@ export function SkillSlots({
               {skill && (
                 <SkillIcon
                   id={skill.id}
-                  className="size-3/4 rounded-full object-contain"
+                  className="size-full rounded-full object-cover"
                 />
               )}
               {locked && <LockedIconOverlay />}

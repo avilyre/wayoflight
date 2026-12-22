@@ -730,7 +730,7 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
   })
   const masteries = page.getByRole('dialog', { name: 'Maestrias', exact: true })
 
-  await skills.click()
+  await expect(skills).toHaveAttribute('aria-expanded', 'true')
   const emptySlots = inventory.getByRole('button', {
     name: /Espaço de habilidade \d vazio/,
   })
@@ -758,7 +758,7 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
 
   await page.reload()
   await page.getByRole('button', { name: 'Inventário', exact: true }).click()
-  await skills.click()
+  await expect(skills).toHaveAttribute('aria-expanded', 'true')
   await expect(
     inventory.getByRole('button', { name: 'Maestrias', exact: true }),
   ).toHaveCount(0)
@@ -778,9 +778,27 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
   await openMasteries.click()
   await expect(masteries.locator('img[src$="/masteries.webp"]')).toBeVisible()
   await expect(masteries.locator('img[src$="/padlock.webp"]')).toHaveCount(2)
-  await expect(masteries.getByText('Espada · Nv. 4')).toBeVisible()
+  await expect(
+    masteries.getByRole('heading', { name: 'Nível de Maestrias' }),
+  ).toBeVisible()
+  await expect(masteries.getByText('Nv. 4')).toBeVisible()
   await expect(masteries.getByText('Requer nível 5')).toBeVisible()
   await capture(page, 'mastery-sword-320')
+  const locked = masteries.getByRole('button', { name: /Postura Defensiva/ })
+  await locked.press('Enter')
+  const lockedDetail = page.getByRole('dialog', { name: 'Postura Defensiva' })
+  await expect(
+    lockedDetail.getByText('Habilidade', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    lockedDetail.locator('header img[src$="/defensive_stance.webp"]'),
+  ).toBeVisible()
+  await expect(lockedDetail.getByText('Requer nível 5')).toBeVisible()
+  await expect(lockedDetail.getByText('Recarga de 3 ações')).toBeVisible()
+  await expect(lockedDetail.getByText(/Aprimoramento no nível 7/)).toBeVisible()
+  await capture(page, 'mastery-skill-320')
+  await page.keyboard.press('Escape')
+  await expect(locked).toBeFocused()
   for (const width of [375, 430, 768, 1440]) {
     await page.setViewportSize({ width, height: 812 })
     await expect(masteries.getByRole('tab', { name: 'Arco' })).toBeInViewport()
@@ -789,11 +807,25 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
         (element) => element.scrollWidth <= element.clientWidth,
       ),
     ).toBe(true)
+    await capture(page, `mastery-sword-${width}`)
   }
   await page.setViewportSize({ width: 375, height: 812 })
   await masteries.getByRole('tab', { name: 'Arco' }).click()
   await expect(masteries.getByText('Domínio completo')).toBeVisible()
   await capture(page, 'mastery-bow-375')
+  const upgraded = masteries.getByRole('button', { name: /Disparo Preciso/ })
+  await upgraded.click()
+  const upgradedDetail = page.getByRole('dialog', { name: 'Disparo Preciso' })
+  await expect(
+    upgradedDetail.getByText(/Aprimoramento adquirido/),
+  ).toBeVisible()
+  await expect(upgradedDetail.getByText(/Causa 135%/)).toBeVisible()
+  await upgradedDetail.getByRole('button', { name: 'Voltar' }).click()
+  await expect(upgraded).toBeFocused()
+  await expect(masteries.getByRole('tab', { name: 'Arco' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
   await page.keyboard.press('Escape')
   await expect(openMasteries).toBeFocused()
   await page.keyboard.press('Escape')

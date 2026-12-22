@@ -128,7 +128,10 @@ function CharacterOverview({
             />
           </div>
         </Panel>
-        <InventorySection title="Atributos" defaultOpen>
+        {onMasteries && (
+          <SkillSlots mastery={equippedMastery} onOpen={onMasteries} />
+        )}
+        <InventorySection title="Atributos">
           <dl className="space-y-1 text-sm">
             {(
               [
@@ -147,9 +150,6 @@ function CharacterOverview({
             ))}
           </dl>
         </InventorySection>
-        {onMasteries && (
-          <SkillSlots mastery={equippedMastery} onOpen={onMasteries} />
-        )}
         {onAchievements && (
           <AchievementSlots
             achievements={achievements}

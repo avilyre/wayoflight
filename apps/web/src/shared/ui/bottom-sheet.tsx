@@ -6,6 +6,7 @@ import { Text } from './text'
 interface BottomSheetProps {
   open: boolean
   title: string
+  hideTitle?: boolean
   eyebrow?: ReactNode
   subtitle?: string
   tabs?: ReactNode
@@ -21,6 +22,7 @@ interface BottomSheetProps {
 export function BottomSheet({
   open,
   title,
+  hideTitle = false,
   eyebrow,
   subtitle,
   tabs,
@@ -89,7 +91,7 @@ export function BottomSheet({
               id={titleId}
               as="h2"
               variant="headline-md"
-              className="uppercase"
+              className={cn('uppercase', hideTitle && 'sr-only')}
             >
               {title}
             </Text>

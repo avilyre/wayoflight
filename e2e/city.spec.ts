@@ -836,11 +836,11 @@ test('equips the inaugural achievement and manages it in the inventory and city'
   const expectStableArtwork = async () =>
     expect((await artwork.boundingBox())!.y).toBeCloseTo(artworkTop, 1)
   const screenshotDir = process.env.INVENTORY_DISCLOSURE_SCREENSHOTS
-  await expect(attributes).toHaveAttribute('aria-expanded', 'true')
+  await expect(attributes).toHaveAttribute('aria-expanded', 'false')
   await expect(achievements).toHaveAttribute('aria-expanded', 'false')
-  await expect(inventory.getByRole('button', { name: /^Espaço / })).toHaveCount(
-    0,
-  )
+  await expect(
+    inventory.getByRole('button', { name: /^Espaço [1-3]: equipar conquista/ }),
+  ).toHaveCount(0)
   if (screenshotDir) {
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({
@@ -852,9 +852,11 @@ test('equips the inaugural achievement and manages it in the inventory and city'
   await expectStableArtwork()
   await achievements.press('Space')
   await attributes.press('Enter')
-  await expect(attributes).toHaveAttribute('aria-expanded', 'false')
+  await expect(attributes).toHaveAttribute('aria-expanded', 'true')
   await expect(achievements).toHaveAttribute('aria-expanded', 'false')
   await expectStableArtwork()
+  await attributes.press('Enter')
+  await expect(attributes).toHaveAttribute('aria-expanded', 'false')
   await achievements.press('Space')
   await expect(achievements).toHaveAttribute('aria-expanded', 'true')
   await expectStableArtwork()

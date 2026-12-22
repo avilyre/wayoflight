@@ -11,7 +11,7 @@ export function ListEntry({
   onClick,
   action,
   locked = false,
-  expanded,
+  opensDialog = false,
 }: {
   icon: ReactNode
   title: ReactNode
@@ -19,7 +19,7 @@ export function ListEntry({
   className?: string
   action?: ReactNode
   locked?: boolean
-  expanded?: boolean
+  opensDialog?: boolean
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
   const rowClass = cn(
@@ -68,7 +68,7 @@ export function ListEntry({
         <button
           type="button"
           onClick={onClick}
-          aria-expanded={expanded}
+          aria-haspopup={opensDialog ? 'dialog' : undefined}
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full py-2 pl-2 text-left"
         >
           {content}
@@ -82,7 +82,7 @@ export function ListEntry({
     <button
       type="button"
       onClick={onClick}
-      aria-expanded={expanded}
+      aria-haspopup={opensDialog ? 'dialog' : undefined}
       className={rowClass}
     >
       {content}
