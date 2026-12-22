@@ -1,38 +1,12 @@
 import { useState } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
-import { ListEntry } from '@/shared/ui/list-entry'
 import type { Family, Mastery, Skill } from '@/shared/lib/mastery'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
-import { Panel } from '@/shared/ui/panel'
 import { Tabs } from '@/shared/ui/tabs'
 import { Text } from '@/shared/ui/text'
-import { DetailDescription } from '../detail-description'
 import { PlayerLevel } from '../player-status-display'
 import { ExperienceBar } from '../resource-bar'
-import {
-  familyNames,
-  formatTurns,
-  SkillDescription,
-  SkillLevel,
-  SkillIcon,
-  skillCopy,
-} from './skill-details'
-
-export function MasteryProgress({ mastery }: { mastery: Mastery }) {
-  return (
-    <Panel className="space-y-2 p-3">
-      <Text as="h3" variant="body-sm">
-        {familyNames[mastery.family]} · Nv. {mastery.level}
-      </Text>
-      <ExperienceBar value={mastery.xp} max={mastery.nextXp} />
-      {mastery.nextXp === null && (
-        <Text as="p" variant="body-sm">
-          Domínio completo
-        </Text>
-      )}
-    </Panel>
-  )
-}
+import { familyNames, SkillDetailSheet, SkillListEntry } from './skill-details'
 
 function WeaponLevel({ family, level }: { family: Family; level: number }) {
   return (
@@ -40,64 +14,6 @@ function WeaponLevel({ family, level }: { family: Family; level: number }) {
       <PlayerLevel level={level} />
       <span className="min-w-0 truncate">{familyNames[family]}</span>
     </span>
-  )
-}
-
-function SkillDetailSheet({
-  skill,
-  level,
-  onClose,
-}: {
-  skill: Skill
-  level: number
-  onClose: () => void
-}) {
-  const copy = skillCopy[skill.id]
-  const upgraded = skill.upgrade !== undefined && level >= skill.upgrade
-
-  return (
-    <BottomSheet
-      open
-      title={copy.name}
-      subtitle="Habilidade"
-      icon={
-        <SkillIcon
-          id={skill.id}
-          className="size-10 rounded-md object-contain"
-        />
-      }
-      onClose={onClose}
-    >
-      <div className="space-y-3 p-4">
-        <SkillDescription>{copy.effect(upgraded)}</SkillDescription>
-        <section className="space-y-1">
-          <Text as="h3" variant="label-mono">
-            Tempo de recarga
-          </Text>
-          <DetailDescription>{formatTurns(skill.cooldown)}</DetailDescription>
-        </section>
-        {level < skill.level && (
-          <section className="space-y-1">
-            <Text as="h3" variant="label-mono">
-              Desbloqueio
-            </Text>
-            <DetailDescription>
-              <SkillLevel level={skill.level} />
-            </DetailDescription>
-          </section>
-        )}
-        {skill.upgrade !== undefined && !upgraded && 'upgrade' in copy && (
-          <section className="space-y-1">
-            <Text as="h3" variant="label-mono">
-              Aprimoramento
-            </Text>
-            <SkillDescription upgradeLevel={skill.upgrade}>
-              {copy.upgrade}
-            </SkillDescription>
-          </section>
-        )}
-      </div>
-    </BottomSheet>
   )
 }
 
@@ -172,34 +88,14 @@ export function MasterySheet({
                 <Text as="h3" variant="label-mono">
                   Habilidades
                 </Text>
-                {mastery.skills.map((skill) => {
-                  const locked = mastery.level < skill.level
-                  return (
-                    <ListEntry
-                      key={skill.id}
-                      icon={
-                        <SkillIcon
-                          id={skill.id}
-                          className="size-full rounded-full"
-                        />
-                      }
-                      title={skillCopy[skill.id].name}
-                      description={
-                        locked
-                          ? `Requer nível ${skill.level}`
-                          : `Recarga de ${formatTurns(skill.cooldown)}`
-                      }
-                      locked={locked}
-                      opensDialog
-                      onClick={() =>
-                        setDetail({
-                          skill,
-                          level: mastery.level,
-                        })
-                      }
-                    />
-                  )
-                })}
+                {mastery.skills.map((skill) => (
+                  <SkillListEntry
+                    key={skill.id}
+                    skill={skill}
+                    locked={mastery.level < skill.level}
+                    onClick={() => setDetail({ skill, level: mastery.level })}
+                  />
+                ))}
               </div>
             </Tabs.Content>
           ))}

@@ -60,6 +60,7 @@ export function BottomSheet({
         size === 'expanded' && 'bottom-sheet-expanded',
       )}
       onCancel={(event) => {
+        event.stopPropagation()
         event.preventDefault()
         if (!dismissDisabled) onClose()
       }}

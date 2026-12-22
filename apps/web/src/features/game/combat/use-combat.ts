@@ -439,6 +439,21 @@ export function useCombat(
   function updateRewards(response: RewardResponse) {
     applyCharacter(response.character)
     setReward(response.reward ?? null)
+    if (!response.reward && reward?.mastery) {
+      const { family, unlocked, upgraded } = reward.mastery
+      const skills =
+        response.character.masteries?.find(
+          (mastery) => mastery.family === family,
+        )?.skills ?? []
+      feedback?.showSkillUpdate(
+        'unlocked',
+        skills.filter(({ id }) => unlocked.includes(id)),
+      )
+      feedback?.showSkillUpdate(
+        'upgraded',
+        skills.filter(({ id }) => upgraded.includes(id)),
+      )
+    }
     if (!response.reward && pendingVictory.current) {
       const { before, after } = pendingVictory.current
       pendingVictory.current = null

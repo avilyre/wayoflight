@@ -18,11 +18,9 @@ import './combat.css'
 export function CombatScreen({
   combat,
   player,
-  onItems,
 }: {
   combat: ReturnType<typeof useCombat>
   player: Character
-  onItems: () => void
 }) {
   const { encounter, battle, result, busy, reward, settling } = combat
   const heading = useRef<HTMLElement>(null)
@@ -121,7 +119,6 @@ export function CombatScreen({
             ready={ready}
             skills={battle.skills}
             masteryLevel={battle.mastery?.level ?? 1}
-            onItems={onItems}
             onSkill={(skillId) => void combat.act({ action: 'skill', skillId })}
             chance={battle.chance}
             onAttack={() => void combat.act({ action: 'attack' })}

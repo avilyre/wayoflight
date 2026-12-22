@@ -40,3 +40,19 @@
     height: 6rem;
   }
 }
+
+[data-combat-effect='strengthened'] {
+  --combat-glow: var(--combat-strengthened);
+}
+
+[data-combat-effect='defense'] {
+  --combat-glow: var(--combat-defense);
+}
+
+[data-combat-effect='counterattack'] {
+  --combat-glow: var(--combat-counterattack);
+}
+
+[data-combat-effect] {
+  box-shadow: 0 0 0.75rem 0.2rem var(--combat-glow);
+}

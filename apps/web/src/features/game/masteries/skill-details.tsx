@@ -1,5 +1,7 @@
 import type { Family, Skill, SkillId } from '@/shared/lib/mastery'
 import { getGameImage } from '@/shared/lib/game-images'
+import { BottomSheet } from '@/shared/ui/bottom-sheet'
+import { ListEntry } from '@/shared/ui/list-entry'
 import { Text } from '@/shared/ui/text'
 import { DetailDescription } from '../detail-description'
 
@@ -103,37 +105,87 @@ export function SkillIcon({
   )
 }
 
-export function SkillDetails({
+export function SkillDetailSheet({
   skill,
   level,
+  onClose,
+  showUnlock = true,
 }: {
   skill: Skill
+  showUnlock?: boolean
   level: number
+  onClose: () => void
 }) {
   const copy = skillCopy[skill.id]
   const upgraded = skill.upgrade !== undefined && level >= skill.upgrade
-  const locked = level < skill.level
+
   return (
-    <details className="rounded-md border border-[var(--border)] bg-[var(--panel-muted)] p-2">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-3">
-        <SkillIcon id={skill.id} className="size-11 shrink-0 rounded-md" />
-        <span className="min-w-0">
-          <Text variant="body-sm">{copy.name}</Text>
-          <Text as="span" variant="body-sm" tone="secondary" className="block">
-            {locked
-              ? `Requer nível ${skill.level}`
-              : `Recarga de ${formatTurns(skill.cooldown)}`}
-          </Text>
-        </span>
-      </summary>
-      <div className="mt-2 space-y-1">
+    <BottomSheet
+      open
+      title={copy.name}
+      subtitle="Habilidade"
+      icon={
+        <SkillIcon
+          id={skill.id}
+          className="size-10 rounded-md object-contain"
+        />
+      }
+      onClose={onClose}
+    >
+      <div className="space-y-3 p-4">
         <SkillDescription>{copy.effect(upgraded)}</SkillDescription>
+        <section className="space-y-1">
+          <Text as="h3" variant="label-mono">
+            Tempo de recarga
+          </Text>
+          <DetailDescription>{formatTurns(skill.cooldown)}</DetailDescription>
+        </section>
+        {showUnlock && level < skill.level && (
+          <section className="space-y-1">
+            <Text as="h3" variant="label-mono">
+              Desbloqueio
+            </Text>
+            <DetailDescription>
+              <SkillLevel level={skill.level} />
+            </DetailDescription>
+          </section>
+        )}
         {skill.upgrade !== undefined && !upgraded && 'upgrade' in copy && (
-          <SkillDescription upgradeLevel={skill.upgrade}>
-            {copy.upgrade}
-          </SkillDescription>
+          <section className="space-y-1">
+            <Text as="h3" variant="label-mono">
+              Aprimoramento
+            </Text>
+            <SkillDescription upgradeLevel={skill.upgrade}>
+              {copy.upgrade}
+            </SkillDescription>
+          </section>
         )}
       </div>
-    </details>
+    </BottomSheet>
+  )
+}
+
+export function SkillListEntry({
+  skill,
+  locked = false,
+  onClick,
+}: {
+  skill: Skill
+  locked?: boolean
+  onClick?: () => void
+}) {
+  return (
+    <ListEntry
+      icon={<SkillIcon id={skill.id} className="size-full rounded-full" />}
+      title={skillCopy[skill.id].name}
+      description={
+        locked
+          ? `Requer nível ${skill.level}`
+          : `Recarga de ${formatTurns(skill.cooldown)}`
+      }
+      locked={locked}
+      opensDialog={Boolean(onClick)}
+      onClick={onClick}
+    />
   )
 }

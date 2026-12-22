@@ -61,7 +61,7 @@ export function ResourceBar({
   const { percent, color } = healthIndicator(current, max)
   const display = resource === 'health' ? healthNumber.format(current) : current
   return (
-    <div
+    <span
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
@@ -106,6 +106,6 @@ export function ResourceBar({
           </>
         )}
       </span>
-    </div>
+    </span>
   )
 }

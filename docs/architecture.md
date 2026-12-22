@@ -169,7 +169,7 @@ On victory, the server credits gold and applicable XP and stores a pending rewar
 
 Weapon mastery belongs to the character and weapon family. The server derives the level from accumulated XP. Each battle snapshots the equipped family and its level. Skills use the existing action revision and require a `skillId`. Cooldowns advance on accepted player turns. Effects and cooldowns live in the battle state.
 
-The victory transaction increments mastery XP from the enemy's base XP, records crossed milestones in the reward bundle, and removes the active battle. An enemy-turn sync can produce a victory via Counterattack. Repeated terminal commands cannot credit XP again. If the action response is uncertain, the client syncs the battle before accepting another command. A missing battle falls back to the stored reward.
+The victory transaction increments mastery XP from the enemy's base XP, records crossed milestones in the reward bundle, and removes the active battle. An enemy-turn sync can produce a victory via Counterattack. Repeated terminal commands cannot credit XP again. If the action response is uncertain, the client syncs the battle before accepting another command. A missing battle falls back to the stored reward. After the reward closes, the client presents separate skill unlock and upgrade notifications before the character level-up feedback.
 
 Send `characterId`, `family` and the displayed `level` to `POST /api/characters/me/combat/mastery-seen` to acknowledge the milestones the player viewed. The acknowledgement is monotonic and bounded by the character's current family level.
 

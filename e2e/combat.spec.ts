@@ -775,6 +775,13 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
       .getByRole('button', { name: 'Golpe Poderoso. Abrir Maestrias' })
       .locator('img[src$="/padlock.webp"]'),
   ).toHaveCount(0)
+  await inventory.getByRole('button', { name: 'Espada Simples' }).click()
+  const weapon = page.getByRole('dialog', { name: 'Espada Simples' })
+  await expect(weapon).toBeVisible()
+  await expect(
+    weapon.getByText(/maestria|habilidades aprendidas/i),
+  ).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await capture(page, 'mastery-inventory-320')
   await openMasteries.click()
   await expect(masteries.locator('img[src$="/masteries.webp"]')).toBeVisible()
@@ -898,22 +905,150 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
     name: 'Golpe Poderoso',
     exact: true,
   })
-  await expect(strike).toBeEnabled({ timeout: 12_000 })
+  const attack = page.getByRole('button', { name: 'Atacar', exact: true })
+  const flee = page.getByRole('button', { name: /^Fugir/ })
+  await expect(attack).toBeEnabled({ timeout: 12_000 })
+  for (const button of [attack, flee, strike]) {
+    await expect(button).toHaveClass(/rounded-full/)
+  }
+  expect((await attack.boundingBox())!.y).toBeLessThan(
+    (await strike.boundingBox())!.y,
+  )
+  expect((await flee.boundingBox())!.y).toBe((await attack.boundingBox())!.y)
+  await expect(
+    page.getByRole('button', { name: /Consultar habilidades|^Itens$/ }),
+  ).toHaveCount(0)
+  const lockedSkill = page.getByRole('button', {
+    name: 'Postura Defensiva · Bloqueada',
+  })
+  await expect(lockedSkill).toBeVisible()
+  await lockedSkill.click()
+  await expect(attack).toBeEnabled()
+  const lockedBounds = (await lockedSkill.boundingBox())!
+  const touch = await page.context().newCDPSession(page)
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: lockedBounds.x + 20, y: lockedBounds.y + 20 }],
+  })
+  await expect(lockedDetail).toBeVisible()
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+  await touch.detach()
+  await expect(
+    lockedDetail.getByRole('heading', { name: 'Desbloqueio' }),
+  ).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(lockedSkill).toBeFocused()
+
+  const bounds = (await strike.boundingBox())!
+  await page.mouse.move(bounds.x + 20, bounds.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x + 35, bounds.y + 20)
+  await page.mouse.up()
+  await expect(strike).toHaveAttribute('data-skill-available', 'true')
+
+  await page.mouse.move(bounds.x + 20, bounds.y + 20)
+  await page.mouse.down()
+  const strikeDetail = page.getByRole('dialog', {
+    name: 'Golpe Poderoso',
+    exact: true,
+  })
+  await expect(strikeDetail).toBeVisible()
+  await page.mouse.up()
+  await page.keyboard.press('Escape')
+  await expect(strike).toHaveAttribute('data-skill-available', 'true')
   await capture(page, 'mastery-ready-375')
   await strike.click()
-  await expect(
-    page.getByRole('button', { name: 'Golpe Poderoso · Recarga de 2 turnos' }),
-  ).toBeDisabled()
+  const coolingDown = page.getByRole('button', {
+    name: 'Golpe Poderoso · Recarga de 2 turnos',
+  })
+  await expect(coolingDown).toHaveAttribute('data-skill-available', 'false')
+  await coolingDown.press('Shift+Enter')
+  await expect(strikeDetail).toBeVisible()
+  await page.keyboard.press('Escape')
   await capture(page, 'mastery-cooldown-375')
-  const attack = page.getByRole('button', { name: 'Atacar', exact: true })
   await attack.click()
   await expect(
     page.getByRole('button', { name: 'Golpe Poderoso · Recarga de 1 turno' }),
-  ).toBeDisabled()
+  ).toHaveAttribute('data-skill-available', 'false')
   await attack.click()
   const rewards = page.getByRole('dialog', { name: 'Recompensas', exact: true })
+  await expect(rewards.getByText('Nv. 5 Maestria com Espada')).toBeVisible()
   await expect(
-    rewards.getByText('Habilidade aprendida · Postura Defensiva'),
+    rewards.getByRole('progressbar', { name: 'Experiência de maestria' }),
   ).toBeVisible()
+  await expect(rewards.getByText('Postura Defensiva')).toHaveCount(0)
+  const hasPending = await rewards
+    .getByRole('button', { name: /^Pegar / })
+    .count()
+  await rewards.getByRole('button', { name: 'Toque para continuar' }).click()
+  if (hasPending) {
+    await page
+      .getByRole('dialog', { name: 'Deixar itens para trás?' })
+      .getByRole('button', { name: 'Continuar' })
+      .click()
+  }
+  const unlocked = page.getByRole('dialog', { name: 'Nova habilidade' })
+  await expect(unlocked.getByText('Postura Defensiva')).toBeVisible()
+  await expect(unlocked.getByText('Recarga de 3 turnos')).toBeVisible()
   await capture(page, 'mastery-unlock-375')
+  await page.keyboard.press('Escape')
+  await expect(unlocked).toHaveCount(0)
+})
+
+test('shows distinct initiative glows for prepared and strengthened attacks', async ({
+  page,
+  baseURL,
+}) => {
+  await fighter(page, baseURL!)
+  let response: CombatResponse
+  await page.route('**/combat/start', async (route) => {
+    response = await (await route.fetch()).json()
+    response.battle = {
+      ...response.battle!,
+      phase: 'fighting',
+      canAct: true,
+      nextInMs: 60_000,
+    }
+    await route.fulfill({ json: response })
+  })
+
+  const states = [
+    { protection: 'defensive_stance', strengthened: true },
+    { strengthened: true },
+    { protection: 'counterattack', strengthened: true },
+    {},
+  ] as const
+  let turn = 0
+  await page.route('**/combat/action', async (route) => {
+    response.battle = {
+      ...response.battle!,
+      revision: turn + 1,
+      mastery: { family: 'sword', level: 10, ...states[turn++] },
+    }
+    await route.fulfill({ json: response })
+  })
+
+  await selectGarden(page, 'Slime')
+  const attack = page.getByRole('button', { name: 'Atacar', exact: true })
+  const glow = page.locator('[data-combat-effect]')
+  for (const [effect, color] of [
+    ['defense', 'rgb(96, 165, 250)'],
+    ['strengthened', 'rgb(251, 146, 60)'],
+    ['counterattack', 'rgb(250, 204, 21)'],
+  ]) {
+    await attack.click()
+    await expect(glow).toHaveAttribute('data-combat-effect', effect)
+    await expect(glow).toHaveCSS(
+      'box-shadow',
+      new RegExp(color.replace(/[()]/g, '\\$&')),
+    )
+    await capture(page, `initiative-${effect}-375`)
+  }
+  await attack.click()
+  await expect(glow).toHaveCount(0)
 })

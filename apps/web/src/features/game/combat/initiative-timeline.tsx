@@ -51,6 +51,15 @@ export function InitiativeTimeline({
   )
   const position = (actor: Actor) =>
     `${100 * (from[actor] + fraction * (to[actor] - from[actor]))}%`
+  const protection = battle.mastery?.protection
+  const effect =
+    protection === 'counterattack'
+      ? 'counterattack'
+      : protection === 'defensive_stance'
+        ? 'defense'
+        : battle.mastery?.strengthened
+          ? 'strengthened'
+          : undefined
   return (
     <Panel
       className="rounded-xl border-[var(--border)]/20 px-4 py-2 shadow-sm"
@@ -62,6 +71,7 @@ export function InitiativeTimeline({
         <span className="absolute right-0 top-1/2 size-2 translate-x-1/2 -translate-y-1/2 rotate-45 bg-[var(--border)]" />
         <span
           style={{ left: position('player') }}
+          data-combat-effect={effect}
           className={cn(avatarFrame, 'z-20')}
         >
           <CharacterPortrait
