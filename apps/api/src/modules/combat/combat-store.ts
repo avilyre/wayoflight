@@ -1,6 +1,16 @@
 import type { PoolClient } from 'pg'
 import type { enemies } from '../enemies/enemy-catalog.js'
+import type { Family, SkillId } from '../masteries/mastery-catalog.js'
 import type { Initiative } from './combat-engine.js'
+
+export interface SkillState {
+  family: Family | null
+  level: number
+  cooldowns: Partial<Record<SkillId, number>>
+  protection?: 'defensive_stance' | 'counterattack'
+  strengthened?: boolean
+  marked?: boolean
+}
 
 export interface Battle {
   id: string
@@ -10,7 +20,13 @@ export interface Battle {
   revision: number
   searchUntil: number
   initiative: Initiative
-  event?: { kind: 'attack' | 'hit' | 'fleeFailed' | 'consume'; amount?: number }
+  mastery?: SkillState
+  event?: {
+    kind: 'attack' | 'hit' | 'fleeFailed' | 'consume' | 'skill'
+    amount?: number
+    skillId?: SkillId
+    hits?: number[]
+  }
 }
 
 export async function activeCombat(client: PoolClient, characterId: string) {

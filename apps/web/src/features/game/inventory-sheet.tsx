@@ -1,3 +1,4 @@
+import { Button } from '@/shared/ui/button'
 import { InventorySection } from './inventory-section'
 import { AchievementSlots } from './achievements/achievement-slots'
 import type {
@@ -202,6 +203,8 @@ export function InventorySheet({
   player,
   achievements = [],
   onAchievements,
+  onMasteries,
+  masteryNew,
   onClose,
   onSelect,
 }: {
@@ -209,6 +212,8 @@ export function InventorySheet({
   player: Character
   achievements?: readonly Achievement[]
   onAchievements?: (slot: AchievementSlot, achievementId?: string) => void
+  onMasteries?: () => void
+  masteryNew?: boolean
   onClose: () => void
   onSelect: (id: string) => void
 }) {
@@ -218,6 +223,16 @@ export function InventorySheet({
       title="Inventário"
       size="expanded"
       onClose={onClose}
+      footerRight={
+        onMasteries && (
+          <Button variant="outline" onClick={onMasteries}>
+            Maestrias{' '}
+            {masteryNew && (
+              <span className="text-[var(--gold-primary)]">· Novo</span>
+            )}
+          </Button>
+        )
+      }
       icon={
         <img
           src={getGameImage('interface', 'backpack')}

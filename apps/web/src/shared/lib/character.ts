@@ -1,3 +1,5 @@
+import type { Family, Mastery } from './mastery'
+
 export type Attributes = Record<'strength' | 'defense' | 'speed', number>
 export type GearSlot = 'weapon' | 'armor'
 export type ItemAction = 'equip' | 'unequip' | 'use' | 'discard' | 'open'
@@ -7,6 +9,7 @@ export type InventoryEntry = {
   name: string
   description: string
   image: string
+  masteryFamily?: Family
   quantity: number
   equippedSlot: GearSlot | null
   projectedAttributes: Attributes | null
@@ -24,6 +27,7 @@ export type InventoryEntry = {
 )
 
 export interface Character {
+  masteries?: readonly Mastery[]
   id: string
   name: string
   modelId: string

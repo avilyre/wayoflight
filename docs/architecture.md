@@ -142,29 +142,36 @@ The API also uses `AUTH-06` for expired sessions, `INV-01` for invalid quantitie
 
 The location catalog provides the available encounters. Under the same account lock as inventory and gathering, combat validates membership, character revision and required level. Starting a fight stops gathering while preserving confirmed units. The API owns fractional HP, initiative, attack timing and all rolls. The client interpolates the initiative markers from server timestamps. Cosmetic animations never affect combat.
 
-Combat commands live under `/api/characters/me/combat`. Send a page UUID with every command and a battle UUID for `start`, `sync`, `action` and `abort`. Starting requires the location, enemy, character ID and character revision. Actions require the current battle revision and an intent of `attack`, `flee` or `use`. Consumption also requires an inventory entry ID and quantity and uses the normal healing and XP rules. An accepted turn increments the battle revision. A terminal result removes the battle in the same transaction as its effects on the character.
+Combat commands live under `/api/characters/me/combat`. Send a page UUID with each battle command and a battle UUID for `start`, `sync`, `action` and `abort`. Starting requires the location, enemy, character ID and character revision. Actions require the current battle revision and an intent of `attack`, `flee`, `use` or `skill`. Consumption also requires an inventory entry ID and quantity and uses the normal healing and XP rules. An accepted turn increments the battle revision. A terminal result removes the battle in the same transaction as its effects on the character.
 
-The application calls `enter` with a fresh page UUID when entering the game. It invalidates an encounter from another page. The API treats a battle as expired after 45 seconds without an accepted command. The client synchronizes at action deadlines and every ten seconds while waiting for input. It attempts to abort on page exit or connection loss. A new page never loads a previous fight. HP and consumables committed before interruption are retained. An interrupted fight grants no defeat recovery or rewards.
+The application calls `enter` with a fresh page UUID when entering the game. It invalidates an encounter from another page. The API treats a battle as expired after 45 seconds without an accepted command. The client synchronizes at action deadlines and every ten seconds while waiting for input. It attempts to abort on page exit. On the same page, a connection interruption triggers a fresh sync and pauses commands until the server responds. A new page never loads a previous fight. HP and consumables committed before interruption are retained. An interrupted fight grants no defeat recovery or rewards.
 
 On victory, the server credits gold and applicable XP and stores a pending reward bundle alongside those updates. The inventory can be managed during reward collection. Opening a single chest through `POST /api/characters/me/inventory/open` consumes it and creates a bundle atomically. Each chest grants one item from its rarity-specific weighted table. Ordinary enemies drop a Common Chest with 20% probability. Bosses guarantee one chest, with Rare from Slime King and Wolf King, Super Rare from Goblin King, and Ultra Rare from Skeleton King. The Power Stone definition has no source. One bundle may be pending at a time.
 
 `GET /api/characters/me/rewards` returns the pending bundle and character. `POST /api/characters/me/rewards/claim` accepts the bundle and line IDs, adds the item and marks it claimed atomically. Repeated claims return the existing state. An `INV-08` leaves the line untouched. `POST /api/characters/me/rewards/close` accepts the bundle ID and an explicit abandonment flag. A bundle can be recovered after reload independently of its source.
 
-| Code   | Status | Meaning                                                           |
-| ------ | ------ | ----------------------------------------------------------------- |
-| COM-01 | 400    | Invalid combat command                                            |
-| COM-02 | 404    | Encounter unavailable at the specified location                   |
-| COM-03 | 409    | Battle missing, expired, or belongs to a different page           |
-| COM-04 | 409    | Turn is unavailable or revision has changed                       |
-| COM-05 | 409    | Battle cannot begin or rewards are pending                        |
-| COM-06 | 500    | Combat command failed                                             |
-| COM-07 | 403    | Character level is insufficient                                   |
-| COM-08 | Client | Request timed out, failed to connect, or returned unreadable data |
-| REW-01 | 400    | Invalid reward command                                            |
-| REW-02 | 409    | Bundle or reward line unavailable                                 |
-| REW-03 | 409    | Bundle conflicts with pending rewards                             |
-| REW-04 | 500    | Reward command failed                                             |
-| INV-13 | 409    | Standalone inventory or gathering action blocked during combat    |
+| Code   | Status | Meaning                                                                    |
+| ------ | ------ | -------------------------------------------------------------------------- |
+| COM-01 | 400    | Invalid combat command                                                     |
+| COM-02 | 404    | Encounter unavailable at the specified location                            |
+| COM-03 | 409    | Battle missing, expired, or belongs to a different page                    |
+| COM-04 | 409    | Turn is unavailable or revision has changed                                |
+| COM-05 | 409    | Battle cannot begin or rewards are pending                                 |
+| COM-06 | 500    | Combat command failed                                                      |
+| COM-07 | 403    | Character level is insufficient                                            |
+| COM-08 | Client | Request timed out, failed to connect, or returned unreadable data          |
+| COM-09 | 409    | Skill is unavailable for this family, level, cooldown, or protection state |
+| REW-01 | 400    | Invalid reward command                                                     |
+| REW-02 | 409    | Bundle or reward line unavailable                                          |
+| REW-03 | 409    | Bundle conflicts with pending rewards                                      |
+| REW-04 | 500    | Reward command failed                                                      |
+| INV-13 | 409    | Standalone inventory or gathering action blocked during combat             |
+
+Weapon mastery belongs to the character and weapon family. The server derives the level from accumulated XP. Each battle snapshots the equipped family and its level. Skills use the existing action revision and require a `skillId`. Cooldowns advance on accepted player turns. Effects and cooldowns live in the battle state.
+
+The victory transaction increments mastery XP from the enemy's base XP, records crossed milestones in the reward bundle, and removes the active battle. An enemy-turn sync can produce a victory via Counterattack. Repeated terminal commands cannot credit XP again. If the action response is uncertain, the client syncs the battle before accepting another command. A missing battle falls back to the stored reward.
+
+Send `characterId`, `family` and the displayed `level` to `POST /api/characters/me/combat/mastery-seen` to acknowledge the milestones the player viewed. The acknowledgement is monotonic and bounded by the character's current family level.
 
 After an interrupted command, the web client reconciles the character and pending rewards before enabling conflicting commands. The player can retry a failed reconciliation.
 

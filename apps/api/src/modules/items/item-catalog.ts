@@ -1,3 +1,4 @@
+import type { Family } from '../masteries/mastery-catalog.js'
 import type { Attributes } from '../characters/character-stats.js'
 
 import { chests } from './chest-catalog.js'
@@ -11,7 +12,12 @@ type Definition = {
   image: string
 } & (
   | { type: 'material'; stackable: true }
-  | { type: Slot; stackable: false; modifiers: Partial<Attributes> }
+  | {
+      type: Slot
+      stackable: false
+      modifiers: Partial<Attributes>
+      masteryFamily?: Family
+    }
   | { type: 'consumable'; stackable: true; healing: number }
   | { type: 'consumable'; stackable: true; opensChest: true }
   | { type: 'consumable'; stackable: true; experiencePerUnit: number }
@@ -253,3 +259,32 @@ catalog.set('cons_health_large_potion', {
   stackable: true,
   healing: 110,
 })
+
+const masteryWeapons = {
+  sword: [
+    'weapon_simple_sword',
+    'weapon_reinforced_sword',
+    'weapon_iron_sword',
+    'weapon_steel_sword',
+  ],
+  bow: [
+    'weapon_simple_bow',
+    'weapon_reinforced_bow',
+    'weapon_compound_bow',
+    'weapon_steel_bow',
+  ],
+} satisfies Record<Family, string[]>
+
+for (const family of ['sword', 'bow'] as const) {
+  for (const id of masteryWeapons[family]) {
+    const definition = itemDefinition(id)
+    if (definition.type !== 'weapon')
+      throw new Error(`Invalid mastery weapon: ${id}`)
+    definition.masteryFamily = family
+  }
+}
+
+export function weaponMastery(id: string | undefined) {
+  const definition = id ? itemDefinition(id) : undefined
+  return definition?.type === 'weapon' ? definition.masteryFamily : undefined
+}

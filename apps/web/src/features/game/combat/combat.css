@@ -16,3 +16,27 @@
     transform: scale(1.02);
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mastery-reward-fill {
+    transform-origin: left;
+    animation: mastery-progress 480ms ease-out;
+  }
+
+  @keyframes mastery-progress {
+    from {
+      transform: scaleX(var(--mastery-progress-start, 0));
+    }
+  }
+}
+
+@media (max-width: 639px) and (max-height: 860px) {
+  .combat-screen-with-skills .combat-enemy-stage {
+    height: clamp(6rem, 15dvh, 8.5rem);
+  }
+
+  .combat-screen-with-skills .combat-enemy {
+    width: 6rem;
+    height: 6rem;
+  }
+}

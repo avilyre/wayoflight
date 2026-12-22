@@ -83,6 +83,14 @@ export const gameImages = {
     'king_skull',
   ],
   tools: ['axe', 'canteen', 'pickaxe'],
+  skills: [
+    'power_strike',
+    'defensive_stance',
+    'counterattack',
+    'precise_shot',
+    'double_shot',
+    'piercing_arrow',
+  ],
   interface: interfaceImages,
   city: [
     'entrance',

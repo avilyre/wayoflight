@@ -1,3 +1,6 @@
+import type { Family } from '@/shared/lib/mastery'
+import { MasterySheet } from './masteries/mastery-sheet'
+import { gameCommand } from './combat/combat-api'
 import {
   AchievementDialogs,
   type AchievementSheetSource,
@@ -74,9 +77,16 @@ function GameContent({
   )
   const [locationVersion, setLocationVersion] = useState(0)
   const [opening, setOpening] = useState(false)
+  const [masteryFamily, setMasteryFamily] = useState<Family | null>(null)
+  const [seenMasteries, setSeenMasteries] = useState<
+    Partial<Record<Family, number>>
+  >({})
+  const equippedFamily = player.equipment.weapon?.masteryFamily
+  const masteries = player.masteries ?? []
   const close = () => {
     selectItem(null)
     setAchievementSource(null)
+    setMasteryFamily(null)
     setActiveSheet(null)
   }
   const combat = useCombat(
@@ -93,6 +103,25 @@ function GameContent({
   const inCombat = Boolean(combat.encounter && !combat.result)
   const overlayActive = Boolean(combat.encounter)
   const openInventory = () => setActiveSheet('inventory')
+
+  function viewMastery(family: Family) {
+    setMasteryFamily(family)
+    const mastery = masteries.find((entry) => entry.family === family)
+    if (!mastery?.hasNew || (seenMasteries[family] ?? 0) >= mastery.level)
+      return
+    void gameCommand('combat/mastery-seen', {
+      characterId: player.id,
+      family,
+      level: mastery.level,
+    })
+      .then(() => {
+        setSeenMasteries((seen) => ({
+          ...seen,
+          [family]: Math.max(seen[family] ?? 0, mastery.level),
+        }))
+      })
+      .catch(combat.reportError)
+  }
 
   async function itemAction(action: ItemAction, quantity?: number) {
     if (!entry || opening) return false
@@ -152,7 +181,7 @@ function GameContent({
           </main>
         </CombatContext.Provider>
       </GamePlayerContext.Provider>
-      <CombatScreen combat={combat} player={player} />
+      <CombatScreen combat={combat} player={player} onItems={openInventory} />
       <PlayerNavbar
         player={player}
         onInventory={openInventory}
@@ -180,9 +209,27 @@ function GameContent({
           setAchievementSource({ type: 'inventory', slot, achievementId })
         }
         player={player}
+        onMasteries={
+          masteries.length
+            ? () => viewMastery(equippedFamily ?? 'sword')
+            : undefined
+        }
+        masteryNew={masteries.some(
+          ({ family, hasNew, level }) =>
+            hasNew && (seenMasteries[family] ?? 0) < level,
+        )}
         onClose={close}
         onSelect={selectItem}
       />
+      {masteryFamily && activeSheet === 'inventory' && (
+        <MasterySheet
+          masteries={masteries}
+          equipped={equippedFamily}
+          selected={masteryFamily}
+          onSelect={viewMastery}
+          onClose={() => setMasteryFamily(null)}
+        />
+      )}
       {entry && activeSheet === 'inventory' && (
         <ItemDetailSheet
           key={entry.id}

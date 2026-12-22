@@ -279,37 +279,26 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   expect(await page.evaluate(() => history.length)).toBe(previousHistory)
 })
 
-test('restores the encounter origin when the connection drops', async ({
+test('resyncs the active encounter when the same page reconnects', async ({
   page,
   context,
   baseURL,
 }) => {
   await fighter(page, baseURL!)
   await selectGarden(page, 'Slime')
-  await expect(
-    page.getByRole('region', { name: 'Batalha contra Slime' }),
-  ).toBeVisible()
+  const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
+  const attack = battle.getByRole('button', { name: 'Atacar', exact: true })
+  await expect(attack).toBeEnabled({ timeout: 12_000 })
   try {
     await context.setOffline(true)
-    await expect(
-      page.getByRole('dialog', { name: 'Jardim', exact: true }),
-    ).toBeVisible()
-    await expect(
-      page.getByRole('region', { name: 'Batalha contra Slime' }),
-    ).toHaveCount(0)
-    await expect(page).toHaveURL(/\/game\/entrance$/)
+    await expect(attack).toBeDisabled()
+    await expect(battle).toBeVisible()
   } finally {
-    const reconciled = page.waitForResponse('**/api/characters/me/rewards')
     await context.setOffline(false)
-    await reconciled
   }
-  await page
-    .getByRole('dialog', { name: 'Jardim', exact: true })
-    .getByRole('button', { name: /^Slime / })
-    .click()
-  await expect(
-    page.getByRole('dialog', { name: 'Procurando batalha' }),
-  ).toBeVisible()
+  await expect(attack).toBeEnabled({ timeout: 12_000 })
+  await attack.click()
+  await expect(battle).toBeVisible()
 })
 
 test.describe('mobile combat animation', () => {
@@ -723,3 +712,77 @@ for (const command of ['inventory/open', 'rewards/claim'] as const) {
     await expect(page).toHaveURL(/\/login$/)
   })
 }
+
+test('reviews masteries, uses a skill, and unlocks a second skill on victory', async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  const id = await fighter(page, baseURL!)
+  const pool = createPool(process.env.E2E_DATABASE_URL)
+  try {
+    await pool.query(
+      "INSERT INTO character_items (id, character_id, item_id, quantity, equipped_slot) VALUES (gen_random_uuid(), $1, 'weapon_simple_sword', 1, 'weapon')",
+      [id],
+    )
+    await pool.query(
+      "INSERT INTO character_masteries (character_id, family, xp, seen_level) VALUES ($1, 'sword', 13, 3), ($1, 'bow', 55, 10)",
+      [id],
+    )
+  } finally {
+    await pool.end()
+  }
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Inventário', exact: true }).click()
+  const inventory = page.getByRole('dialog', {
+    name: 'Inventário',
+    exact: true,
+  })
+  const openMasteries = inventory.getByRole('button', { name: 'Maestrias' })
+  await expect(openMasteries).toBeVisible()
+  await capture(page, 'mastery-inventory-320')
+  await openMasteries.click()
+  const masteries = page.getByRole('dialog', { name: 'Maestrias', exact: true })
+  await expect(masteries.getByText('Espada · Nv. 4')).toBeVisible()
+  await expect(masteries.getByText('Requer nível 5')).toBeVisible()
+  await capture(page, 'mastery-sword-320')
+  for (const width of [375, 430, 768, 1440]) {
+    await page.setViewportSize({ width, height: 812 })
+    await expect(masteries.getByRole('tab', { name: 'Arco' })).toBeInViewport()
+    expect(
+      await masteries.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true)
+  }
+  await page.setViewportSize({ width: 375, height: 812 })
+  await masteries.getByRole('tab', { name: 'Arco' }).click()
+  await expect(masteries.getByText('Domínio completo')).toBeVisible()
+  await capture(page, 'mastery-bow-375')
+  await page.keyboard.press('Escape')
+  await expect(openMasteries).toBeFocused()
+  await page.keyboard.press('Escape')
+
+  await selectGarden(page, 'Slime')
+  const strike = page.getByRole('button', {
+    name: 'Golpe Poderoso',
+    exact: true,
+  })
+  await expect(strike).toBeEnabled({ timeout: 12_000 })
+  await capture(page, 'mastery-ready-375')
+  await strike.click()
+  await expect(
+    page.getByRole('button', { name: 'Golpe Poderoso · Recarga de 2 ações' }),
+  ).toBeDisabled()
+  await capture(page, 'mastery-cooldown-375')
+  for (let i = 0; i < 2; i++) {
+    const attack = page.getByRole('button', { name: 'Atacar', exact: true })
+    await attack.click()
+  }
+  const rewards = page.getByRole('dialog', { name: 'Recompensas', exact: true })
+  await expect(
+    rewards.getByText('Habilidade aprendida · Postura Defensiva'),
+  ).toBeVisible()
+  await capture(page, 'mastery-unlock-375')
+})

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { cn } from '@/shared/lib/cn'
 
 export function ExperienceBar({
@@ -43,6 +44,7 @@ interface ResourceBarProps {
   max: number
   capped?: boolean
   fillClassName?: string
+  fillStyle?: CSSProperties
 }
 
 export function ResourceBar({
@@ -51,6 +53,7 @@ export function ResourceBar({
   max,
   capped = false,
   fillClassName,
+  fillStyle,
   label = resource === 'health' ? 'Vida' : 'Experiência',
 }: ResourceBarProps) {
   const hasMax = Number.isFinite(max) && max > 0
@@ -85,6 +88,7 @@ export function ResourceBar({
           fillClassName,
         )}
         style={{
+          ...fillStyle,
           width: `${percent}%`,
           backgroundColor: resource === 'health' ? color : 'var(--experience)',
         }}

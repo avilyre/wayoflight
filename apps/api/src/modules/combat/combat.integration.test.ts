@@ -312,3 +312,88 @@ it.each([0, 9999])(
     }
   },
 )
+
+it('validates skills and atomically credits mastery against duplicate terminal actions', async () => {
+  const { post, start, token, character } = await setup()
+  await context.pool.query(
+    "INSERT INTO character_items (id, character_id, item_id, quantity, equipped_slot) VALUES ($1, $2, 'weapon_simple_sword', 1, 'weapon')",
+    [randomUUID(), character.id],
+  )
+  await context.pool.query(
+    "INSERT INTO character_masteries (character_id, family, xp) VALUES ($1, 'sword', 14)",
+    [character.id],
+  )
+  const started = await post('combat/start', start)
+  expect(started.json().battle.mastery).toMatchObject({
+    family: 'sword',
+    level: 4,
+  })
+  await context.pool.query(
+    `UPDATE character_combat SET state = state || '{"hp":1,"initiative":{"actor":"player","readyAt":0}}'::jsonb WHERE character_id = $1`,
+    [character.id],
+  )
+  const command = { ...token, revision: 0, action: 'skill' }
+  for (const skillId of ['precise_shot', 'defensive_stance', 'unknown_skill']) {
+    const invalid = await post('combat/action', { ...command, skillId })
+    expect(invalid.statusCode).toBe(409)
+    expect(invalid.json().error.code).toBe('COM-09')
+  }
+  const use = () =>
+    post('combat/action', { ...command, skillId: 'power_strike' })
+  const responses = await Promise.all([use(), use()])
+  expect(responses.map((response) => response.statusCode).sort()).toEqual([
+    200, 409,
+  ])
+  const victory = responses
+    .find((response) => response.statusCode === 200)!
+    .json()
+  expect(victory.reward.mastery).toMatchObject({
+    xp: 2,
+    totalXp: 16,
+    unlocked: ['defensive_stance'],
+  })
+  expect(victory.character.masteries).toEqual([
+    expect.objectContaining({
+      family: 'sword',
+      level: 5,
+      xp: 16,
+      hasNew: true,
+    }),
+    expect.objectContaining({ family: 'bow', level: 1, xp: 0 }),
+  ])
+  const seen = await post('combat/mastery-seen', {
+    characterId: character.id,
+    family: 'sword',
+    level: 5,
+  })
+  expect(seen.statusCode).toBe(200)
+  expect(
+    (await post('combat/enter', { pageId: token.pageId })).json().character
+      .masteries[0].hasNew,
+  ).toBe(false)
+})
+
+it('settles a lethal counterattack from a repeated sync only once', async () => {
+  const { post, start, token, character } = await setup()
+  await post('combat/start', start)
+  await context.pool.query(
+    `UPDATE character_combat SET state = state ||
+        '{"hp":1,"initiative":{"actor":"enemy","readyAt":0},"mastery":{"family":"sword","level":10,"cooldowns":{},"protection":"counterattack"}}'::jsonb
+       WHERE character_id = $1`,
+    [character.id],
+  )
+  const responses = await Promise.all([
+    post('combat/sync', token),
+    post('combat/sync', token),
+  ])
+  expect(responses.map((response) => response.statusCode).sort()).toEqual([
+    200, 409,
+  ])
+  expect(
+    responses.find((response) => response.statusCode === 200)!.json(),
+  ).toMatchObject({
+    result: 'won',
+    event: { skillId: 'counterattack', hits: [1] },
+    reward: { mastery: { family: 'sword', totalXp: 2 } },
+  })
+})

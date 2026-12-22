@@ -1,3 +1,4 @@
+import { MasteryProgress } from './masteries/mastery-sheet'
 import { useId, useState } from 'react'
 import type {
   Character,
@@ -32,6 +33,9 @@ export function ItemDetailSheet({
   inCombat?: boolean
   rewardsOpen?: boolean
 }) {
+  const mastery = player.masteries?.find(
+    ({ family }) => family === entry.masteryFamily,
+  )
   const sliderId = useId()
   const [selected, setSelected] = useState(1)
   const [showBagFull, setShowBagFull] = useState(false)
@@ -117,6 +121,18 @@ export function ItemDetailSheet({
           </>
         }
       >
+        {mastery && (
+          <>
+            <MasteryProgress mastery={mastery} />
+            <Text as="p" variant="body-sm">
+              {
+                mastery.skills.filter((skill) => skill.level <= mastery.level)
+                  .length
+              }{' '}
+              de {mastery.skills.length} habilidades aprendidas
+            </Text>
+          </>
+        )}
         {entry.stackable && !chest && (
           <QuantitySlider
             id={sliderId}

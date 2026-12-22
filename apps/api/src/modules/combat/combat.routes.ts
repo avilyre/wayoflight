@@ -32,7 +32,20 @@ function parseCombat(kind: CombatCommand['kind'], body: Body): CombatCommand {
     action,
     entryId,
     quantity,
+    skillId,
+    family,
+    level,
   } = body
+  if (
+    kind === 'mastery-seen' &&
+    id(characterId) &&
+    (family === 'sword' || family === 'bow') &&
+    integer(level) &&
+    level >= 1 &&
+    level <= 10 &&
+    Object.keys(body).length === 3
+  )
+    return { kind, characterId, family, level }
   if (id(pageId)) {
     if (kind === 'enter' && Object.keys(body).length === 1)
       return { kind, pageId }
@@ -60,6 +73,12 @@ function parseCombat(kind: CombatCommand['kind'], body: Body): CombatCommand {
           enemyId,
         }
       if (kind === 'action' && integer(revision)) {
+        if (
+          action === 'skill' &&
+          key(skillId) &&
+          Object.keys(body).length === 5
+        )
+          return { kind, pageId, battleId, revision, action, skillId }
         if (
           (action === 'attack' || action === 'flee') &&
           Object.keys(body).length === 4
@@ -106,7 +125,14 @@ export const combatRoutes: FastifyPluginAsync<Options> = async (
     return reply.code(status).send(failure(request, status, code))
   })
 
-  for (const kind of ['enter', 'start', 'sync', 'action', 'abort'] as const) {
+  for (const kind of [
+    'enter',
+    'start',
+    'sync',
+    'action',
+    'abort',
+    'mastery-seen',
+  ] as const) {
     app.post(
       `/me/combat/${kind}`,
       { bodyLimit: commandBodyLimitBytes },

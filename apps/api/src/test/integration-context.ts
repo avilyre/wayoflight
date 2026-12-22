@@ -21,7 +21,7 @@ export function integrationContext() {
 
   beforeEach(async () => {
     await pool.query(
-      'TRUNCATE users, sessions, auth_attempts, characters, character_items, character_gathering, character_combat, character_rewards, character_achievements, character_achievement_slots',
+      'TRUNCATE users, sessions, auth_attempts, characters, character_items, character_gathering, character_combat, character_rewards, character_achievements, character_achievement_slots, character_masteries',
     )
   })
 

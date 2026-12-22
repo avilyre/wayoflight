@@ -44,7 +44,10 @@ export function EnemyDisplay({
   const movement = useRef<HTMLDivElement>(null)
   const impact = useRef<HTMLDivElement>(null)
   const animations = useRef<Animation[]>([])
-  const kind = battle.event?.kind
+  const kind =
+    battle.event?.kind === 'skill' && battle.event.amount
+      ? 'attack'
+      : battle.event?.kind
   const revision = battle.revision
 
   useLayoutEffect(() => {

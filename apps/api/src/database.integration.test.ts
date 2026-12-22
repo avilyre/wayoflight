@@ -27,6 +27,7 @@ describe('database deployment', () => {
       'character_combat',
       'character_gathering',
       'character_items',
+      'character_masteries',
       'character_rewards',
       'characters',
       'schema_migrations',
@@ -56,6 +57,7 @@ describe('database deployment', () => {
         { name: '005-combat.sql' },
         { name: '006-achievements.sql' },
         { name: '007-character-achievements.sql' },
+        { name: '008-character-masteries.sql' },
       ])
     } finally {
       await pool.query(

@@ -1,3 +1,4 @@
+import { MasteryRewardContent } from '../masteries/mastery-reward'
 import { useRef, useState } from 'react'
 import { getGameImage, getItemImage } from '@/shared/lib/game-images'
 import { formatItemLabel } from '@/shared/lib/item-label'
@@ -82,6 +83,11 @@ export function RewardOverlay({
                 />
               </li>
             </>
+          )}
+          {reward.mastery && (
+            <li>
+              <MasteryRewardContent reward={reward.mastery} />
+            </li>
           )}
           {reward.items.map((item) => (
             <li key={item.id}>

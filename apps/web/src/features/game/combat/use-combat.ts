@@ -1,3 +1,4 @@
+import type { SkillId } from '@/shared/lib/mastery'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { Character } from '@/shared/lib/character'
@@ -25,6 +26,7 @@ function reportGameCommand(error: unknown) {
     'INV-11': 'Nível máximo atingido.',
     'COM-08': 'Não foi possível conectar ao servidor.',
     'COM-03': 'A batalha foi encerrada.',
+    'COM-09': 'Esta habilidade está indisponível.',
     'COM-05': 'Já existe uma batalha ou recompensa pendente.',
     'AUTH-06': 'Sessão expirada. Entre novamente.',
   }
@@ -38,6 +40,7 @@ function reportGameCommand(error: unknown) {
 
 type Action =
   | { action: 'attack' | 'flee' }
+  | { action: 'skill'; skillId: SkillId }
   | { action: 'use'; entryId: string; quantity: number }
 
 type EncounterState =
@@ -59,6 +62,7 @@ export function useCombat(
   const { encounter, battle, result } = state ?? {}
   const [reward, setReward] = useState<Reward | null>(null)
   const [busy, setBusy] = useState(false)
+  const [needsSync, setNeedsSync] = useState(false)
   const [settling, setSettling] = useState(false)
   const operation = useRef(false)
   const recovery = useRef<Recovery>(undefined)
@@ -87,6 +91,7 @@ export function useCombat(
   function dismiss(restoreFocus = true) {
     if (restoreFocus) returnFocus.current = encounter?.trigger
     setState(undefined)
+    setNeedsSync(false)
     closeCombatSheets()
   }
 
@@ -103,12 +108,15 @@ export function useCombat(
   // Keep timers and network callbacks bound to the current encounter.
   const receive = (response: CombatResponse) => {
     applyCharacter(response.character)
+    setNeedsSync(false)
     const snapshot = response.battle
     const damageKey =
       response.result === 'lost'
         ? `${active.current}:lost`
-        : snapshot?.event?.kind === 'hit' && (snapshot.event.amount ?? 0) > 0
-          ? `${snapshot.id}:${snapshot.revision}`
+        : (snapshot?.event?.kind === 'hit' &&
+              (snapshot.event.amount ?? 0) > 0) ||
+            (response.result === 'won' && response.event?.kind === 'hit')
+          ? `${snapshot?.id ?? active.current}:${snapshot?.revision ?? 'won'}`
           : undefined
     if (damageKey && lastDamage.current !== damageKey) {
       lastDamage.current = damageKey
@@ -125,7 +133,18 @@ export function useCombat(
       return
     }
     const result = response.result
-    setState((current) => (current?.battle ? { ...current, result } : current))
+    setState((current) =>
+      current?.battle
+        ? {
+            ...current,
+            result,
+            battle: {
+              ...current.battle,
+              event: result === 'won' ? response.event : undefined,
+            },
+          }
+        : current,
+    )
     if (response.result === 'won') {
       if (response.character.level > player.level)
         pendingVictory.current = { before: player, after: response.character }
@@ -142,11 +161,11 @@ export function useCombat(
 
   function interrupted(error: unknown) {
     const code = reportError(error)
-    if (
-      code === 'COM-03' ||
-      isUncertainGameCommand(code) ||
-      code === 'AUTH-06'
-    ) {
+    if (isUncertainGameCommand(code) || code === 'COM-04') {
+      setNeedsSync(true)
+      return
+    }
+    if (code === 'COM-03' || code === 'AUTH-06') {
       const id = active.current
       active.current = undefined
       dismiss()
@@ -243,11 +262,7 @@ export function useCombat(
       if (active.current) void abort(active.current)
     }
     const offline = () => {
-      const id = active.current
-      if (!id) return
-      active.current = undefined
-      latest.current.dismiss()
-      recoverBattle(id, starting.current)
+      if (active.current) setNeedsSync(true)
     }
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) {
@@ -269,7 +284,7 @@ export function useCombat(
       window.removeEventListener('offline', offline)
       window.removeEventListener('online', online)
     }
-  }, [pageId, abort, recover, recoverBattle, retry])
+  }, [pageId, abort, recover, retry])
 
   useEffect(() => {
     if (!battle || result || !active.current) return
@@ -277,8 +292,11 @@ export function useCombat(
     let cancelled = false
     const tick = async () => {
       if (cancelled || active.current !== id) return
-      if (operation.current) {
-        timer = window.setTimeout(() => void tick(), 100)
+      if (!navigator.onLine || operation.current) {
+        timer = window.setTimeout(
+          () => void tick(),
+          navigator.onLine ? 100 : 1000,
+        )
         return
       }
       operation.current = true
@@ -290,18 +308,24 @@ export function useCombat(
         if (!cancelled && active.current === id)
           latest.current.receive(response)
       } catch (error) {
-        if (!cancelled && active.current === id)
+        if (!cancelled && active.current === id) {
           latest.current.interrupted(error)
+          if (active.current === id)
+            timer = window.setTimeout(() => void tick(), 1000)
+        }
       } finally {
         operation.current = false
       }
     }
-    let timer = window.setTimeout(() => void tick(), battle.nextInMs)
+    let timer = window.setTimeout(
+      () => void tick(),
+      needsSync ? 0 : battle.nextInMs,
+    )
     return () => {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [battle, pageId, result])
+  }, [battle, needsSync, pageId, result])
 
   const wonId = result === 'won' ? reward?.id : undefined
   useEffect(() => {
@@ -372,7 +396,8 @@ export function useCombat(
   }
 
   async function act(action: Action) {
-    if (!battle?.canAct || operation.current || !active.current) return false
+    if (!battle?.canAct || needsSync || operation.current || !active.current)
+      return false
     const id = active.current
     operation.current = true
     setBusy(true)
@@ -427,7 +452,7 @@ export function useCombat(
     result,
     reward,
     settling,
-    busy,
+    busy: busy || needsSync,
     start,
     act,
     finish,
