@@ -5,7 +5,12 @@ import type { SkillId } from '@/shared/lib/mastery'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Text } from '@/shared/ui/text'
-import { SkillDetails, SkillIcon, skillCopy } from '../masteries/skill-details'
+import {
+  formatTurns,
+  SkillDetails,
+  SkillIcon,
+  skillCopy,
+} from '../masteries/skill-details'
 import type { Battle } from './combat-api'
 
 const frame =
@@ -65,7 +70,7 @@ export function CombatActions({
             masteryLevel < skill.level
               ? `Nível ${skill.level}`
               : skill.remaining
-                ? `Recarga de ${skill.remaining} ações`
+                ? `Recarga de ${formatTurns(skill.remaining)}`
                 : skill.available
                   ? ''
                   : 'Defesa preparada'

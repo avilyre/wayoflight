@@ -3,7 +3,7 @@ import type { Character, InventoryEntry } from '@/shared/lib/character'
 import { getItemImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { numberFormatter } from '@/shared/lib/number-format'
-import { Text } from '@/shared/ui/text'
+import { DetailDescription } from './detail-description'
 import { ItemAttributeComparison } from './item-attribute-comparison'
 import { getItemDetailModel } from './item-detail-model'
 
@@ -58,7 +58,7 @@ function ItemDescription({ entry }: { entry: InventoryEntry }) {
   const value = amount === null ? null : `${amount} ${unit}`
   const start = value === null ? -1 : entry.description.lastIndexOf(value)
   return (
-    <Text as="p" variant="body-sm" tone="tertiary">
+    <DetailDescription>
       {amount !== null && value !== null && start >= 0 ? (
         <>
           {entry.description.slice(0, start)}
@@ -74,6 +74,6 @@ function ItemDescription({ entry }: { entry: InventoryEntry }) {
       ) : (
         entry.description
       )}
-    </Text>
+    </DetailDescription>
   )
 }

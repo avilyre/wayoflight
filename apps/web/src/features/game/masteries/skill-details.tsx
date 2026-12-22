@@ -1,6 +1,7 @@
 import type { Family, Skill, SkillId } from '@/shared/lib/mastery'
 import { getGameImage } from '@/shared/lib/game-images'
 import { Text } from '@/shared/ui/text'
+import { DetailDescription } from '../detail-description'
 
 export const familyNames: Record<Family, string> = {
   sword: 'Espada',
@@ -10,38 +11,61 @@ export const familyNames: Record<Family, string> = {
 export const skillCopy = {
   power_strike: {
     name: 'Golpe Poderoso',
-    effect: 'Causa 150% do dano básico.',
+    effect: (upgraded) => `Causa ${upgraded ? 165 : 150}% do dano básico.`,
     upgrade: 'Passa a causar 165% do dano básico.',
   },
   defensive_stance: {
     name: 'Postura Defensiva',
-    effect:
-      'Reduz em 75% o próximo golpe recebido. Após defender, seu próximo ataque básico causa 50% a mais de dano.',
+    effect: (upgraded) =>
+      `Reduz em ${upgraded ? 85 : 75}% o próximo golpe recebido. Após defender, seu próximo ataque básico causa 50% a mais de dano.`,
     upgrade: 'A redução sobe para 85%.',
   },
   counterattack: {
     name: 'Contra-ataque',
-    effect:
+    effect: () =>
       'Reduz em 50% o próximo golpe recebido. Se sobreviver, responde com 125% do dano básico.',
   },
   precise_shot: {
     name: 'Disparo Preciso',
-    effect:
-      'Causa 135% do dano básico e marca o alvo. A próxima ação ofensiva causa 20% a mais de dano.',
+    effect: (upgraded) =>
+      `Causa ${upgraded ? 150 : 135}% do dano básico e marca o alvo. A próxima ação ofensiva causa 20% a mais de dano.`,
     upgrade: 'O disparo passa a causar 150% do dano básico.',
   },
   double_shot: {
     name: 'Disparo Duplo',
-    effect:
-      'Dispara duas flechas de 75% do dano básico. A marca beneficia as duas. Compartilha recarga com Flecha Perfurante.',
+    effect: (upgraded) =>
+      `Dispara duas flechas de ${upgraded ? 80 : 75}% do dano básico. A marca beneficia as duas. Compartilha recarga com Flecha Perfurante.`,
     upgrade: 'Cada flecha passa a causar 80% do dano básico.',
   },
   piercing_arrow: {
     name: 'Flecha Perfurante',
-    effect:
+    effect: () =>
       'Causa 123% do dano básico calculado com apenas 30% da defesa do alvo. Compartilha recarga com Disparo Duplo.',
   },
-} satisfies Record<SkillId, { name: string; effect: string; upgrade?: string }>
+} satisfies Record<
+  SkillId,
+  { name: string; effect: (upgraded: boolean) => string; upgrade?: string }
+>
+
+export function formatTurns(turns: number) {
+  return `${turns} ${turns === 1 ? 'turno' : 'turnos'}`
+}
+
+export function SkillDescription({ children }: { children: string }) {
+  return (
+    <DetailDescription>
+      {children.split(/(\d+%)/).map((part, index) =>
+        part.endsWith('%') ? (
+          <span key={index} className="text-[var(--success)]">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </DetailDescription>
+  )
+}
 
 export function SkillIcon({
   id,
@@ -68,6 +92,7 @@ export function SkillDetails({
   level: number
 }) {
   const copy = skillCopy[skill.id]
+  const upgraded = skill.upgrade !== undefined && level >= skill.upgrade
   const locked = level < skill.level
   return (
     <details className="rounded-md border border-[var(--border)] bg-[var(--panel-muted)] p-2">
@@ -78,31 +103,23 @@ export function SkillDetails({
           <Text as="span" variant="body-sm" tone="secondary" className="block">
             {locked
               ? `Requer nível ${skill.level}`
-              : `Recarga de ${skill.cooldown} ações`}
+              : `Recarga de ${formatTurns(skill.cooldown)}`}
           </Text>
         </span>
       </summary>
-      <SkillEffect skill={skill} level={level} />
+      <div className="mt-2 space-y-1">
+        <SkillDescription>{copy.effect(upgraded)}</SkillDescription>
+        {skill.upgrade !== undefined && 'upgrade' in copy && (
+          <Text as="p" variant="body-sm">
+            {upgraded
+              ? 'Aprimoramento adquirido'
+              : `Aprimoramento no nível ${skill.upgrade}`}
+          </Text>
+        )}
+        {skill.upgrade !== undefined && !upgraded && 'upgrade' in copy && (
+          <SkillDescription>{copy.upgrade}</SkillDescription>
+        )}
+      </div>
     </details>
-  )
-}
-
-export function SkillEffect({ skill, level }: { skill: Skill; level: number }) {
-  const copy = skillCopy[skill.id]
-
-  return (
-    <>
-      <Text as="p" variant="body-sm" className="mt-2">
-        {copy.effect}
-      </Text>
-      {skill.upgrade && 'upgrade' in copy && (
-        <Text as="p" variant="body-sm" className="mt-1">
-          {level >= skill.upgrade
-            ? 'Aprimoramento adquirido'
-            : `Aprimoramento no nível ${skill.upgrade}`}
-          . {copy.upgrade}
-        </Text>
-      )}
-    </>
   )
 }

@@ -8,7 +8,13 @@ import { Tabs } from '@/shared/ui/tabs'
 import { Text } from '@/shared/ui/text'
 import { PlayerLevel } from '../player-status-display'
 import { ExperienceBar } from '../resource-bar'
-import { familyNames, SkillEffect, SkillIcon, skillCopy } from './skill-details'
+import {
+  familyNames,
+  formatTurns,
+  SkillDescription,
+  SkillIcon,
+  skillCopy,
+} from './skill-details'
 
 export function MasteryProgress({ mastery }: { mastery: Mastery }) {
   return (
@@ -26,33 +32,82 @@ export function MasteryProgress({ mastery }: { mastery: Mastery }) {
   )
 }
 
+function WeaponLevel({ family, level }: { family: Family; level: number }) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1 text-sm font-semibold">
+      <PlayerLevel level={level} />
+      <span className="min-w-0 truncate">{familyNames[family]}</span>
+    </span>
+  )
+}
+
 function SkillDetailSheet({
   skill,
   level,
+  family,
   onClose,
 }: {
   skill: Skill
   level: number
+  family: Family
   onClose: () => void
 }) {
+  const copy = skillCopy[skill.id]
+  const upgraded = skill.upgrade !== undefined && level >= skill.upgrade
+
   return (
     <BottomSheet
       open
-      title={skillCopy[skill.id].name}
-      hideTitle
+      title={copy.name}
       subtitle="Habilidade"
-      icon={<SkillIcon id={skill.id} className="size-10 object-contain" />}
+      icon={
+        <SkillIcon
+          id={skill.id}
+          className="size-10 rounded-md object-contain"
+        />
+      }
       onClose={onClose}
     >
       <div className="space-y-3 p-4">
-        <SkillEffect skill={skill} level={level} />
-        <Text as="p" variant="body-sm" tone="secondary">
-          Recarga de {skill.cooldown} ações
-        </Text>
-        {level < skill.level && (
-          <Text as="p" variant="body-sm" tone="secondary">
-            Requer nível {skill.level}
+        <SkillDescription>{copy.effect(upgraded)}</SkillDescription>
+        <section className="space-y-1">
+          <Text as="h3" variant="label-mono">
+            Tempo de recarga
           </Text>
+          <Text as="p" variant="body-sm">
+            {formatTurns(skill.cooldown)}
+          </Text>
+        </section>
+        {level < skill.level && (
+          <section className="space-y-1">
+            <Text as="h3" variant="label-mono">
+              Desbloqueio
+            </Text>
+            <p>
+              <WeaponLevel level={skill.level} family={family} />
+            </p>
+          </section>
+        )}
+        {skill.upgrade !== undefined && 'upgrade' in copy && (
+          <section className="space-y-1">
+            <Text as="h3" variant="label-mono">
+              Aprimoramento
+            </Text>
+            <p className="flex items-center">
+              <WeaponLevel level={skill.upgrade} family={family} />
+              {upgraded && (
+                <Text
+                  as="span"
+                  variant="body-sm"
+                  tone="success"
+                  className="ml-1"
+                >
+                  · Adquirido
+                </Text>
+              )}
+            </p>
+            {!upgraded && <SkillDescription>{copy.upgrade}</SkillDescription>}
+          </section>
         )}
       </div>
     </BottomSheet>
@@ -70,9 +125,11 @@ export function MasterySheet({
   onSelect: (family: Family) => void
   onClose: () => void
 }) {
-  const [detail, setDetail] = useState<{ skill: Skill; level: number } | null>(
-    null,
-  )
+  const [detail, setDetail] = useState<{
+    skill: Skill
+    level: number
+    family: Family
+  } | null>(null)
 
   return (
     <>
@@ -113,14 +170,11 @@ export function MasterySheet({
             >
               <div className="space-y-3">
                 <section className="space-y-2">
-                  <Text as="h3" variant="label-mono">
-                    Nível de Maestrias
-                  </Text>
-                  <p className="flex min-w-0 items-center gap-1 text-sm font-semibold">
-                    <PlayerLevel level={mastery.level} />
-                    <span className="min-w-0 truncate">
-                      {familyNames[mastery.family]}
-                    </span>
+                  <p>
+                    <WeaponLevel
+                      level={mastery.level}
+                      family={mastery.family}
+                    />
                   </p>
                   <ExperienceBar value={mastery.xp} max={mastery.nextXp} />
                   {mastery.nextXp === null && (
@@ -147,11 +201,17 @@ export function MasterySheet({
                       description={
                         locked
                           ? `Requer nível ${skill.level}`
-                          : `Recarga de ${skill.cooldown} ações`
+                          : `Recarga de ${formatTurns(skill.cooldown)}`
                       }
                       locked={locked}
                       opensDialog
-                      onClick={() => setDetail({ skill, level: mastery.level })}
+                      onClick={() =>
+                        setDetail({
+                          skill,
+                          level: mastery.level,
+                          family: mastery.family,
+                        })
+                      }
                     />
                   )
                 })}
