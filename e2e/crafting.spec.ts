@@ -51,12 +51,26 @@ test('builds equipment and a batch through the city blacksmith', async ({
 
   await page.goto('/game/city')
   const smith = page.getByRole('button', { name: /^Ferreiro / })
-  const cityArtwork = await smith.locator('img').first().getAttribute('src')
+  const catalogRequests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/me/crafting'))
+      catalogRequests.push(request.method())
+  })
   await smith.click()
-  const catalog = page.getByRole('dialog', { name: 'Ferreiro', exact: true })
+  const smithSheet = page.getByRole('dialog', { name: 'Ferreiro', exact: true })
+  await expect(smithSheet).toBeVisible()
+  await expect(smithSheet.getByRole('tab')).toHaveCount(0)
+  await smithSheet.getByRole('button', { name: 'Voltar' }).click()
+  await expect(smith).toBeFocused()
+  expect(catalogRequests).toEqual([])
+
+  const market = page.getByRole('button', { name: /^Mercado / })
+  const cityArtwork = await market.locator('img').first().getAttribute('src')
+  await market.click()
+  const catalog = page.getByRole('dialog', { name: 'Mercado', exact: true })
   await expect(catalog.locator('header img')).toHaveAttribute(
     'src',
-    /anvil\.webp$/,
+    /treasure\.webp$/,
   )
   await expect(catalog.getByRole('tab')).toHaveText([
     'Equipamentos',
@@ -67,7 +81,7 @@ test('builds equipment and a batch through the city blacksmith', async ({
   await expect(
     catalog.getByRole('button', { name: 'Espada Simples' }),
   ).toBeVisible()
-  await capture('01-ferreiro')
+  await capture('01-mercado')
   await catalog.getByRole('button', { name: 'Armadura Simples' }).click()
   const armor = page.getByRole('dialog', { name: 'Armadura Simples' })
   await expect(armor.getByText('0/2', { exact: true })).toBeVisible()
