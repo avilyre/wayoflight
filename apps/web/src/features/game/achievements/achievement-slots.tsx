@@ -13,7 +13,7 @@ export function AchievementSlots({
   onOpen,
 }: {
   achievements: readonly Achievement[]
-  onOpen: (slot: AchievementSlot) => void
+  onOpen: (slot: AchievementSlot, achievementId?: string) => void
 }) {
   return (
     <InventorySection title="Conquistas">
@@ -32,7 +32,7 @@ export function AchievementSlots({
               size="icon-lg"
               className="aspect-square h-auto w-full max-w-12 rounded-full bg-[var(--panel-muted)] p-0"
               aria-label={label}
-              onClick={() => onOpen(slot)}
+              onClick={() => onOpen(slot, achievement?.id)}
             >
               {achievement ? (
                 <img

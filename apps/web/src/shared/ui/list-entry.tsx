@@ -51,6 +51,26 @@ export function ListEntry({
     </>
   )
 
+  if (onClick && action) {
+    return (
+      <div
+        className={cn(
+          'flex items-stretch gap-3 rounded-full border border-[var(--border)] pr-4 hover:border-[var(--gold-primary)]',
+          className,
+        )}
+      >
+        <button
+          type="button"
+          onClick={onClick}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full py-2 pl-2 text-left"
+        >
+          {content}
+        </button>
+        <div className="flex shrink-0 items-center">{action}</div>
+      </div>
+    )
+  }
+
   return onClick ? (
     <button type="button" onClick={onClick} className={rowClass}>
       {content}

@@ -1,3 +1,4 @@
+import { AchievementDetailSheet } from './achievement-detail-sheet'
 import { useState } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
@@ -14,7 +15,8 @@ import {
 import type { useAchievements } from './use-achievements'
 
 export type AchievementSheetSource =
-  { type: 'city' } | { type: 'inventory'; slot: AchievementSlot }
+  | { type: 'city' }
+  | { type: 'inventory'; slot: AchievementSlot; achievementId?: string }
 
 export function AchievementDialogs({
   manager,
@@ -28,6 +30,10 @@ export function AchievementDialogs({
   canNotify: boolean
 }) {
   const { achievements, pending, act } = manager
+  const [selection, setSelection] = useState<{
+    source: AchievementSheetSource
+    id: string
+  }>()
   const [replacement, setReplacement] = useState<Achievement>()
   const [noticeIds, setNoticeIds] = useState<string[]>([])
   const unacknowledged = achievements.filter((item) => !item.acknowledged)
@@ -35,6 +41,22 @@ export function AchievementDialogs({
     ? achievements.filter(({ id }) => noticeIds.includes(id))
     : unacknowledged
   const showNotice = canNotify && !source && notice.length > 0
+
+  const directId =
+    source?.type === 'inventory' ? source.achievementId : undefined
+  const selectedId =
+    directId ?? (selection?.source === source ? selection.id : undefined)
+  const detail = achievements.find(({ id }) => id === selectedId)
+
+  function closeDetail() {
+    if (directId) onClose()
+    else setSelection(undefined)
+  }
+
+  function finishAction() {
+    setSelection(undefined)
+    if (source?.type === 'inventory') onClose()
+  }
 
   async function equip(achievement: Achievement, slot: AchievementSlot) {
     if (
@@ -44,7 +66,7 @@ export function AchievementDialogs({
       return
     }
     setReplacement(undefined)
-    if (source?.type === 'inventory') onClose()
+    finishAction()
   }
 
   function chooseSlot(achievement: Achievement) {
@@ -59,12 +81,14 @@ export function AchievementDialogs({
     else setReplacement(achievement)
   }
 
-  async function remove(achievementId: string) {
-    if (
-      (await act({ action: 'remove', achievementId })) &&
-      source?.type === 'inventory'
-    )
-      onClose()
+  function actOnAchievement(achievement: Achievement) {
+    if (achievement.equippedSlot === null) chooseSlot(achievement)
+    else
+      void act({ action: 'remove', achievementId: achievement.id }).then(
+        (ok) => {
+          if (ok) finishAction()
+        },
+      )
   }
 
   async function dismissNotice() {
@@ -79,7 +103,7 @@ export function AchievementDialogs({
 
   return (
     <>
-      {source && (
+      {source && !directId && (
         <BottomSheet
           open
           size="expanded"
@@ -106,11 +130,8 @@ export function AchievementDialogs({
                       action={
                         item.equippedSlot === null ? 'Equipar' : 'Remover'
                       }
-                      onAction={() =>
-                        item.equippedSlot === null
-                          ? chooseSlot(item)
-                          : void remove(item.id)
-                      }
+                      onOpen={() => setSelection({ source, id: item.id })}
+                      onAction={() => actOnAchievement(item)}
                     />
                   </li>
                 ))}
@@ -160,6 +181,14 @@ export function AchievementDialogs({
             Continuar
           </Button>
         </FeedbackOverlay>
+      )}
+      {detail && (
+        <AchievementDetailSheet
+          achievement={detail}
+          pending={pending}
+          onAction={() => actOnAchievement(detail)}
+          onClose={closeDetail}
+        />
       )}
       {replacement && (source || showNotice) && (
         <ConfirmationModal

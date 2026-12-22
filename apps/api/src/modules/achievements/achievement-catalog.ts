@@ -2,6 +2,8 @@ export const achievements = {
   foundation_stone: {
     name: 'Pedra Fundamental',
     image: 'interface/achievement_foundation_stones',
+    description:
+      'Você esteve presente quando as primeiras pedras deste mundo foram assentadas. Seu nome faz parte da nossa história.',
   },
 } as const
 

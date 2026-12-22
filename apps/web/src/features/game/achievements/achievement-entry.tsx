@@ -8,11 +8,13 @@ export function AchievementEntry({
   pending,
   action,
   onAction,
+  onOpen,
 }: {
   achievement: Achievement
   pending?: string
   action?: 'Equipar' | 'Remover' | 'Substituir'
   onAction?: () => void
+  onOpen?: () => void
 }) {
   return (
     <ListEntry
@@ -27,6 +29,7 @@ export function AchievementEntry({
         />
       }
       title={achievement.name}
+      onClick={onOpen}
       action={
         action && (
           <Button
