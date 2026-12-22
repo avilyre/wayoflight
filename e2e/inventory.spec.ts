@@ -420,6 +420,9 @@ test('confirms equipment discard and persists the result', async ({
   await sword.getByRole('button', { name: 'Descartar' }).click()
   const single = page.getByRole('dialog', { name: 'Descartar item?' })
   await expect(single).toHaveAccessibleDescription('Espada Simples')
+  await expect(
+    single.getByRole('button', { name: 'Descartar' }),
+  ).toHaveAttribute('data-variant', 'outline')
   await capture(page, '09-descarte-equipamento-375')
 
   const gate = Promise.withResolvers<void>()
@@ -702,6 +705,7 @@ test('shows one close action when unequipping with a full backpack', async ({
   await gear.getByRole('button', { name: 'Espada Simples' }).click()
   const detail = page.getByRole('dialog', { name: 'Espada Simples' })
   const unequip = detail.getByRole('button', { name: 'Desequipar' })
+  await expect(unequip).toHaveAttribute('data-variant', 'outline')
   const requests: string[] = []
   page.on('request', (request) => {
     if (request.url().endsWith('/inventory/unequip'))

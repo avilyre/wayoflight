@@ -54,7 +54,7 @@ export function RewardOverlay({
     <>
       <FeedbackOverlay
         mode="interactive"
-        dismissDisabled={pending !== undefined || confirm}
+        dismissDisabled={pending !== undefined}
         heading={
           reward.source === 'combat' ? 'Recompensas' : 'Recompensa do baú'
         }
@@ -90,7 +90,7 @@ export function RewardOverlay({
                 title={formatItemLabel(item)}
                 action={
                   <Button
-                    variant="outline"
+                    variant="solid"
                     size="sm"
                     disabled={item.claimed || pending !== undefined}
                     loading={pending === item.id}

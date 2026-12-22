@@ -49,7 +49,7 @@ export function FeedbackOverlay({
     <dialog
       ref={dialog}
       aria-labelledby={title}
-      className="feedback-overlay fixed inset-0 m-auto w-[calc(100%-2.5rem)] max-w-sm bg-transparent text-[var(--text-primary)]"
+      className="feedback-overlay fixed inset-0 m-auto w-[calc(100%-2.5rem)] max-w-sm bg-transparent text-[var(--text-primary)] [&_button:disabled]:pointer-events-auto"
       onCancel={(event) => {
         event.preventDefault()
         if (canDismiss) onClose()

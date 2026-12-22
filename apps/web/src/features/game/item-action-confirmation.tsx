@@ -31,6 +31,7 @@ export function ItemActionConfirmation({
       open
       title={`${confirmLabel} ${quantity === 1 ? 'item' : 'itens'}?`}
       danger={!confirmingUse}
+      confirmVariant={confirmingUse ? 'solid' : 'outline'}
       cancelLabel="Cancelar"
       confirmLabel={confirmLabel}
       onCancel={onCancel}

@@ -18,11 +18,18 @@ export function CombatActions({
 }) {
   const fleeCaption = `Chance: ${Math.round(chance)}%`
   const actions = [
-    { label: 'Atacar', caption: 'Atacar', icon: 'attack', run: onAttack },
+    {
+      label: 'Atacar',
+      caption: 'Atacar',
+      icon: 'attack',
+      variant: 'solid',
+      run: onAttack,
+    },
     {
       label: `Fugir — ${fleeCaption}`,
       caption: fleeCaption,
       icon: 'escape',
+      variant: 'outline',
       run: onFlee,
     },
   ] as const
@@ -31,10 +38,10 @@ export function CombatActions({
 
   return (
     <div className="flex justify-center gap-3">
-      {actions.map(({ label, caption, icon, run }) => (
+      {actions.map(({ label, caption, icon, variant, run }) => (
         <div key={icon} className="flex flex-col items-center gap-1.5">
           <Button
-            variant="outline"
+            variant={variant}
             className={frame}
             aria-label={label}
             title={label}

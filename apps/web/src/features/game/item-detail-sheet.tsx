@@ -100,7 +100,7 @@ export function ItemDetailSheet({
             )}
             {entry.type !== 'material' && (!inCombat || action === 'use') && (
               <Button
-                variant="solid"
+                variant={action === 'unequip' ? 'outline' : 'solid'}
                 disabled={
                   pending !== null ||
                   (chest

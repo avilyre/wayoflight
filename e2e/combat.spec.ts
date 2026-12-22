@@ -161,9 +161,25 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   await attack.click()
 
   const rewards = page.getByRole('dialog', { name: 'Recompensas', exact: true })
+  const continueHint = rewards.getByRole('button', {
+    name: 'Toque para continuar',
+  })
+  await expect(continueHint).toBeVisible()
+  await expect(continueHint.locator('[data-slot="separator"]')).toHaveCount(2)
   await expect(
-    rewards.locator('ul + [data-slot="separator"] + footer'),
-  ).toBeVisible()
+    rewards.getByRole('button', { name: 'Continuar', exact: true }),
+  ).toHaveCount(0)
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await expect(continueHint).toBeInViewport()
+    const hintBounds = (await continueHint.boundingBox())!
+    const footerBounds = (await rewards.locator('footer').boundingBox())!
+    expect(hintBounds.y).toBeGreaterThan(footerBounds.y + footerBounds.height)
+  }
+  await page.setViewportSize({ width: 375, height: 812 })
   const inventoryButton = rewards.getByRole('button', {
     name: 'Inventário',
     exact: true,
@@ -177,6 +193,7 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   await expect(rewards.getByText(/^Ouro ×/)).toBeVisible()
   const claim = rewards.getByRole('button', { name: 'Pegar Baú Raro' })
   await expect(claim).toBeEnabled({ timeout: 12_000 })
+  await expect(claim).toHaveAttribute('data-variant', 'solid')
   await capture(page, 'recompensas-mobile')
   await claim.click()
   await expect(page.getByText('A mochila está cheia.')).toBeVisible()

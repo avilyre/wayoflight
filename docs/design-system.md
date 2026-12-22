@@ -40,7 +40,7 @@ Use `ItemSlot` for static inventory spaces and interactive item controls. `SlotG
 
 Use the optional `footerRight` slot for bottom-sheet actions. The circular Voltar control sits on the left. Group actions on the right, with the Outline secondary action before the Solid primary action. Keep the footer visible as the content scrolls. The equipment detail uses Descartar (Outline) and Equipar (Solid), or only Desequipar (Solid) for equipped gear. The potion detail uses Descartar (Outline) and Consumir (Solid).
 
-Use the shared confirmation dialog for consumption and permanent discard. Use the item name in the body and append the quantity for stackable items, such as `Poção P x2`. Acquisition and reward overlays follow the same rule. Focus starts on Cancelar. Only the discard action uses the danger token. Keep the quantity selector above the bottom-sheet footer.
+Use the shared confirmation dialog for consumption and permanent discard. Use the item name in the body and append the quantity for stackable items, such as `Poção P x2`. Acquisition and reward overlays follow the same rule. Focus starts on Cancelar. Use Solid for primary positive actions and Outline for secondary actions, dismissal, removal, discard, exit, and flee. Retain the danger token for destructive confirmations. Use Outline for Continuar when it is the only or secondary action in a bottom sheet. Keep the quantity selector above the bottom-sheet footer.
 
 `ItemSlot` displays a text-only counter such as `x5` at the lower right inside the slot when an item is stackable and the quantity exceeds one. Include the full quantity in the slot's accessible name.
 

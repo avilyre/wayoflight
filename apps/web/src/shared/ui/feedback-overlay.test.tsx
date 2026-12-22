@@ -1,6 +1,13 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import { FeedbackOverlay } from './feedback-overlay'
+afterEach(cleanup)
 
 function mockDialog() {
   for (const [method, open] of [

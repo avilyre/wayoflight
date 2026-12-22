@@ -33,7 +33,7 @@ export function AchievementEntry({
       action={
         action && (
           <Button
-            variant="outline"
+            variant={action === 'Remover' ? 'outline' : 'solid'}
             size="sm"
             disabled={pending !== undefined}
             loading={pending === achievement.id}
