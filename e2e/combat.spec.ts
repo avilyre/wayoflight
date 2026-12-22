@@ -458,9 +458,9 @@ test('plays the healing wave over the inventory after consuming a potion', async
   await page.getByRole('button', { name: 'Inventário', exact: true }).click()
   await page
     .getByRole('dialog', { name: 'Inventário' })
-    .getByRole('button', { name: /Poção de Vida/ })
+    .getByRole('button', { name: /Poção P/ })
     .click()
-  const potion = page.getByRole('dialog', { name: 'Poção de Vida' })
+  const potion = page.getByRole('dialog', { name: 'Poção P' })
   await potion.getByRole('button', { name: 'Consumir' }).click()
   await page
     .getByRole('dialog', { name: 'Consumir item?' })
@@ -518,10 +518,10 @@ test('heals during combat and dismisses a successful escape over the origin', as
   await page.getByRole('button', { name: 'Inventário', exact: true }).click()
   await page
     .getByRole('dialog', { name: 'Inventário' })
-    .getByRole('button', { name: /Poção de Vida/ })
+    .getByRole('button', { name: /Poção P/ })
     .click()
   await page
-    .getByRole('dialog', { name: 'Poção de Vida' })
+    .getByRole('dialog', { name: 'Poção P' })
     .getByRole('button', { name: 'Consumir' })
     .click()
   await page

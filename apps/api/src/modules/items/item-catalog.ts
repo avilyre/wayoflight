@@ -46,7 +46,7 @@ const catalog = new Map<string, Definition>([
   [
     'cons_health_potion',
     {
-      name: 'Poção de Vida',
+      name: 'Poção P',
       description: `Um elixir rubro que recupera ${healthPotionHealing} HP.`,
       image: 'materials/health_potion',
       type: 'consumable',
@@ -167,7 +167,7 @@ for (const [id, name, image, type, modifiers] of combatGear)
   })
 
 for (const [id, name, image, healing] of [
-  ['cons_health_medium_potion', 'Poção de Vida Média', 'health_potion', 60],
+  ['cons_health_medium_potion', 'Poção M', 'health_potion', 60],
   ['cons_honey', 'Mel', 'honey', 12],
 ] as const)
   catalog.set(id, {
@@ -246,8 +246,8 @@ catalog.set('cloak_adventurer', {
 })
 
 catalog.set('cons_health_large_potion', {
-  name: 'Poção de Vida Grande',
-  description: 'Recupera até 110 HP, sem ultrapassar a vida máxima.',
+  name: 'Poção G',
+  description: 'Recupera até 110 HP.',
   image: 'materials/health_potion',
   type: 'consumable',
   stackable: true,

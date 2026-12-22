@@ -85,6 +85,7 @@ test('builds equipment and a batch through the city blacksmith', async ({
   await catalog.getByRole('button', { name: 'Armadura Simples' }).click()
   const armor = page.getByRole('dialog', { name: 'Armadura Simples' })
   await expect(armor.getByText('0/2', { exact: true })).toBeVisible()
+  await expect(armor.getByText('Materiais insuficientes.')).toHaveCount(0)
   await expect(armor.getByRole('button', { name: 'Construir' })).toBeDisabled()
   await armor.getByRole('button', { name: 'Voltar' }).click()
 
