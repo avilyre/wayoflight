@@ -719,6 +719,29 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
 }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   const id = await fighter(page, baseURL!)
+  await page.getByRole('button', { name: 'Inventário', exact: true }).click()
+  const inventory = page.getByRole('dialog', {
+    name: 'Inventário',
+    exact: true,
+  })
+  const skills = inventory.getByRole('button', {
+    name: 'Habilidades',
+    exact: true,
+  })
+  const masteries = page.getByRole('dialog', { name: 'Maestrias', exact: true })
+
+  await skills.click()
+  const emptySlots = inventory.getByRole('button', {
+    name: /Espaço de habilidade \d vazio/,
+  })
+  await expect(emptySlots).toHaveCount(3)
+  await expect(emptySlots.locator('img, svg')).toHaveCount(0)
+  await emptySlots.first().click()
+  await expect(masteries.getByRole('tab', { name: 'Espada' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(emptySlots.first()).toBeFocused()
+  await page.keyboard.press('Escape')
+
   const pool = createPool(process.env.E2E_DATABASE_URL)
   try {
     await pool.query(
@@ -735,15 +758,26 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
 
   await page.reload()
   await page.getByRole('button', { name: 'Inventário', exact: true }).click()
-  const inventory = page.getByRole('dialog', {
-    name: 'Inventário',
-    exact: true,
+  await skills.click()
+  await expect(
+    inventory.getByRole('button', { name: 'Maestrias', exact: true }),
+  ).toHaveCount(0)
+  const openMasteries = inventory.getByRole('button', {
+    name: 'Postura Defensiva, bloqueada. Abrir Maestrias',
   })
-  const openMasteries = inventory.getByRole('button', { name: 'Maestrias' })
-  await expect(openMasteries).toBeVisible()
+  await expect(
+    openMasteries.locator('img[src$="/defensive_stance.webp"]'),
+  ).toBeVisible()
+  await expect(openMasteries.locator('img[src$="/padlock.webp"]')).toBeVisible()
+  await expect(
+    inventory
+      .getByRole('button', { name: 'Golpe Poderoso. Abrir Maestrias' })
+      .locator('img[src$="/padlock.webp"]'),
+  ).toHaveCount(0)
   await capture(page, 'mastery-inventory-320')
   await openMasteries.click()
-  const masteries = page.getByRole('dialog', { name: 'Maestrias', exact: true })
+  await expect(masteries.locator('img[src$="/masteries.webp"]')).toBeVisible()
+  await expect(masteries.locator('img[src$="/padlock.webp"]')).toHaveCount(2)
   await expect(masteries.getByText('Espada · Nv. 4')).toBeVisible()
   await expect(masteries.getByText('Requer nível 5')).toBeVisible()
   await capture(page, 'mastery-sword-320')

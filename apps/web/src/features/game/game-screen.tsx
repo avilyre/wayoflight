@@ -209,14 +209,11 @@ function GameContent({
           setAchievementSource({ type: 'inventory', slot, achievementId })
         }
         player={player}
-        onMasteries={
-          masteries.length
-            ? () => viewMastery(equippedFamily ?? 'sword')
-            : undefined
+        onMasteries={() =>
+          viewMastery(equippedFamily ?? masteries[0]?.family ?? 'sword')
         }
-        masteryNew={masteries.some(
-          ({ family, hasNew, level }) =>
-            hasNew && (seenMasteries[family] ?? 0) < level,
+        equippedMastery={masteries.find(
+          ({ family }) => family === equippedFamily,
         )}
         onClose={close}
         onSelect={selectItem}
@@ -224,7 +221,6 @@ function GameContent({
       {masteryFamily && activeSheet === 'inventory' && (
         <MasterySheet
           masteries={masteries}
-          equipped={equippedFamily}
           selected={masteryFamily}
           onSelect={viewMastery}
           onClose={() => setMasteryFamily(null)}

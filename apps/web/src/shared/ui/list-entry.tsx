@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { LockedIconOverlay } from './locked-icon-overlay'
 import { Panel } from './panel'
 
 export function ListEntry({
@@ -9,12 +10,16 @@ export function ListEntry({
   className,
   onClick,
   action,
+  locked = false,
+  expanded,
 }: {
   icon: ReactNode
   title: ReactNode
   description?: ReactNode
   className?: string
   action?: ReactNode
+  locked?: boolean
+  expanded?: boolean
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
   const rowClass = cn(
@@ -28,9 +33,10 @@ export function ListEntry({
         as="span"
         variant="muted"
         padded={false}
-        className="grid size-12 shrink-0 place-items-center rounded-full"
+        className="relative grid size-12 shrink-0 place-items-center rounded-full"
       >
         {icon}
+        {locked && <LockedIconOverlay />}
       </Panel>
       <span className="min-w-0 flex-1 wrap-anywhere">
         <span
@@ -62,6 +68,7 @@ export function ListEntry({
         <button
           type="button"
           onClick={onClick}
+          aria-expanded={expanded}
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full py-2 pl-2 text-left"
         >
           {content}
@@ -72,7 +79,12 @@ export function ListEntry({
   }
 
   return onClick ? (
-    <button type="button" onClick={onClick} className={rowClass}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={expanded}
+      className={rowClass}
+    >
       {content}
     </button>
   ) : (

@@ -18,6 +18,7 @@ const interfaceImages = [
   'flag',
   'forest',
   'mail',
+  'masteries',
   'menu',
   'padlock',
   'quest',

@@ -132,7 +132,9 @@ it('renders official status and opens the inventory with focus restoration', () 
   expect(within(equipment).getByText('Armadura, espaço vazio')).toBeTruthy()
   expect(within(equipment).queryByText(/Ferramenta/)).toBeNull()
   expect(within(items).getAllByRole('listitem')).toHaveLength(10)
-  expect(within(dialog).getAllByRole('button')).toHaveLength(3)
+  const skills = within(dialog).getByRole('button', { name: 'Habilidades' })
+  expect(skills.getAttribute('aria-expanded')).toBe('false')
+  expect(within(dialog).queryByRole('button', { name: 'Maestrias' })).toBeNull()
   const attributes = within(dialog).getByRole('button', { name: 'Atributos' })
   const achievements = within(dialog).getByRole('button', {
     name: 'Conquistas',

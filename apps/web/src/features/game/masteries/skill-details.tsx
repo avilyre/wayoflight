@@ -82,6 +82,16 @@ export function SkillDetails({
           </Text>
         </span>
       </summary>
+      <SkillEffect skill={skill} level={level} />
+    </details>
+  )
+}
+
+export function SkillEffect({ skill, level }: { skill: Skill; level: number }) {
+  const copy = skillCopy[skill.id]
+
+  return (
+    <>
       <Text as="p" variant="body-sm" className="mt-2">
         {copy.effect}
       </Text>
@@ -93,6 +103,6 @@ export function SkillDetails({
           . {copy.upgrade}
         </Text>
       )}
-    </details>
+    </>
   )
 }
