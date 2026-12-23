@@ -382,9 +382,7 @@ test.describe('mobile combat animation', () => {
     await holdEffect(damage, 56)
     await expect(attack).toBeEnabled()
     await expect(
-      page
-        .getByRole('banner', { name: 'Painel do jogador' })
-        .locator('[data-impact="gel"]'),
+      battle.locator('[data-target="player"][data-impact="gel"]'),
     ).toContainText('−1')
     await expect(sprite).toHaveCount(1)
     expect(
@@ -1177,6 +1175,7 @@ test('shows skill and creature impacts at their targets and honors reduced motio
   const attack = battle.getByRole('button', { name: 'Atacar', exact: true })
   const scene = battle.locator('.combat-enemy-stage')
   const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
+  const received = battle.locator('[data-target="player"]')
 
   await attack.click()
   const powerful = scene.locator('[data-impact="heavy-slash"]')
@@ -1190,15 +1189,28 @@ test('shows skill and creature impacts at their targets and honors reduced motio
     .getByLabel('Iniciativa')
     .locator('[data-impact="shield"]')
   await expect(preparation).toHaveCount(1)
-  await holdEffect(preparation.locator('.combat-impact-ring'), 110)
+  await expect(preparation.locator('.combat-impact-ring')).toHaveCount(0)
   await capture(page, 'combat-defensive-preparation', true)
 
   await attack.click()
-  const shield = navbar.locator('[data-impact="shield"]')
+  const shield = received.and(page.locator('[data-impact="shield"]'))
   await expect(shield).toHaveText('−2')
+  await expect(navbar.locator('[data-impact]')).toHaveCount(0)
+  await expect(shield).toHaveCSS('position', 'fixed')
+  const viewport = page.viewportSize()!
+  const impactBounds = (await shield.boundingBox())!
+  expect(impactBounds.x + impactBounds.width / 2).toBeCloseTo(
+    viewport.width / 2,
+  )
+  expect(impactBounds.y + impactBounds.height / 2).toBeCloseTo(
+    viewport.height / 2,
+  )
+  const damageNumber = shield.locator('.combat-impact-number')
+  await expect(damageNumber).toHaveCSS('font-size', '32px')
   await expect(page.locator('[data-effect="damage"]')).toHaveCount(1)
-  await holdEffect(shield.locator('.combat-impact-ring'), 110)
-  await capture(page, 'combat-defended-hit', true)
+  await holdEffect(shield.locator('.combat-impact-ring'), 200)
+  await holdEffect(damageNumber, 140)
+  await capture(page, 'combat-centered-player-damage', true)
 
   await attack.click()
   await expect(scene.locator('[data-impact="double-ring"]')).toHaveText('−4')
@@ -1216,7 +1228,12 @@ test('shows skill and creature impacts at their targets and honors reduced motio
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await attack.click()
-  await expect(navbar.locator('[data-impact="gel"]')).toHaveText('−2')
+  const creatureHit = received.and(page.locator('[data-impact="gel"]'))
+  await expect(creatureHit).toHaveText('−2')
+  await expect(creatureHit.locator('.combat-impact-ring')).toHaveCSS(
+    'border-radius',
+    '50%',
+  )
   const counter = scene.locator('[data-impact="counter"]')
   await expect(counter).toHaveText('−3')
   await expect(counter.locator('.combat-impact-ring')).toHaveCSS(

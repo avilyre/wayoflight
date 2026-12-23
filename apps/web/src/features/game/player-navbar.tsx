@@ -1,5 +1,3 @@
-import { CombatImpactLayer } from './combat/combat-impact-layer'
-import type { ImpactBatch } from './combat/combat-impacts'
 import { getGameImage } from '@/shared/lib/game-images'
 import { ImageActionButton } from '@/shared/ui/image-action-button'
 import { CharacterPortrait } from '@/shared/ui/character-portrait'
@@ -39,13 +37,11 @@ export function InventoryButton({
 
 export function PlayerNavbar({
   player,
-  impact,
   onInventory,
   onSettings,
   inventoryDisabled,
 }: {
   player: PlayerStatus
-  impact?: ImpactBatch
   onInventory: () => void
   onSettings?: () => void
   inventoryDisabled?: boolean
@@ -55,15 +51,12 @@ export function PlayerNavbar({
       aria-label="Painel do jogador"
       className="fixed z-10 right-[max(0.75rem,env(safe-area-inset-right))] bottom-[var(--player-navbar-bottom)] left-[max(0.75rem,env(safe-area-inset-left))] mx-auto flex min-h-[var(--player-navbar-height)] max-w-lg items-center justify-between gap-2 rounded-full border border-[var(--border)] bg-[var(--panel-background)] p-2 shadow-[var(--shadow-soft)]"
     >
-      <div className="relative size-12 shrink-0">
-        <div className="size-full overflow-hidden rounded-full border border-[var(--border)]">
-          <CharacterPortrait
-            modelId={player.modelId}
-            name={player.name}
-            className="size-full border-0 [&:is(img)]:scale-125"
-          />
-        </div>
-        <CombatImpactLayer batch={impact} target="player" />
+      <div className="size-12 shrink-0 overflow-hidden rounded-full border border-[var(--border)]">
+        <CharacterPortrait
+          modelId={player.modelId}
+          name={player.name}
+          className="size-full border-0 [&:is(img)]:scale-125"
+        />
       </div>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex h-5 min-w-0 items-center gap-1.5">

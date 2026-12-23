@@ -27,7 +27,7 @@ export function CombatImpactLayer({
           } as CSSProperties
         }
       >
-        <span className="combat-impact-ring" />
+        {target !== 'initiative' && <span className="combat-impact-ring" />}
         <span className="combat-impact-accent" />
         {impact.amount !== undefined && (
           <span className="combat-impact-number">

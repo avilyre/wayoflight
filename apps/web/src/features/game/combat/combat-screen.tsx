@@ -1,4 +1,7 @@
-import { CombatImpactAnnouncement } from './combat-impact-layer'
+import {
+  CombatImpactAnnouncement,
+  CombatImpactLayer,
+} from './combat-impact-layer'
 import { skillCopy } from '../masteries/skill-details'
 import { useEffect, useRef } from 'react'
 import { resolveGameImage } from '@/shared/lib/game-images'
@@ -144,6 +147,7 @@ export function CombatScreen({
           </div>
         </div>
       </div>
+      <CombatImpactLayer batch={impact} target="player" />
     </section>
   )
 }

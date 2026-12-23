@@ -15,7 +15,8 @@
 }
 
 .combat-impact[data-target='player'] {
-  width: 100%;
+  position: fixed;
+  width: clamp(6rem, 28vmin, 11rem);
   --impact-number: var(--combat-bleeding);
 }
 
@@ -72,8 +73,7 @@
   animation: combat-impact-wave 400ms ease-out var(--impact-delay) both;
 }
 
-.combat-impact[data-impact='double-ring'] .combat-impact-ring::after,
-.combat-impact[data-impact='counter-ready'] .combat-impact-ring::after {
+.combat-impact[data-impact='double-ring'] .combat-impact-ring::after {
   content: '';
   position: absolute;
   inset: -18%;
@@ -98,6 +98,14 @@
 .combat-impact[data-impact='spectral'] .combat-impact-ring {
   border-style: dashed;
   background: radial-gradient(transparent 38%, var(--impact-color));
+}
+
+.combat-impact[data-target='player'] .combat-impact-ring {
+  inset: 0;
+  border-radius: 50%;
+  border-style: solid;
+  border-width: 3px;
+  background: transparent;
 }
 
 .combat-impact-accent {
@@ -181,6 +189,15 @@
     0 1px 3px var(--background),
     0 0 5px var(--background);
   animation: combat-impact-number 800ms ease-out var(--impact-delay) both;
+}
+
+.combat-impact[data-target='player'] .combat-impact-number {
+  bottom: 35%;
+  font-size: clamp(2rem, 6vmin, 3rem);
+  line-height: 1;
+  -webkit-text-stroke: 0.14em var(--background);
+  paint-order: stroke fill;
+  text-shadow: 0 0.12em 0.28em var(--background);
 }
 
 @keyframes combat-impact-wave {
