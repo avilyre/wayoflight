@@ -219,6 +219,7 @@ it('finishes a lethal enemy turn with half health and no outstanding reward', as
   expect(loss.statusCode).toBe(200)
   expect(loss.json()).toMatchObject({
     result: 'lost',
+    event: { kind: 'hit', amount: 1.5 },
     character: { currentHp: 50, gold: 0, experience: 0 },
   })
   expect((await context.read(cookie, 'me/rewards')).json().reward).toBeNull()
@@ -393,7 +394,7 @@ it('settles a lethal counterattack from a repeated sync only once', async () => 
     responses.find((response) => response.statusCode === 200)!.json(),
   ).toMatchObject({
     result: 'won',
-    event: { skillId: 'counterattack', hits: [1] },
+    event: { skillId: 'counterattack', protection: 'counterattack', hits: [1] },
     reward: { mastery: { family: 'sword', totalXp: 2 } },
   })
 })

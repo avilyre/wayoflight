@@ -1,3 +1,4 @@
+import { CombatImpactAnnouncement } from './combat-impact-layer'
 import { skillCopy } from '../masteries/skill-details'
 import { useEffect, useRef } from 'react'
 import { resolveGameImage } from '@/shared/lib/game-images'
@@ -20,7 +21,7 @@ export function CombatScreen({
   combat: ReturnType<typeof useCombat>
   player: Character
 }) {
-  const { encounter, battle, result, busy, reward, settling } = combat
+  const { encounter, battle, result, busy, reward, settling, impact } = combat
   const scrollArea = useRef<HTMLDivElement>(null)
   const showBattle = Boolean(battle && (result || battle.phase === 'fighting'))
   useEffect(() => {
@@ -59,6 +60,7 @@ export function CombatScreen({
             image={image}
             battle={battle}
             result={result}
+            impact={impact}
           />
           {!result && (
             <div className="absolute inset-x-0 top-[max(1rem,env(safe-area-inset-top))] mx-auto max-w-2xl px-[var(--container-padding)]">
@@ -66,6 +68,7 @@ export function CombatScreen({
                 battle={battle}
                 player={player}
                 enemyImage={image}
+                impact={impact}
               />
             </div>
           )}
@@ -103,19 +106,7 @@ export function CombatScreen({
                     'Próximo ataque básico fortalecido.'}
                 </Text>
               )}
-            {battle.event?.skillId && Boolean(battle.event.hits?.length) && (
-              <Text as="p" variant="body-sm" aria-live="polite">
-                {skillCopy[battle.event.skillId].name} ·{' '}
-                {battle.event.hits
-                  ?.map((hit) =>
-                    new Intl.NumberFormat('pt-BR', {
-                      maximumFractionDigits: 1,
-                    }).format(hit),
-                  )
-                  .join(' + ')}{' '}
-                de dano
-              </Text>
-            )}
+            <CombatImpactAnnouncement batch={impact} />
             {!result ? (
               <CombatActions
                 ready={ready}
@@ -130,7 +121,11 @@ export function CombatScreen({
               />
             ) : (
               !reward &&
-              !settling && (
+              !settling &&
+              !(
+                result === 'lost' &&
+                impact?.impacts.some(({ target }) => target === 'player')
+              ) && (
                 <div className="flex flex-wrap justify-center gap-2">
                   {result === 'won' && (
                     <Button onClick={() => void combat.start(encounter)}>

@@ -1,3 +1,5 @@
+import { CombatImpactLayer } from './combat-impact-layer'
+import type { ImpactBatch } from './combat-impacts'
 import { useEffect, useState } from 'react'
 import { cn } from '@/shared/lib/cn'
 import type { Character } from '@/shared/lib/character'
@@ -13,10 +15,12 @@ export function InitiativeTimeline({
   battle,
   player,
   enemyImage,
+  impact,
 }: {
   battle: Battle
   player: Character
   enemyImage?: string
+  impact?: ImpactBatch
 }) {
   const [sample, setSample] = useState({ battle, time: battle.now })
   useEffect(() => {
@@ -83,6 +87,7 @@ export function InitiativeTimeline({
             name={player.name}
             className="size-full border-0"
           />
+          <CombatImpactLayer batch={impact} target="initiative" />
         </span>
         <span
           style={{ left: position('enemy') }}

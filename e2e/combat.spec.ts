@@ -7,7 +7,10 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test'
-import type { CombatResponse } from '../apps/web/src/features/game/combat/combat-api'
+import type {
+  BattleEvent,
+  CombatResponse,
+} from '../apps/web/src/features/game/combat/combat-api'
 import { createPool } from '../apps/api/src/database'
 import {
   acknowledgeFixtureAchievements,
@@ -378,6 +381,11 @@ test.describe('mobile combat animation', () => {
     const damage = page.locator('[data-effect="damage"]')
     await holdEffect(damage, 56)
     await expect(attack).toBeEnabled()
+    await expect(
+      page
+        .getByRole('banner', { name: 'Painel do jogador' })
+        .locator('[data-impact="gel"]'),
+    ).toContainText('−1')
     await expect(sprite).toHaveCount(1)
     expect(
       await sprite.evaluate((node, previous) => node === previous, original),
@@ -406,7 +414,9 @@ test.describe('mobile combat animation', () => {
       await sprite.evaluate((node, previous) => node === previous, original),
     ).toBeTruthy()
     const impactAnimations = await motion.evaluateHandle((layer) => {
-      const animations = layer.getAnimations({ subtree: true })
+      const animations = layer
+        .getAnimations({ subtree: true })
+        .filter((animation) => !(animation instanceof CSSAnimation))
       for (const animation of animations) {
         animation.pause()
         animation.currentTime = 100
@@ -416,13 +426,26 @@ test.describe('mobile combat animation', () => {
     expect(
       await impactAnimations.evaluate((animations) => animations.length),
     ).toBe(2)
+    const ripple = stage.locator('[data-impact="ripple"]')
+    await expect(ripple).toContainText('−1')
+    const originalRipple = await ripple.elementHandle()
+    await holdEffect(ripple.locator('.combat-impact-ring'), 115)
     allowRepeatedSnapshot()
     await expect(attack).toBeEnabled()
+    expect(
+      await ripple.evaluate(
+        (node, previous) => node === previous,
+        originalRipple,
+      ),
+    ).toBeTruthy()
+    await capture(page, 'combat-basic-ripple', true)
+    await expect(ripple).toHaveCount(0)
     expect(
       await motion.evaluate(
         (layer, animations) =>
           layer
             .getAnimations({ subtree: true })
+            .filter((animation) => !(animation instanceof CSSAnimation))
             .every((animation, index) => animation === animations[index]),
         impactAnimations,
       ),
@@ -1105,4 +1128,100 @@ test('shows distinct initiative glows for prepared and strengthened attacks', as
   }
   await attack.click()
   await expect(glow).toHaveCount(0)
+})
+
+test('shows skill and creature impacts at their targets and honors reduced motion', async ({
+  page,
+  baseURL,
+}) => {
+  await fighter(page, baseURL!)
+  let response: CombatResponse
+  await page.route('**/combat/start', async (route) => {
+    response = await (await route.fetch()).json()
+    response.battle = {
+      ...response.battle!,
+      phase: 'fighting',
+      canAct: true,
+      nextInMs: 60_000,
+    }
+    await route.fulfill({ json: response })
+  })
+
+  const events: BattleEvent[] = [
+    { kind: 'skill', skillId: 'power_strike', hits: [7.5], amount: 7.5 },
+    { kind: 'skill', skillId: 'defensive_stance', hits: [] },
+    { kind: 'hit', protection: 'defensive_stance', amount: 2 },
+    { kind: 'attack', strengthened: true, amount: 4 },
+    { kind: 'skill', skillId: 'double_shot', hits: [4, 1], amount: 5 },
+    {
+      kind: 'hit',
+      skillId: 'counterattack',
+      protection: 'counterattack',
+      amount: 2,
+      hits: [3],
+    },
+  ]
+  let turn = 0
+  await page.route('**/combat/action', async (route) => {
+    const event = events[turn++]
+    response.battle = {
+      ...response.battle!,
+      revision: turn,
+      event,
+    }
+    await route.fulfill({ json: response })
+  })
+
+  await selectGarden(page, 'Slime')
+  const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
+  const attack = battle.getByRole('button', { name: 'Atacar', exact: true })
+  const scene = battle.locator('.combat-enemy-stage')
+  const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
+
+  await attack.click()
+  const powerful = scene.locator('[data-impact="heavy-slash"]')
+  await expect(powerful).toHaveText('−7,5')
+  await expect(battle.getByRole('status')).toHaveText('Dano causado: 7,5')
+  await holdEffect(powerful.locator('.combat-impact-accent'), 90)
+  await capture(page, 'combat-power-strike', true)
+
+  await attack.click()
+  const preparation = battle
+    .getByLabel('Iniciativa')
+    .locator('[data-impact="shield"]')
+  await expect(preparation).toHaveCount(1)
+  await holdEffect(preparation.locator('.combat-impact-ring'), 110)
+  await capture(page, 'combat-defensive-preparation', true)
+
+  await attack.click()
+  const shield = navbar.locator('[data-impact="shield"]')
+  await expect(shield).toHaveText('−2')
+  await expect(page.locator('[data-effect="damage"]')).toHaveCount(1)
+  await holdEffect(shield.locator('.combat-impact-ring'), 110)
+  await capture(page, 'combat-defended-hit', true)
+
+  await attack.click()
+  await expect(scene.locator('[data-impact="double-ring"]')).toHaveText('−4')
+
+  await attack.click()
+  const arrows = scene.locator('[data-impact="point"]')
+  await expect(arrows).toHaveText(['−4', '−1'])
+  await expect(arrows.nth(1).locator('.combat-impact-ring')).toHaveCSS(
+    'animation-delay',
+    '0.16s',
+  )
+  await holdEffect(arrows.nth(0).locator('.combat-impact-ring'), 260)
+  await holdEffect(arrows.nth(1).locator('.combat-impact-ring'), 260)
+  await capture(page, 'combat-double-shot', true)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await attack.click()
+  await expect(navbar.locator('[data-impact="gel"]')).toHaveText('−2')
+  const counter = scene.locator('[data-impact="counter"]')
+  await expect(counter).toHaveText('−3')
+  await expect(counter.locator('.combat-impact-ring')).toHaveCSS(
+    'animation-name',
+    'combat-impact-fade',
+  )
+  await expect(counter).toHaveCount(0)
 })

@@ -2,6 +2,7 @@ import {
   masteryVictory,
   masteryLevel,
   presentMastery,
+  skills,
   type SkillId,
   type Family,
 } from '../masteries/mastery-catalog.js'
@@ -307,7 +308,10 @@ export function executeCombat(
     const speeds = { player: player.speed, enemy: enemy.speed }
     if (command.kind === 'sync') {
       if (initiative.actor === 'enemy' && now >= initiative.readyAt + 450) {
-        const counter = state.protection === 'counterattack'
+        const protection = state.protection
+        const upgraded =
+          protection === 'defensive_stance' &&
+          state.level >= skills.defensive_stance.upgrade
         const amount = Math.min(
           row.currentHp,
           enemyStrike(state, damage(enemy.strength, player.defense)),
@@ -321,16 +325,18 @@ export function executeCombat(
           await removeCombat(client, row.id)
           return {
             result: 'lost' as const,
+            event: { kind: 'hit' as const, amount, protection, upgraded },
             character: presentCharacter(updated, row.entries),
           }
         }
-        battle.event = { kind: 'hit', amount }
+        battle.event = { kind: 'hit', amount, protection, upgraded }
         row = { ...updated, entries: row.entries }
-        if (counter) {
+        if (protection === 'counterattack') {
           battle.event = {
             kind: 'hit',
             amount,
             skillId: 'counterattack',
+            protection,
             hits: [retaliate(battle, player, enemy)],
           }
           if (battle.hp === 0) return win(client, row, battle)

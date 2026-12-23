@@ -1,3 +1,5 @@
+import { CombatImpactLayer } from './combat-impact-layer'
+import type { ImpactBatch } from './combat-impacts'
 import { useLayoutEffect, useRef } from 'react'
 import type { Battle, CombatResponse } from './combat-api'
 
@@ -34,15 +36,17 @@ export function EnemyDisplay({
   image,
   battle,
   result,
+  impact,
 }: {
   scene?: string
   image?: string
   battle: Battle
   result?: CombatResponse['result']
+  impact?: ImpactBatch
 }) {
   const breathing = useRef<HTMLDivElement>(null)
   const movement = useRef<HTMLDivElement>(null)
-  const impact = useRef<HTMLDivElement>(null)
+  const flash = useRef<HTMLDivElement>(null)
   const animations = useRef<Animation[]>([])
   const kind =
     battle.event?.kind === 'skill' && battle.event.amount
@@ -101,7 +105,7 @@ export function EnemyDisplay({
       motion === 'hit'
         ? [
             move,
-            impact.current!.animate(impactFrames, {
+            flash.current!.animate(impactFrames, {
               duration: 400,
             }),
           ]
@@ -121,21 +125,29 @@ export function EnemyDisplay({
         className="absolute inset-0 size-full object-cover opacity-70"
       />
       <div className="absolute inset-0 bg-black/10" />
-      <div
-        ref={breathing}
-        className="combat-enemy-breathing relative"
-        data-defeated={result === 'won'}
-      >
-        <div ref={movement}>
-          <div ref={impact}>
-            <img
-              src={image}
-              alt=""
-              className="combat-enemy block size-32 object-contain drop-shadow-md sm:size-40"
-              draggable={false}
-            />
+      <div className="relative">
+        <div
+          ref={breathing}
+          className="combat-enemy-breathing relative"
+          data-defeated={result === 'won'}
+        >
+          <div ref={movement}>
+            <div ref={flash}>
+              <img
+                src={image}
+                alt=""
+                className="combat-enemy block size-32 object-contain drop-shadow-md sm:size-40"
+                draggable={false}
+              />
+            </div>
+            {result !== 'won' && (
+              <CombatImpactLayer batch={impact} target="enemy" />
+            )}
           </div>
         </div>
+        {result === 'won' && (
+          <CombatImpactLayer batch={impact} target="enemy" />
+        )}
       </div>
     </div>
   )

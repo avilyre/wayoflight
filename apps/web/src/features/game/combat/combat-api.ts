@@ -13,11 +13,15 @@ export interface BattleEvent {
   amount?: number
   skillId?: SkillId
   hits?: number[]
+  strengthened?: boolean
+  upgraded?: boolean
+  protection?: 'defensive_stance' | 'counterattack'
 }
 
 export interface Battle {
   id: string
   hp: number
+  enemyId?: string
   revision: number
   initiative: {
     from: Record<Actor, number>
@@ -73,7 +77,12 @@ export type CombatResponse =
       event?: BattleEvent
       battle?: never
     })
-  | (CharacterResponse & { result: 'lost' | 'fled'; battle?: never })
+  | (CharacterResponse & {
+      result: 'lost'
+      event?: BattleEvent
+      battle?: never
+    })
+  | (CharacterResponse & { result: 'fled'; battle?: never })
 
 export type RewardResponse = CharacterResponse & { reward: Reward | null }
 

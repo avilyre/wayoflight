@@ -156,6 +156,7 @@ function GameContent({
       <CombatScreen combat={combat} player={player} />
       <PlayerNavbar
         player={player}
+        impact={combat.impact}
         onInventory={openInventory}
         inventoryDisabled={Boolean(
           combat.encounter &&
