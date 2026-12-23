@@ -47,7 +47,6 @@ export interface CombatImpact {
   delay: number
   offset?: number
   intense?: boolean
-  damageTone?: 'defense' | 'strengthened' | 'counter'
 }
 
 export interface ImpactBatch {
@@ -78,7 +77,6 @@ export function combatImpacts(
               amount: event.amount,
               delay: 0,
               intense: boss || creature === 'wild_wolf' || event.upgraded,
-              damageTone: shielded ? 'defense' : undefined,
             },
           ]
         : []
@@ -90,7 +88,6 @@ export function combatImpacts(
         pattern: 'counter',
         amount: retaliation,
         delay: hitInterval,
-        damageTone: 'counter',
       })
     return impacts
   }
@@ -109,7 +106,6 @@ export function combatImpacts(
               : 'ripple',
         amount: event.amount,
         delay: 0,
-        damageTone: event.strengthened ? 'strengthened' : undefined,
       },
     ]
   }

@@ -3,7 +3,6 @@
   --impact-angle: -38deg;
   --impact-scale: 1.5;
   --impact-glow: 0.8rem;
-  --impact-number: var(--text-primary);
   position: absolute;
   z-index: 2;
   top: 50%;
@@ -17,7 +16,7 @@
 .combat-impact[data-target='player'] {
   position: fixed;
   width: clamp(6rem, 28vmin, 11rem);
-  --impact-number: var(--combat-bleeding);
+  --impact-color: var(--combat-bleeding);
 }
 
 .combat-impact[data-intense] {
@@ -25,41 +24,12 @@
   --impact-glow: 1.15rem;
 }
 
-.combat-impact[data-impact='slash'] {
-  --impact-color: var(--text-secondary);
-}
-.combat-impact[data-impact='point'],
-.combat-impact[data-impact='focus'],
-.combat-impact[data-impact='sting'] {
-  --impact-color: var(--gold-primary);
-}
-.combat-impact[data-impact='double-ring'],
-.combat-impact[data-impact='heavy-slash'] {
-  --impact-color: var(--combat-strengthened);
-}
-.combat-impact[data-impact='shield'],
-.combat-impact[data-impact='pierce'] {
+.combat-impact[data-target='initiative'][data-impact='shield'] {
   --impact-color: var(--combat-defense);
 }
-.combat-impact[data-impact='counter'],
-.combat-impact[data-impact='counter-ready'] {
-  --impact-color: var(--combat-counterattack);
-}
-.combat-impact[data-impact='gel'] {
-  --impact-color: var(--combat-poison);
-}
-.combat-impact[data-impact='claws'],
-.combat-impact[data-impact='cross'] {
-  --impact-color: var(--combat-bleeding);
-}
-.combat-impact[data-impact='spectral'] {
-  --impact-color: var(--combat-spectral);
-}
 
-.combat-impact[data-tone='strengthened'],
-.combat-impact[data-tone='defense'],
-.combat-impact[data-tone='counter'] {
-  --impact-number: var(--impact-color);
+.combat-impact[data-target='initiative'][data-impact='counter-ready'] {
+  --impact-color: var(--combat-counterattack);
 }
 
 .combat-impact-ring {
@@ -101,7 +71,6 @@
 }
 
 .combat-impact[data-target='player'] .combat-impact-ring {
-  --impact-color: var(--combat-bleeding);
   --impact-glow: 0.55rem;
   inset: 0;
   border-radius: 50%;
@@ -183,7 +152,7 @@
   position: absolute;
   bottom: 95%;
   left: 50%;
-  color: var(--impact-number);
+  color: var(--impact-color);
   font-size: 1.125rem;
   font-weight: 800;
   white-space: nowrap;

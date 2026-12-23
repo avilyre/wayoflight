@@ -19,7 +19,6 @@ export function CombatImpactLayer({
         data-impact={impact.pattern}
         data-target={target}
         data-intense={impact.intense || undefined}
-        data-tone={impact.damageTone}
         style={
           {
             '--impact-delay': `${impact.delay}ms`,

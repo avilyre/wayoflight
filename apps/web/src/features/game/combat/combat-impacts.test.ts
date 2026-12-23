@@ -10,7 +10,6 @@ it('distinguishes unarmed, sword, bow and strengthened attacks', () => {
     combatImpacts({ ...event, strengthened: true }, 'sword')[0],
   ).toMatchObject({
     pattern: 'double-ring',
-    damageTone: 'strengthened',
     amount: 5,
   })
 })
@@ -70,7 +69,7 @@ it('distinguishes a defended hit, a retaliation and a lethal hit before retaliat
   const hit = { kind: 'hit', amount: 2 } as const
   expect(
     combatImpacts({ ...hit, protection: 'defensive_stance' }),
-  ).toMatchObject([{ target: 'player', damageTone: 'defense', amount: 2 }])
+  ).toMatchObject([{ target: 'player', pattern: 'shield', amount: 2 }])
   expect(
     combatImpacts({
       ...hit,
@@ -80,7 +79,7 @@ it('distinguishes a defended hit, a retaliation and a lethal hit before retaliat
     }),
   ).toMatchObject([
     { target: 'player', amount: 2, delay: 0 },
-    { target: 'enemy', amount: 1, damageTone: 'counter', delay: hitInterval },
+    { target: 'enemy', amount: 1, delay: hitInterval },
   ])
   expect(combatImpacts({ ...hit, protection: 'counterattack' })).toHaveLength(1)
   expect(combatImpacts({ ...hit, amount: 0 })).toEqual([])

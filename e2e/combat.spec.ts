@@ -1146,6 +1146,7 @@ test('shows skill and creature impacts at their targets and honors reduced motio
   })
 
   const events: BattleEvent[] = [
+    { kind: 'attack', amount: 3 },
     { kind: 'skill', skillId: 'power_strike', hits: [7.5], amount: 7.5 },
     { kind: 'skill', skillId: 'defensive_stance', hits: [] },
     { kind: 'hit', protection: 'defensive_stance', amount: 2 },
@@ -1177,6 +1178,14 @@ test('shows skill and creature impacts at their targets and honors reduced motio
   const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
   const received = battle.locator('[data-target="player"]')
 
+  const enemyDamageColor = 'rgb(231, 205, 180)'
+  const playerDamageColor = 'rgb(248, 113, 113)'
+  await attack.click()
+  await expect(scene.locator('.combat-impact-number')).toHaveCSS(
+    'color',
+    enemyDamageColor,
+  )
+
   await attack.click()
   const powerful = scene.locator('[data-impact="heavy-slash"]')
   await expect(powerful).toHaveText('−7,5')
@@ -1190,6 +1199,7 @@ test('shows skill and creature impacts at their targets and honors reduced motio
     .locator('[data-impact="shield"]')
   await expect(preparation).toHaveCount(1)
   await expect(preparation.locator('.combat-impact-ring')).toHaveCount(0)
+  await expect(preparation).toHaveCSS('--impact-color', '#60a5fa')
   await capture(page, 'combat-defensive-preparation', true)
 
   await attack.click()
@@ -1199,7 +1209,7 @@ test('shows skill and creature impacts at their targets and honors reduced motio
   await expect(shield).toHaveCSS('position', 'fixed')
   await expect(shield.locator('.combat-impact-ring')).toHaveCSS(
     'border-top-color',
-    'rgb(248, 113, 113)',
+    playerDamageColor,
   )
   const viewport = page.viewportSize()!
   const impactBounds = (await shield.boundingBox())!
@@ -1211,13 +1221,27 @@ test('shows skill and creature impacts at their targets and honors reduced motio
   )
   const damageNumber = shield.locator('.combat-impact-number')
   await expect(damageNumber).toHaveCSS('font-size', '32px')
+  await expect(damageNumber).toHaveCSS('color', playerDamageColor)
+  await expect(shield.locator('.combat-impact-accent')).toHaveCSS(
+    'background-image',
+    'radial-gradient(rgb(248, 113, 113), rgba(0, 0, 0, 0) 65%)',
+  )
   await expect(page.locator('[data-effect="damage"]')).toHaveCount(1)
   await holdEffect(shield.locator('.combat-impact-ring'), 200)
   await holdEffect(damageNumber, 140)
   await capture(page, 'combat-centered-player-damage', true)
 
   await attack.click()
-  await expect(scene.locator('[data-impact="double-ring"]')).toHaveText('−4')
+  const strengthened = scene.locator('[data-impact="double-ring"]')
+  await expect(strengthened).toHaveText('−4')
+  await expect(strengthened.locator('.combat-impact-number')).toHaveCSS(
+    'color',
+    enemyDamageColor,
+  )
+  await expect(strengthened.locator('.combat-impact-ring')).toHaveCSS(
+    'border-top-color',
+    enemyDamageColor,
+  )
 
   await attack.click()
   const arrows = scene.locator('[data-impact="point"]')
@@ -1240,6 +1264,10 @@ test('shows skill and creature impacts at their targets and honors reduced motio
   )
   const counter = scene.locator('[data-impact="counter"]')
   await expect(counter).toHaveText('−3')
+  await expect(counter.locator('.combat-impact-number')).toHaveCSS(
+    'color',
+    enemyDamageColor,
+  )
   await expect(counter.locator('.combat-impact-ring')).toHaveCSS(
     'animation-name',
     'combat-impact-fade',
