@@ -60,6 +60,7 @@ export function CombatActions({
         {actions.map(({ title, label, icon, run }) => (
           <ListEntry
             key={icon}
+            className="gap-2 pr-2"
             title={title}
             icon={
               <img
