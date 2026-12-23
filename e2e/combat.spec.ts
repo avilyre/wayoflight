@@ -332,6 +332,15 @@ test.describe('mobile combat animation', () => {
         ...battle,
         phase: 'fighting',
         canAct: false,
+        skills: [
+          {
+            id: 'power_strike',
+            level: 1,
+            cooldown: 2,
+            remaining: 0,
+            available: true,
+          },
+        ],
         nextInMs: 0,
         now,
         initiative: { ...battle.initiative, actor: 'enemy' },
@@ -374,13 +383,19 @@ test.describe('mobile combat animation', () => {
     const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
     const sprite = battle.locator('.combat-enemy')
     const attack = battle.getByRole('button', { name: 'Atacar', exact: true })
+    const flee = battle.getByRole('button', { name: /^Fugir/ })
+    const strike = battle.getByRole('button', { name: 'Golpe Poderoso' })
     await expect(attack).toBeDisabled()
+    await expect(flee).toBeDisabled()
+    await expect(strike).toBeDisabled()
+    await expect(strike.getByText('0', { exact: true })).toHaveCount(0)
     const original = await sprite.elementHandle()
     await sprite.evaluate((image) => image.decode())
     allowEnemyAttack()
     const damage = page.locator('[data-effect="damage"]')
     await holdEffect(damage, 56)
     await expect(attack).toBeEnabled()
+    await expect(strike).toBeEnabled()
     await expect(
       battle.locator('[data-target="player"][data-impact="gel"]'),
     ).toContainText('−1')
@@ -1042,14 +1057,18 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
     name: 'Golpe Poderoso · Recarga de 2 turnos',
   })
   await expect(coolingDown).toHaveAttribute('data-skill-available', 'false')
+  await expect(coolingDown.getByText('2', { exact: true })).toBeVisible()
+  await expect(coolingDown).toBeEnabled()
   await coolingDown.press('Shift+Enter')
   await expect(strikeDetail).toBeVisible()
   await page.keyboard.press('Escape')
   await capture(page, 'mastery-cooldown-375')
   await attack.click()
-  await expect(
-    page.getByRole('button', { name: 'Golpe Poderoso · Recarga de 1 turno' }),
-  ).toHaveAttribute('data-skill-available', 'false')
+  const oneTurnLeft = page.getByRole('button', {
+    name: 'Golpe Poderoso · Recarga de 1 turno',
+  })
+  await expect(oneTurnLeft).toHaveAttribute('data-skill-available', 'false')
+  await expect(oneTurnLeft.getByText('1', { exact: true })).toBeVisible()
   await attack.click()
   const rewards = page.getByRole('dialog', { name: 'Recompensas', exact: true })
   await expect(rewards.getByText('Nv. 5 Maestria com Espada')).toBeVisible()

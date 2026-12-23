@@ -1,6 +1,6 @@
 import type { Mastery } from '@/shared/lib/mastery'
 import { Button } from '@/shared/ui/button'
-import { LockedIconOverlay } from '@/shared/ui/locked-icon-overlay'
+import { LockedIconOverlay } from '@/shared/ui/icon-overlay'
 import { InventorySection } from '../inventory-section'
 import { SkillIcon, skillCopy } from './skill-details'
 

@@ -1,6 +1,6 @@
 import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { LockedIconOverlay } from './locked-icon-overlay'
+import { LockedIconOverlay } from './icon-overlay'
 import { Panel } from './panel'
 
 export function ListEntry({
