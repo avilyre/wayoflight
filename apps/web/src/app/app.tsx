@@ -26,6 +26,7 @@ import { GameScreen } from '@/features/game/game-screen'
 import { toast } from 'sonner'
 import { useFullscreen } from './use-fullscreen'
 import { MainMenuScreen } from '@/features/main-menu/main-menu-screen'
+import { LoadingScreen } from './loading-screen'
 import { AuthForm } from '@/features/auth/auth-form'
 import {
   CharacterSelection,
@@ -162,11 +163,7 @@ export const routes: RouteObject[] = [
         <Outlet />
       </>
     ),
-    HydrateFallback: () => (
-      <p role="status" className="p-6 text-center">
-        Carregando…
-      </p>
-    ),
+    HydrateFallback: LoadingScreen,
     children: [
       { index: true, element: <Navigate to="/welcome" replace /> },
       { path: 'welcome', element: <MainMenuScreen /> },

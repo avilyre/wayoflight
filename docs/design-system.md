@@ -8,7 +8,7 @@ The foundations live under `apps/web/src/styles`. Tokens carry the Onmaway dark 
 | Nunito Sans    | Body and controls          |
 | JetBrains Mono | Version labels and values  |
 
-Fontsource bundles the fonts locally. Shared primitives include Button, Input, Text, Panel, Separator, and OrnamentDivider. Use the shared `cn` utility to merge Tailwind classes. Prefer semantic variants and keep feature decisions in the feature. The menu uses responsive type and safe-area padding. The ornamental divider is hidden from assistive technology.
+Fontsource bundles the fonts locally. Shared primitives include Button, Input, Text, Panel, Separator, OrnamentDivider, ActivityDots, and LoadingBar. Use the shared `cn` utility to merge Tailwind classes. Prefer semantic variants and keep feature decisions in the feature. `BrandScreen` provides the shared centered title, ornamental divider, safe-area padding, and transparent panel shell for both the main menu and `LoadingScreen`. `LoadingScreen` pairs a `label-mono` status label with an indeterminate golden `LoadingBar` and the three staggered `ActivityDots` diamonds reused by temporary activity overlays, omitting the version label and menu actions. Both animations honor `prefers-reduced-motion`. The ornamental divider is hidden from assistive technology.
 
 ## Character artwork
 
