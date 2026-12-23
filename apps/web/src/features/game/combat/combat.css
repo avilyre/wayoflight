@@ -2,11 +2,11 @@
   --combat-navbar-space: calc(
     var(--player-navbar-height) + var(--player-navbar-bottom)
   );
-  scroll-padding-bottom: calc(var(--combat-navbar-space) + 1rem);
+  padding-bottom: var(--combat-navbar-space);
 }
 
 .combat-content {
-  padding-bottom: calc(var(--combat-navbar-space) + 1rem);
+  padding-bottom: 1rem;
 }
 
 .combat-enemy-stage {

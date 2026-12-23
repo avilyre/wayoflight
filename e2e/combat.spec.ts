@@ -909,6 +909,7 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
   const flee = page.getByRole('button', { name: /^Fugir/ })
   await expect(attack).toBeEnabled({ timeout: 12_000 })
   const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
+  const scrollArea = battle.locator('.combat-scroll')
   const stage = battle.locator('.combat-enemy-stage')
   const initiative = battle.getByLabel('Iniciativa')
   const content = battle.locator('.combat-content')
@@ -933,7 +934,7 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
     [1440, 900],
   ]) {
     await page.setViewportSize({ width, height })
-    await battle.evaluate((element) => {
+    await scrollArea.evaluate((element) => {
       element.scrollTop = 0
     })
     const scene = (await stage.boundingBox())!
@@ -953,9 +954,13 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
       await battle.evaluate((element) => element.scrollWidth),
     ).toBeLessThanOrEqual(width)
     await expect(navbar).toBeInViewport()
+    const visibleArea = (await scrollArea.boundingBox())!
+    expect(visibleArea.y + visibleArea.height).toBeLessThanOrEqual(
+      (await navbar.boundingBox())!.y,
+    )
     await capture(page, `combat-alternative-${width}x${height}`)
     if (height < 600) {
-      await battle.evaluate((element) => {
+      await scrollArea.evaluate((element) => {
         element.scrollTop = element.scrollHeight
       })
       expect((await flee.boundingBox())!.y + fleeRow.height).toBeLessThan(
