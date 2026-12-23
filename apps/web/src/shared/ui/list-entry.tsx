@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { LockedIconOverlay } from './locked-icon-overlay'
 import { Panel } from './panel'
@@ -12,6 +12,7 @@ export function ListEntry({
   action,
   locked = false,
   opensDialog = false,
+  buttonProps,
 }: {
   icon: ReactNode
   title: ReactNode
@@ -20,11 +21,16 @@ export function ListEntry({
   action?: ReactNode
   locked?: boolean
   opensDialog?: boolean
+  buttonProps?: Omit<
+    ComponentPropsWithoutRef<'button'>,
+    'children' | 'className' | 'onClick' | 'type'
+  >
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
   const rowClass = cn(
     'flex items-center gap-3 rounded-full border border-[var(--border)] py-2 pl-2 pr-4 text-left',
-    onClick && 'w-full cursor-pointer hover:border-[var(--gold-primary)]',
+    onClick &&
+      'w-full enabled:cursor-pointer enabled:hover:border-[var(--gold-primary)] disabled:opacity-50',
     className,
   )
   const content = (
@@ -66,6 +72,7 @@ export function ListEntry({
         )}
       >
         <button
+          {...buttonProps}
           type="button"
           onClick={onClick}
           aria-haspopup={opensDialog ? 'dialog' : undefined}
@@ -80,10 +87,12 @@ export function ListEntry({
 
   return onClick ? (
     <button
+      {...buttonProps}
       type="button"
       onClick={onClick}
       aria-haspopup={opensDialog ? 'dialog' : undefined}
       className={rowClass}
+      data-slot="list-entry"
     >
       {content}
     </button>

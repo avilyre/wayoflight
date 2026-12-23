@@ -12,15 +12,15 @@ export function EnemyAttributes({ enemy }: { enemy: Battle['enemy'] }) {
     ['VEL', enemy.speed],
   ] as const
   return (
-    <section className="space-y-2 rounded-lg border border-[var(--border)]/20 bg-[var(--panel-background)] p-2 shadow-sm">
-      <Text as="h2" variant="label-mono" tone="tertiary">
-        Atributos do inimigo
-      </Text>
-      <dl className="grid grid-cols-3 gap-1.5">
+    <section
+      aria-label="Atributos do inimigo"
+      className="border-t border-[var(--border)]/40 pt-2"
+    >
+      <dl className="grid grid-cols-3 divide-x divide-[var(--border)]">
         {attributes.map(([label, value]) => (
           <div
             key={label}
-            className="flex min-w-0 items-center justify-center gap-1.5 rounded-md bg-[var(--panel-muted)] px-1.5 py-1"
+            className="flex min-w-0 items-center justify-center gap-1.5 px-1.5 py-1"
           >
             <dt>
               <Text

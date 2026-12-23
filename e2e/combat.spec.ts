@@ -908,13 +908,62 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
   const attack = page.getByRole('button', { name: 'Atacar', exact: true })
   const flee = page.getByRole('button', { name: /^Fugir/ })
   await expect(attack).toBeEnabled({ timeout: 12_000 })
-  for (const button of [attack, flee, strike]) {
-    await expect(button).toHaveClass(/rounded-full/)
+  const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
+  const stage = battle.locator('.combat-enemy-stage')
+  const initiative = battle.getByLabel('Iniciativa')
+  const content = battle.locator('.combat-content')
+  const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
+  const skillsList = battle.getByRole('list', { name: 'Habilidades' })
+
+  await expect(skillsList.getByRole('listitem')).toHaveCount(3)
+  await expect(battle.locator('button[data-slot="list-entry"]')).toHaveCount(5)
+  await expect(flee).toHaveText(/^Chance: \d+%$/)
+  await expect(
+    battle.getByRole('progressbar', { name: 'Vida de Slime' }),
+  ).toHaveText('')
+  await expect(navbar.getByRole('button', { name: 'Inventário' })).toBeEnabled()
+
+  for (const [width, height] of [
+    [320, 568],
+    [375, 812],
+    [390, 844],
+    [430, 932],
+    [844, 390],
+    [768, 1024],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await battle.evaluate((element) => {
+      element.scrollTop = 0
+    })
+    const scene = (await stage.boundingBox())!
+    const track = (await initiative.boundingBox())!
+    const panel = (await content.boundingBox())!
+    const skills = (await skillsList.boundingBox())!
+    const attackRow = (await attack.boundingBox())!
+    const fleeRow = (await flee.boundingBox())!
+    expect(scene).toMatchObject({ x: 0, y: 0, width })
+    expect(track.y).toBeGreaterThan(scene.y)
+    expect(track.y + track.height).toBeLessThan(scene.y + scene.height)
+    expect(panel.y).toBeLessThan(scene.y + scene.height)
+    expect(attackRow.y).toBeGreaterThan(skills.y + skills.height)
+    expect(fleeRow.y).toBe(attackRow.y)
+    expect(fleeRow.width).toBeCloseTo(attackRow.width)
+    expect(
+      await battle.evaluate((element) => element.scrollWidth),
+    ).toBeLessThanOrEqual(width)
+    await expect(navbar).toBeInViewport()
+    await capture(page, `combat-alternative-${width}x${height}`)
+    if (height < 600) {
+      await battle.evaluate((element) => {
+        element.scrollTop = element.scrollHeight
+      })
+      expect((await flee.boundingBox())!.y + fleeRow.height).toBeLessThan(
+        (await navbar.boundingBox())!.y,
+      )
+    }
   }
-  expect((await attack.boundingBox())!.y).toBeLessThan(
-    (await strike.boundingBox())!.y,
-  )
-  expect((await flee.boundingBox())!.y).toBe((await attack.boundingBox())!.y)
+  await page.setViewportSize({ width: 375, height: 812 })
   await expect(
     page.getByRole('button', { name: /Consultar habilidades|^Itens$/ }),
   ).toHaveCount(0)

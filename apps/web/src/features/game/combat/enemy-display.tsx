@@ -114,7 +114,7 @@ export function EnemyDisplay({
   }, [kind, result, revision])
 
   return (
-    <div className="combat-enemy-stage relative flex h-[189px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--panel-muted)] shadow-inner sm:h-[223px]">
+    <div className="combat-enemy-stage relative flex shrink-0 items-center justify-center overflow-hidden bg-[var(--panel-muted)] shadow-inner">
       <img
         src={scene}
         alt=""
