@@ -101,6 +101,8 @@
 }
 
 .combat-impact[data-target='player'] .combat-impact-ring {
+  --impact-color: var(--combat-bleeding);
+  --impact-glow: 0.55rem;
   inset: 0;
   border-radius: 50%;
   border-style: solid;

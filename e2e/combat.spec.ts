@@ -1197,6 +1197,10 @@ test('shows skill and creature impacts at their targets and honors reduced motio
   await expect(shield).toHaveText('−2')
   await expect(navbar.locator('[data-impact]')).toHaveCount(0)
   await expect(shield).toHaveCSS('position', 'fixed')
+  await expect(shield.locator('.combat-impact-ring')).toHaveCSS(
+    'border-top-color',
+    'rgb(248, 113, 113)',
+  )
   const viewport = page.viewportSize()!
   const impactBounds = (await shield.boundingBox())!
   expect(impactBounds.x + impactBounds.width / 2).toBeCloseTo(
