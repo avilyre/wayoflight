@@ -1,7 +1,21 @@
 .combat-screen {
-  padding-bottom: calc(
-    var(--player-navbar-height) + var(--player-navbar-bottom) + 1rem
+  --combat-navbar-space: calc(
+    var(--player-navbar-height) + var(--player-navbar-bottom)
   );
+  padding-bottom: var(--combat-navbar-space);
+}
+
+.combat-content {
+  padding-bottom: 1rem;
+}
+
+.combat-enemy-stage {
+  height: clamp(
+    11rem,
+    calc((100dvh - var(--combat-navbar-space)) * 0.4),
+    28rem
+  );
+  padding-top: max(2.5rem, calc(env(safe-area-inset-top) + 2rem));
 }
 @media (prefers-reduced-motion: no-preference) {
   .combat-enemy-breathing:not([data-moving], [data-defeated='true']) {
@@ -15,4 +29,20 @@
   50% {
     transform: scale(1.02);
   }
+}
+
+[data-combat-effect='strengthened'] {
+  --combat-glow: var(--combat-strengthened);
+}
+
+[data-combat-effect='defense'] {
+  --combat-glow: var(--combat-defense);
+}
+
+[data-combat-effect='counterattack'] {
+  --combat-glow: var(--combat-counterattack);
+}
+
+[data-combat-effect] {
+  box-shadow: 0 0 0.75rem 0.2rem var(--combat-glow);
 }

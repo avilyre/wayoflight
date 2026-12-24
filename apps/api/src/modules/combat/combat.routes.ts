@@ -32,6 +32,7 @@ function parseCombat(kind: CombatCommand['kind'], body: Body): CombatCommand {
     action,
     entryId,
     quantity,
+    skillId,
   } = body
   if (id(pageId)) {
     if (kind === 'enter' && Object.keys(body).length === 1)
@@ -60,6 +61,12 @@ function parseCombat(kind: CombatCommand['kind'], body: Body): CombatCommand {
           enemyId,
         }
       if (kind === 'action' && integer(revision)) {
+        if (
+          action === 'skill' &&
+          key(skillId) &&
+          Object.keys(body).length === 5
+        )
+          return { kind, pageId, battleId, revision, action, skillId }
         if (
           (action === 'attack' || action === 'flee') &&
           Object.keys(body).length === 4

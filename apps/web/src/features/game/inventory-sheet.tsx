@@ -1,5 +1,6 @@
 import { InventorySection } from './inventory-section'
 import { AchievementSlots } from './achievements/achievement-slots'
+import { MasteryAccess } from './masteries/mastery-access'
 import type {
   Achievement,
   AchievementSlot,
@@ -122,7 +123,8 @@ function CharacterOverview({
             />
           </div>
         </Panel>
-        <InventorySection title="Atributos" defaultOpen>
+        <MasteryAccess player={player} />
+        <InventorySection title="Atributos">
           <dl className="space-y-1 text-sm">
             {(
               [

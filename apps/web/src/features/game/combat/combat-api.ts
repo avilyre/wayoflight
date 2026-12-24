@@ -1,10 +1,27 @@
+import type {
+  Family,
+  MasteryReward,
+  Skill,
+  SkillId,
+} from '@/shared/lib/mastery'
 import type { Character } from '@/shared/lib/character'
 import type { AcquiredItem } from '../feedback/acquired-item'
 
 export type Actor = 'player' | 'enemy'
+export interface BattleEvent {
+  kind: 'attack' | 'hit' | 'fleeFailed' | 'consume' | 'skill'
+  amount?: number
+  skillId?: SkillId
+  hits?: number[]
+  strengthened?: boolean
+  upgraded?: boolean
+  protection?: 'defensive_stance' | 'counterattack'
+}
+
 export interface Battle {
   id: string
   hp: number
+  enemyId: string
   revision: number
   initiative: {
     from: Record<Actor, number>
@@ -13,7 +30,15 @@ export interface Battle {
     readyAt: number
     actor: Actor
   }
-  event?: { kind: 'attack' | 'hit' | 'fleeFailed' | 'consume'; amount?: number }
+  event?: BattleEvent
+  mastery?: {
+    family: Family | null
+    level: number
+    protection?: SkillId
+    marked?: boolean
+    strengthened?: boolean
+  }
+  skills?: (Skill & { remaining: number; available: boolean })[]
   enemy: {
     name: string
     hp: number
@@ -32,6 +57,7 @@ export interface Battle {
 export interface Reward {
   id: string
   source: 'combat' | 'chest'
+  mastery?: MasteryReward
   gold: number
   experience: number
   items: (AcquiredItem & { id: string; claimed: boolean })[]
@@ -45,8 +71,18 @@ type BattleResponse = CharacterResponse & { battle: Battle; result?: never }
 
 export type CombatResponse =
   | BattleResponse
-  | (CharacterResponse & { result: 'won'; reward: Reward; battle?: never })
-  | (CharacterResponse & { result: 'lost' | 'fled'; battle?: never })
+  | (CharacterResponse & {
+      result: 'won'
+      reward: Reward
+      event?: BattleEvent
+      battle?: never
+    })
+  | (CharacterResponse & {
+      result: 'lost'
+      event?: BattleEvent
+      battle?: never
+    })
+  | (CharacterResponse & { result: 'fled'; battle?: never })
 
 export type RewardResponse = CharacterResponse & { reward: Reward | null }
 
@@ -80,6 +116,7 @@ interface Commands {
   'combat/action': [
     BattleCommand & { revision: number } & (
         | { action: 'attack' | 'flee' }
+        | { action: 'skill'; skillId: SkillId }
         | { action: 'use'; entryId: string; quantity: number }
       ),
     CombatResponse,

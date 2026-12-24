@@ -1,3 +1,8 @@
+import {
+  families,
+  presentMastery,
+  type Family,
+} from '../masteries/mastery-catalog.js'
 import { grantAchievement } from '../achievements/grant-achievement.js'
 import {
   baseStatsForLevel,
@@ -26,6 +31,7 @@ export function isCharacterName(value: unknown): value is string {
 
 interface CharacterRow {
   id: string
+  masteryXp?: Partial<Record<Family, number>>
   name: string
   modelId: string
   level: number
@@ -44,7 +50,9 @@ interface CharacterRow {
 const columns = `id, name, model_id AS "modelId", level, experience,
     strength::float8 AS strength, defense::float8 AS defense, speed::float8 AS speed,
     current_hp AS "currentHp", max_hp AS "maxHp", gold, created_at AS "createdAt", inventory_revision AS "inventoryRevision",
-    achievements_revision AS "achievementsRevision"`
+    achievements_revision AS "achievementsRevision",
+    (SELECT jsonb_object_agg(family, xp)
+      FROM character_masteries WHERE character_id = characters.id) AS "masteryXp"`
 
 export function presentCharacter(
   row: CharacterRow & { entries?: Entry[] },
@@ -52,9 +60,12 @@ export function presentCharacter(
 ) {
   const character = { ...row }
   delete character.entries
-  const { strength, defense, speed } = character
+  const { strength, defense, speed, masteryXp, ...details } = character
   return {
-    ...character,
+    ...details,
+    masteries: families.map((family) =>
+      presentMastery(family, masteryXp?.[family]),
+    ),
     experienceForNextLevel: experienceForNextLevel(character.level),
     ...presentInventory(
       { strength, defense, speed },

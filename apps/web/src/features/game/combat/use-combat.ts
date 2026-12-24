@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { Character } from '@/shared/lib/character'
-import type { Encounter } from './combat-context'
+import type { SkillId } from '@/shared/lib/mastery'
 import { useGameEffects } from '../effects/game-effects'
 import { useGameFeedback } from '../feedback/game-feedback'
 import {
@@ -15,6 +15,8 @@ import {
   type CombatResponse,
   type Reward,
 } from './combat-api'
+import type { Encounter } from './combat-context'
+import { useCombatImpacts } from './use-combat-impacts'
 
 function reportGameCommand(error: unknown) {
   const code = error instanceof GameCommandError ? error.code : 'COM-06'
@@ -25,6 +27,7 @@ function reportGameCommand(error: unknown) {
     'INV-11': 'Nível máximo atingido.',
     'COM-08': 'Não foi possível conectar ao servidor.',
     'COM-03': 'A batalha foi encerrada.',
+    'COM-09': 'Esta habilidade está indisponível.',
     'COM-05': 'Já existe uma batalha ou recompensa pendente.',
     'AUTH-06': 'Sessão expirada. Entre novamente.',
   }
@@ -38,6 +41,7 @@ function reportGameCommand(error: unknown) {
 
 type Action =
   | { action: 'attack' | 'flee' }
+  | { action: 'skill'; skillId: SkillId }
   | { action: 'use'; entryId: string; quantity: number }
 
 type EncounterState =
@@ -59,7 +63,7 @@ export function useCombat(
   const { encounter, battle, result } = state ?? {}
   const [reward, setReward] = useState<Reward | null>(null)
   const [busy, setBusy] = useState(false)
-  const [settling, setSettling] = useState(false)
+  const [needsSync, setNeedsSync] = useState(false)
   const operation = useRef(false)
   const recovery = useRef<Recovery>(undefined)
   const recovering = useRef<Recovery>(undefined)
@@ -70,7 +74,7 @@ export function useCombat(
   )
   const feedback = useGameFeedback()
   const play = useGameEffects()
-  const lastDamage = useRef<string>(undefined)
+  const impacts = useCombatImpacts(() => play?.('damage'))
   const returnFocus = useRef<HTMLElement>(undefined)
   const [readiness, setReadiness] = useState<'loading' | 'ready' | 'failed'>(
     'loading',
@@ -87,6 +91,8 @@ export function useCombat(
   function dismiss(restoreFocus = true) {
     if (restoreFocus) returnFocus.current = encounter?.trigger
     setState(undefined)
+    impacts.reset()
+    setNeedsSync(false)
     closeCombatSheets()
   }
 
@@ -103,17 +109,12 @@ export function useCombat(
   // Keep timers and network callbacks bound to the current encounter.
   const receive = (response: CombatResponse) => {
     applyCharacter(response.character)
-    const snapshot = response.battle
-    const damageKey =
-      response.result === 'lost'
-        ? `${active.current}:lost`
-        : snapshot?.event?.kind === 'hit' && (snapshot.event.amount ?? 0) > 0
-          ? `${snapshot.id}:${snapshot.revision}`
-          : undefined
-    if (damageKey && lastDamage.current !== damageKey) {
-      lastDamage.current = damageKey
-      play?.('damage')
-    }
+    setNeedsSync(false)
+    impacts.applyResponse(
+      response,
+      response.battle?.id ?? active.current ?? battle?.id,
+      response.battle ?? battle,
+    )
     if (!response.result) {
       const battle = response.battle
       setState((current) => current && { encounter: current.encounter, battle })
@@ -125,11 +126,21 @@ export function useCombat(
       return
     }
     const result = response.result
-    setState((current) => (current?.battle ? { ...current, result } : current))
+    setState((current) =>
+      current?.battle
+        ? {
+            ...current,
+            result,
+            battle: {
+              ...current.battle,
+              event: response.event,
+            },
+          }
+        : current,
+    )
     if (response.result === 'won') {
       if (response.character.level > player.level)
         pendingVictory.current = { before: player, after: response.character }
-      setSettling(true)
       setReward(response.reward)
     }
   }
@@ -142,11 +153,11 @@ export function useCombat(
 
   function interrupted(error: unknown) {
     const code = reportError(error)
-    if (
-      code === 'COM-03' ||
-      isUncertainGameCommand(code) ||
-      code === 'AUTH-06'
-    ) {
+    if (isUncertainGameCommand(code) || code === 'COM-04') {
+      setNeedsSync(true)
+      return
+    }
+    if (code === 'COM-03' || code === 'AUTH-06') {
       const id = active.current
       active.current = undefined
       dismiss()
@@ -243,11 +254,7 @@ export function useCombat(
       if (active.current) void abort(active.current)
     }
     const offline = () => {
-      const id = active.current
-      if (!id) return
-      active.current = undefined
-      latest.current.dismiss()
-      recoverBattle(id, starting.current)
+      if (active.current) setNeedsSync(true)
     }
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) {
@@ -269,7 +276,7 @@ export function useCombat(
       window.removeEventListener('offline', offline)
       window.removeEventListener('online', online)
     }
-  }, [pageId, abort, recover, recoverBattle, retry])
+  }, [pageId, abort, recover, retry])
 
   useEffect(() => {
     if (!battle || result || !active.current) return
@@ -277,8 +284,11 @@ export function useCombat(
     let cancelled = false
     const tick = async () => {
       if (cancelled || active.current !== id) return
-      if (operation.current) {
-        timer = window.setTimeout(() => void tick(), 100)
+      if (!navigator.onLine || operation.current) {
+        timer = window.setTimeout(
+          () => void tick(),
+          navigator.onLine ? 100 : 1000,
+        )
         return
       }
       operation.current = true
@@ -290,28 +300,24 @@ export function useCombat(
         if (!cancelled && active.current === id)
           latest.current.receive(response)
       } catch (error) {
-        if (!cancelled && active.current === id)
+        if (!cancelled && active.current === id) {
           latest.current.interrupted(error)
+          if (active.current === id)
+            timer = window.setTimeout(() => void tick(), 1000)
+        }
       } finally {
         operation.current = false
       }
     }
-    let timer = window.setTimeout(() => void tick(), battle.nextInMs)
+    let timer = window.setTimeout(
+      () => void tick(),
+      needsSync ? 0 : battle.nextInMs,
+    )
     return () => {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [battle, pageId, result])
-
-  const wonId = result === 'won' ? reward?.id : undefined
-  useEffect(() => {
-    if (!wonId) return
-    const timer = window.setTimeout(
-      () => setSettling(false),
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600,
-    )
-    return () => window.clearTimeout(timer)
-  }, [wonId])
+  }, [battle, needsSync, pageId, result])
 
   async function start(next: Encounter) {
     if (recovery.current || active.current || operation.current || reward)
@@ -329,6 +335,7 @@ export function useCombat(
     active.current = id
     operation.current = true
     returnFocus.current = undefined
+    impacts.reset()
     setState({ encounter: next })
     try {
       const response = await gameCommand('combat/start', command)
@@ -372,7 +379,8 @@ export function useCombat(
   }
 
   async function act(action: Action) {
-    if (!battle?.canAct || operation.current || !active.current) return false
+    if (!battle?.canAct || needsSync || operation.current || !active.current)
+      return false
     const id = active.current
     operation.current = true
     setBusy(true)
@@ -414,6 +422,21 @@ export function useCombat(
   function updateRewards(response: RewardResponse) {
     applyCharacter(response.character)
     setReward(response.reward ?? null)
+    if (!response.reward && reward?.mastery) {
+      const { family, unlocked, upgraded } = reward.mastery
+      const skills =
+        response.character.masteries?.find(
+          (mastery) => mastery.family === family,
+        )?.skills ?? []
+      feedback?.showSkillUpdate(
+        'unlocked',
+        skills.filter(({ id }) => unlocked.includes(id)),
+      )
+      feedback?.showSkillUpdate(
+        'upgraded',
+        skills.filter(({ id }) => upgraded.includes(id)),
+      )
+    }
     if (!response.reward && pendingVictory.current) {
       const { before, after } = pendingVictory.current
       pendingVictory.current = null
@@ -426,8 +449,9 @@ export function useCombat(
     battle,
     result,
     reward,
-    settling,
-    busy,
+    impact: impacts.impact,
+    settling: impacts.settling,
+    busy: busy || needsSync,
     start,
     act,
     finish,

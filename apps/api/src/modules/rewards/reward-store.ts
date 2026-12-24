@@ -1,3 +1,4 @@
+import type { MasteryReward } from '../masteries/mastery-catalog.js'
 import { randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { describeAcquisition } from '../inventory/inventory-acquisition.js'
@@ -5,6 +6,7 @@ import { describeAcquisition } from '../inventory/inventory-acquisition.js'
 export interface RewardBundle {
   id: string
   source: 'combat' | 'chest'
+  mastery?: MasteryReward
   gold: number
   experience: number
   items: (ReturnType<typeof describeAcquisition> & {

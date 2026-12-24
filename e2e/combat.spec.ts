@@ -7,7 +7,10 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test'
-import type { CombatResponse } from '../apps/web/src/features/game/combat/combat-api'
+import type {
+  BattleEvent,
+  CombatResponse,
+} from '../apps/web/src/features/game/combat/combat-api'
 import { createPool } from '../apps/api/src/database'
 import {
   acknowledgeFixtureAchievements,
@@ -279,37 +282,26 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   expect(await page.evaluate(() => history.length)).toBe(previousHistory)
 })
 
-test('restores the encounter origin when the connection drops', async ({
+test('resyncs the active encounter when the same page reconnects', async ({
   page,
   context,
   baseURL,
 }) => {
   await fighter(page, baseURL!)
   await selectGarden(page, 'Slime')
-  await expect(
-    page.getByRole('region', { name: 'Batalha contra Slime' }),
-  ).toBeVisible()
+  const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
+  const attack = battle.getByRole('button', { name: 'Atacar', exact: true })
+  await expect(attack).toBeEnabled({ timeout: 12_000 })
   try {
     await context.setOffline(true)
-    await expect(
-      page.getByRole('dialog', { name: 'Jardim', exact: true }),
-    ).toBeVisible()
-    await expect(
-      page.getByRole('region', { name: 'Batalha contra Slime' }),
-    ).toHaveCount(0)
-    await expect(page).toHaveURL(/\/game\/entrance$/)
+    await expect(attack).toBeDisabled()
+    await expect(battle).toBeVisible()
   } finally {
-    const reconciled = page.waitForResponse('**/api/characters/me/rewards')
     await context.setOffline(false)
-    await reconciled
   }
-  await page
-    .getByRole('dialog', { name: 'Jardim', exact: true })
-    .getByRole('button', { name: /^Slime / })
-    .click()
-  await expect(
-    page.getByRole('dialog', { name: 'Procurando batalha' }),
-  ).toBeVisible()
+  await expect(attack).toBeEnabled({ timeout: 12_000 })
+  await attack.click()
+  await expect(battle).toBeVisible()
 })
 
 test.describe('mobile combat animation', () => {
@@ -340,6 +332,15 @@ test.describe('mobile combat animation', () => {
         ...battle,
         phase: 'fighting',
         canAct: false,
+        skills: [
+          {
+            id: 'power_strike',
+            level: 1,
+            cooldown: 2,
+            remaining: 0,
+            available: true,
+          },
+        ],
         nextInMs: 0,
         now,
         initiative: { ...battle.initiative, actor: 'enemy' },
@@ -382,13 +383,44 @@ test.describe('mobile combat animation', () => {
     const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
     const sprite = battle.locator('.combat-enemy')
     const attack = battle.getByRole('button', { name: 'Atacar', exact: true })
+    const flee = battle.getByRole('button', { name: /^Fugir/ })
+    const strike = battle.getByRole('button', { name: 'Golpe Poderoso' })
     await expect(attack).toBeDisabled()
+    await expect(flee).toBeDisabled()
+    await expect(strike).toBeDisabled()
+    await expect(strike).not.toHaveAttribute('disabled')
+    await expect(strike).toHaveAttribute('aria-disabled', 'true')
+    await expect(strike).toHaveAttribute('data-skill-available', 'false')
+    await expect(strike.getByText('0', { exact: true })).toHaveCount(0)
+    const strikeBounds = (await strike.boundingBox())!
+    await page.mouse.click(strikeBounds.x + 20, strikeBounds.y + 20)
+    const strikeDetail = page.getByRole('dialog', {
+      name: 'Golpe Poderoso',
+      exact: true,
+    })
+    await expect(strikeDetail).toHaveCount(0)
+    await page.mouse.move(strikeBounds.x + 20, strikeBounds.y + 20)
+    await page.mouse.down()
+    await expect(strikeDetail).toBeVisible()
+    await page.mouse.up()
+    await page.keyboard.press('Escape')
+    await expect(strikeDetail).toHaveCount(0)
+    await strike.focus()
+    await page.keyboard.press('Shift+Enter')
+    await expect(strikeDetail).toBeVisible()
+    await page.keyboard.press('Escape')
     const original = await sprite.elementHandle()
     await sprite.evaluate((image) => image.decode())
     allowEnemyAttack()
     const damage = page.locator('[data-effect="damage"]')
     await holdEffect(damage, 56)
     await expect(attack).toBeEnabled()
+    await expect(strike).toBeEnabled()
+    await expect(strike).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(strike).toHaveAttribute('data-skill-available', 'true')
+    await expect(
+      battle.locator('[data-target="player"][data-impact="ripple"]'),
+    ).toContainText('−1')
     await expect(sprite).toHaveCount(1)
     expect(
       await sprite.evaluate((node, previous) => node === previous, original),
@@ -417,7 +449,9 @@ test.describe('mobile combat animation', () => {
       await sprite.evaluate((node, previous) => node === previous, original),
     ).toBeTruthy()
     const impactAnimations = await motion.evaluateHandle((layer) => {
-      const animations = layer.getAnimations({ subtree: true })
+      const animations = layer
+        .getAnimations({ subtree: true })
+        .filter((animation) => !(animation instanceof CSSAnimation))
       for (const animation of animations) {
         animation.pause()
         animation.currentTime = 100
@@ -427,13 +461,26 @@ test.describe('mobile combat animation', () => {
     expect(
       await impactAnimations.evaluate((animations) => animations.length),
     ).toBe(2)
+    const ripple = stage.locator('[data-impact="ripple"]')
+    await expect(ripple).toContainText('−1')
+    const originalRipple = await ripple.elementHandle()
+    await holdEffect(ripple.locator('.combat-impact-ring'), 115)
     allowRepeatedSnapshot()
     await expect(attack).toBeEnabled()
+    expect(
+      await ripple.evaluate(
+        (node, previous) => node === previous,
+        originalRipple,
+      ),
+    ).toBeTruthy()
+    await capture(page, 'combat-basic-ripple', true)
+    await expect(ripple).toHaveCount(0)
     expect(
       await motion.evaluate(
         (layer, animations) =>
           layer
             .getAnimations({ subtree: true })
+            .filter((animation) => !(animation instanceof CSSAnimation))
             .every((animation, index) => animation === animations[index]),
         impactAnimations,
       ),
@@ -723,3 +770,646 @@ for (const command of ['inventory/open', 'rewards/claim'] as const) {
     await expect(page).toHaveURL(/\/login$/)
   })
 }
+
+test('reviews masteries, uses a skill, and unlocks a second skill on victory', async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(60_000)
+  await page.setViewportSize({ width: 320, height: 700 })
+  const id = await fighter(page, baseURL!)
+  await page.getByRole('button', { name: 'Inventário', exact: true }).click()
+  const inventory = page.getByRole('dialog', {
+    name: 'Inventário',
+    exact: true,
+  })
+  const skills = inventory.getByRole('button', {
+    name: 'Habilidades',
+    exact: true,
+  })
+  const masteries = page.getByRole('dialog', { name: 'Maestrias', exact: true })
+
+  await expect(skills).toHaveAttribute('aria-expanded', 'true')
+  const emptySlots = inventory.getByRole('button', {
+    name: /Espaço de habilidade \d vazio/,
+  })
+  await expect(emptySlots).toHaveCount(3)
+  await expect(emptySlots.locator('img, svg')).toHaveCount(0)
+  await emptySlots.first().click()
+  await expect(masteries.getByRole('tab', { name: 'Espada' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(emptySlots.first()).toBeFocused()
+  await page.keyboard.press('Escape')
+
+  const pool = createPool(process.env.E2E_DATABASE_URL)
+  try {
+    await pool.query(
+      "INSERT INTO character_items (id, character_id, item_id, quantity, equipped_slot) VALUES (gen_random_uuid(), $1, 'weapon_simple_sword', 1, 'weapon')",
+      [id],
+    )
+    await pool.query(
+      "INSERT INTO character_masteries (character_id, family, xp) VALUES ($1, 'sword', 13), ($1, 'bow', 55)",
+      [id],
+    )
+  } finally {
+    await pool.end()
+  }
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Inventário', exact: true }).click()
+  await expect(skills).toHaveAttribute('aria-expanded', 'true')
+  await expect(
+    inventory.getByRole('button', { name: 'Maestrias', exact: true }),
+  ).toHaveCount(0)
+  const openMasteries = inventory.getByRole('button', {
+    name: 'Postura Defensiva, bloqueada. Abrir Maestrias',
+  })
+  await expect(
+    openMasteries.locator('img[src$="/defensive_stance.webp"]'),
+  ).toBeVisible()
+  await expect(openMasteries.locator('img[src$="/padlock.webp"]')).toBeVisible()
+  await expect(
+    inventory
+      .getByRole('button', { name: 'Golpe Poderoso. Abrir Maestrias' })
+      .locator('img[src$="/padlock.webp"]'),
+  ).toHaveCount(0)
+  await inventory.getByRole('button', { name: 'Espada Simples' }).click()
+  const weapon = page.getByRole('dialog', { name: 'Espada Simples' })
+  await expect(weapon).toBeVisible()
+  await expect(
+    weapon.getByText(/maestria|habilidades aprendidas/i),
+  ).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await capture(page, 'mastery-inventory-320')
+  await openMasteries.click()
+  await expect(masteries.locator('img[src$="/masteries.webp"]')).toBeVisible()
+  await expect(masteries.locator('img[src$="/padlock.webp"]')).toHaveCount(2)
+  await expect(
+    masteries.getByRole('heading', { name: 'Nível de Maestrias' }),
+  ).toHaveCount(0)
+  await expect(masteries.getByText('Nv. 4')).toBeVisible()
+  await expect(masteries.getByText('Requer nível 5')).toBeVisible()
+  await capture(page, 'mastery-sword-320')
+  const locked = masteries.getByRole('button', { name: /Postura Defensiva/ })
+  await locked.press('Enter')
+  const lockedDetail = page.getByRole('dialog', { name: 'Postura Defensiva' })
+  await expect(
+    lockedDetail.getByText('Habilidade', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    lockedDetail.locator('header img[src$="/defensive_stance.webp"]'),
+  ).toBeVisible()
+  await expect(
+    lockedDetail.getByRole('heading', { name: 'Postura Defensiva' }),
+  ).toBeInViewport()
+  await expect(lockedDetail.locator('header img')).toHaveCSS(
+    'border-radius',
+    '6px',
+  )
+  await expect(
+    lockedDetail.getByRole('heading', { name: 'Desbloqueio' }),
+  ).toBeVisible()
+  for (const label of ['Nv. 5', 'Nv. 7']) {
+    const level = lockedDetail.getByText(label, { exact: true })
+    await expect(level).toHaveCSS('color', 'rgb(198, 169, 137)')
+    await expect(level).toHaveCSS('font-weight', '700')
+  }
+  await expect(
+    lockedDetail.getByRole('heading', { name: 'Tempo de recarga' }),
+  ).toBeVisible()
+  await expect(
+    lockedDetail.getByText('3 turnos', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    lockedDetail.getByRole('heading', { name: 'Aprimoramento' }),
+  ).toBeVisible()
+  await expect(
+    lockedDetail.getByText('Nv. 7: A redução sobe para 85%.', { exact: true }),
+  ).toHaveCSS('color', 'rgb(150, 121, 95)')
+  const benefit = lockedDetail.getByText('75%', { exact: true })
+  await expect(benefit).toHaveCSS('color', 'rgb(117, 154, 40)')
+  await capture(page, 'mastery-skill-320')
+  await page.keyboard.press('Escape')
+  await expect(locked).toBeFocused()
+  for (const [name, value] of [
+    ['Golpe Poderoso', '165%'],
+    ['Contra-ataque', '125%'],
+  ]) {
+    await masteries.getByRole('button', { name: new RegExp(name) }).click()
+    const detail = page.getByRole('dialog', { name, exact: true })
+    await expect(detail.getByText(value, { exact: true })).toBeVisible()
+    await expect(
+      detail.getByRole('heading', { name: 'Aprimoramento' }),
+    ).toHaveCount(0)
+    await page.keyboard.press('Escape')
+  }
+  for (const width of [375, 430, 768, 1440]) {
+    await page.setViewportSize({ width, height: 812 })
+    await expect(masteries.getByRole('tab', { name: 'Arco' })).toBeInViewport()
+    expect(
+      await masteries.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true)
+    await capture(page, `mastery-sword-${width}`)
+    await locked.click()
+    await expect(
+      lockedDetail.getByRole('heading', { name: 'Postura Defensiva' }),
+    ).toBeInViewport()
+    await capture(page, `mastery-skill-${width}`)
+    await page.keyboard.press('Escape')
+    await expect(locked).toBeFocused()
+  }
+  await page.setViewportSize({ width: 375, height: 812 })
+  await masteries.getByRole('tab', { name: 'Arco' }).click()
+  await expect(masteries.getByText('Domínio completo')).toBeVisible()
+  await capture(page, 'mastery-bow-375')
+  const upgraded = masteries.getByRole('button', { name: /Disparo Preciso/ })
+  await upgraded.click()
+  const upgradedDetail = page.getByRole('dialog', { name: 'Disparo Preciso' })
+  await expect(
+    upgradedDetail.getByRole('heading', { name: 'Aprimoramento' }),
+  ).toHaveCount(0)
+  await expect(upgradedDetail.getByText('150%', { exact: true })).toBeVisible()
+  await expect(upgradedDetail.getByText('135%', { exact: true })).toHaveCount(0)
+  await expect(
+    upgradedDetail.getByRole('heading', { name: 'Desbloqueio' }),
+  ).toHaveCount(0)
+  await capture(page, 'mastery-upgraded-375')
+  await upgradedDetail.getByRole('button', { name: 'Voltar' }).click()
+  await expect(upgraded).toBeFocused()
+  for (const [name, value] of [
+    ['Disparo Duplo', '80%'],
+    ['Flecha Perfurante', '123%'],
+  ]) {
+    await masteries.getByRole('button', { name: new RegExp(name) }).click()
+    const detail = page.getByRole('dialog', { name, exact: true })
+    await expect(detail.getByText(value, { exact: true })).toBeVisible()
+    await expect(
+      detail.getByRole('heading', { name: 'Aprimoramento' }),
+    ).toHaveCount(0)
+    await page.keyboard.press('Escape')
+  }
+  await expect(masteries.getByRole('tab', { name: 'Arco' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await page.keyboard.press('Escape')
+  await expect(openMasteries).toBeFocused()
+  await page.keyboard.press('Escape')
+
+  await selectGarden(page, 'Slime')
+  const strike = page.getByRole('button', {
+    name: 'Golpe Poderoso',
+    exact: true,
+  })
+  const attack = page.getByRole('button', { name: 'Atacar', exact: true })
+  const flee = page.getByRole('button', { name: /^Fugir/ })
+  await expect(attack).toBeEnabled({ timeout: 12_000 })
+  const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
+  const scrollArea = battle.locator('.combat-scroll')
+  const stage = battle.locator('.combat-enemy-stage')
+  const initiative = battle.getByLabel('Iniciativa')
+  const content = battle.locator('.combat-content')
+  const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
+  const skillsList = battle.getByRole('list', { name: 'Habilidades' })
+
+  await expect(skillsList.getByRole('listitem')).toHaveCount(3)
+  await expect(battle.locator('button[data-slot="list-entry"]')).toHaveCount(5)
+  await expect(flee).toHaveText(/^Chance: \d+%$/)
+  await expect(
+    battle.getByRole('progressbar', { name: 'Vida de Slime' }),
+  ).toHaveText('')
+  await expect(navbar.getByRole('button', { name: 'Inventário' })).toBeEnabled()
+
+  for (const [width, height] of [
+    [320, 568],
+    [375, 812],
+    [390, 844],
+    [430, 932],
+    [844, 390],
+    [768, 1024],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await scrollArea.evaluate((element) => {
+      element.scrollTop = 0
+    })
+    const scene = (await stage.boundingBox())!
+    const track = (await initiative.boundingBox())!
+    const panel = (await content.boundingBox())!
+    const skills = (await skillsList.boundingBox())!
+    const attackRow = (await attack.boundingBox())!
+    const fleeRow = (await flee.boundingBox())!
+    expect(scene).toMatchObject({ x: 0, y: 0, width })
+    expect(track.y).toBeGreaterThan(scene.y)
+    expect(track.y + track.height).toBeLessThan(scene.y + scene.height)
+    expect(panel.y).toBeLessThan(scene.y + scene.height)
+    expect(attackRow.y).toBeGreaterThan(skills.y + skills.height)
+    expect(fleeRow.y).toBe(attackRow.y)
+    expect(fleeRow.width).toBeCloseTo(attackRow.width)
+    expect(
+      await battle.evaluate((element) => element.scrollWidth),
+    ).toBeLessThanOrEqual(width)
+    await expect(navbar).toBeInViewport()
+    const visibleArea = (await scrollArea.boundingBox())!
+    expect(visibleArea.y + visibleArea.height).toBeLessThanOrEqual(
+      (await navbar.boundingBox())!.y,
+    )
+    await capture(page, `combat-alternative-${width}x${height}`)
+    if (height < 600) {
+      await scrollArea.evaluate((element) => {
+        element.scrollTop = element.scrollHeight
+      })
+      expect((await flee.boundingBox())!.y + fleeRow.height).toBeLessThan(
+        (await navbar.boundingBox())!.y,
+      )
+    }
+  }
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(
+    page.getByRole('button', { name: /Consultar habilidades|^Itens$/ }),
+  ).toHaveCount(0)
+  const lockedSkill = page.getByRole('button', {
+    name: 'Postura Defensiva · Bloqueada',
+  })
+  await expect(lockedSkill).toBeVisible()
+  await lockedSkill.click()
+  await expect(attack).toBeEnabled()
+  const lockedBounds = (await lockedSkill.boundingBox())!
+  const touch = await page.context().newCDPSession(page)
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: lockedBounds.x + 20, y: lockedBounds.y + 20 }],
+  })
+  await expect(lockedDetail).toBeVisible()
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+  await touch.detach()
+  await expect(
+    lockedDetail.getByRole('heading', { name: 'Desbloqueio' }),
+  ).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(lockedSkill).toBeFocused()
+
+  const bounds = (await strike.boundingBox())!
+  await page.mouse.move(bounds.x + 20, bounds.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x + 35, bounds.y + 20)
+  await page.mouse.up()
+  await expect(strike).toHaveAttribute('data-skill-available', 'true')
+
+  await page.mouse.move(bounds.x + 20, bounds.y + 20)
+  await page.mouse.down()
+  const strikeDetail = page.getByRole('dialog', {
+    name: 'Golpe Poderoso',
+    exact: true,
+  })
+  await expect(strikeDetail).toBeVisible()
+  await page.mouse.up()
+  await page.keyboard.press('Escape')
+  await expect(strike).toHaveAttribute('data-skill-available', 'true')
+  await capture(page, 'mastery-ready-375')
+  await strike.click()
+  const coolingDown = page.getByRole('button', {
+    name: 'Golpe Poderoso · Recarga de 2 turnos',
+  })
+  await expect(coolingDown).toHaveAttribute('data-skill-available', 'false')
+  await expect(coolingDown.getByText('2', { exact: true })).toBeVisible()
+  await expect(coolingDown).toBeEnabled()
+  await coolingDown.press('Shift+Enter')
+  await expect(strikeDetail).toBeVisible()
+  await page.keyboard.press('Escape')
+  await capture(page, 'mastery-cooldown-375')
+  await attack.click()
+  const oneTurnLeft = page.getByRole('button', {
+    name: 'Golpe Poderoso · Recarga de 1 turno',
+  })
+  await expect(oneTurnLeft).toHaveAttribute('data-skill-available', 'false')
+  await expect(oneTurnLeft.getByText('1', { exact: true })).toBeVisible()
+  await attack.click()
+  const rewards = page.getByRole('dialog', { name: 'Recompensas', exact: true })
+  await expect(rewards.getByText('Nv. 5 Maestria com Espada')).toBeVisible()
+  await expect(
+    rewards.getByRole('progressbar', { name: 'Experiência de maestria' }),
+  ).toBeVisible()
+  await expect(rewards.getByText('Postura Defensiva')).toHaveCount(0)
+  const hasPending = await rewards
+    .getByRole('button', { name: /^Pegar / })
+    .count()
+  await rewards.getByRole('button', { name: 'Toque para continuar' }).click()
+  if (hasPending) {
+    await page
+      .getByRole('dialog', { name: 'Deixar itens para trás?' })
+      .getByRole('button', { name: 'Continuar' })
+      .click()
+  }
+  const unlocked = page.getByRole('dialog', { name: 'Nova habilidade' })
+  await expect(unlocked.getByText('Postura Defensiva')).toBeVisible()
+  await expect(unlocked.getByText('Recarga de 3 turnos')).toBeVisible()
+  await capture(page, 'mastery-unlock-375')
+  await page.keyboard.press('Escape')
+  await expect(unlocked).toHaveCount(0)
+})
+
+test('shows distinct initiative glows for prepared and strengthened attacks', async ({
+  page,
+  baseURL,
+}) => {
+  await fighter(page, baseURL!)
+  let response: CombatResponse
+  await page.route('**/combat/start', async (route) => {
+    response = await (await route.fetch()).json()
+    response.battle = {
+      ...response.battle!,
+      phase: 'fighting',
+      canAct: true,
+      nextInMs: 60_000,
+    }
+    await route.fulfill({ json: response })
+  })
+
+  const states = [
+    { protection: 'defensive_stance', strengthened: true },
+    { strengthened: true },
+    { protection: 'counterattack', strengthened: true },
+    {},
+  ] as const
+  let turn = 0
+  await page.route('**/combat/action', async (route) => {
+    response.battle = {
+      ...response.battle!,
+      revision: turn + 1,
+      mastery: { family: 'sword', level: 10, ...states[turn++] },
+    }
+    await route.fulfill({ json: response })
+  })
+
+  await selectGarden(page, 'Slime')
+  const attack = page.getByRole('button', { name: 'Atacar', exact: true })
+  const glow = page.locator('[data-combat-effect]')
+  for (const [effect, color] of [
+    ['defense', 'rgb(96, 165, 250)'],
+    ['strengthened', 'rgb(251, 146, 60)'],
+    ['counterattack', 'rgb(250, 204, 21)'],
+  ]) {
+    await attack.click()
+    await expect(glow).toHaveAttribute('data-combat-effect', effect)
+    await expect(glow).toHaveCSS(
+      'box-shadow',
+      new RegExp(color.replace(/[()]/g, '\\$&')),
+    )
+    await capture(page, `initiative-${effect}-375`)
+  }
+  await attack.click()
+  await expect(glow).toHaveCount(0)
+})
+
+test('shows skill and creature impacts at their targets and honors reduced motion', async ({
+  page,
+  baseURL,
+}) => {
+  await fighter(page, baseURL!)
+  let response: CombatResponse
+  await page.route('**/combat/start', async (route) => {
+    response = await (await route.fetch()).json()
+    response.battle = {
+      ...response.battle!,
+      phase: 'fighting',
+      canAct: true,
+      nextInMs: 60_000,
+    }
+    await route.fulfill({ json: response })
+  })
+
+  const events: BattleEvent[] = [
+    { kind: 'attack', amount: 3 },
+    { kind: 'skill', skillId: 'power_strike', hits: [7.5], amount: 7.5 },
+    { kind: 'skill', skillId: 'defensive_stance', hits: [] },
+    { kind: 'hit', protection: 'defensive_stance', amount: 2 },
+    { kind: 'attack', strengthened: true, amount: 4 },
+    { kind: 'skill', skillId: 'double_shot', hits: [4, 1], amount: 5 },
+    {
+      kind: 'hit',
+      skillId: 'counterattack',
+      protection: 'counterattack',
+      amount: 2,
+      hits: [3],
+    },
+    { kind: 'skill', skillId: 'precise_shot', hits: [5], amount: 5 },
+  ]
+  let turn = 0
+  await page.route('**/combat/action', async (route) => {
+    const event = events[turn++]
+    response.battle = {
+      ...response.battle!,
+      revision: turn,
+      event,
+    }
+    await route.fulfill({ json: response })
+  })
+
+  await selectGarden(page, 'Slime')
+  const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
+  const attack = battle.getByRole('button', { name: 'Atacar', exact: true })
+  const scene = battle.locator('.combat-enemy-stage')
+  const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
+  const received = battle.locator('[data-target="player"]')
+
+  const enemyDamageColor = 'rgb(231, 205, 180)'
+  const playerDamageColor = 'rgb(248, 113, 113)'
+  await attack.click()
+  await expect(scene.locator('.combat-impact-number')).toHaveCSS(
+    'color',
+    enemyDamageColor,
+  )
+
+  await attack.click()
+  const powerful = scene.locator('[data-impact="heavy-slash"]')
+  await expect(powerful).toHaveText('−7,5')
+  await expect(battle.getByRole('status')).toHaveText('Dano causado: 7,5')
+  await holdEffect(powerful.locator('.combat-impact-accent'), 90)
+  await capture(page, 'combat-power-strike', true)
+
+  await attack.click()
+  const preparation = battle
+    .getByLabel('Iniciativa')
+    .locator('[data-impact="shield"]')
+  await expect(preparation).toHaveCount(1)
+  await expect(preparation.locator('.combat-impact-ring')).toHaveCount(0)
+  await expect(preparation).toHaveCSS('--impact-color', '#60a5fa')
+  await capture(page, 'combat-defensive-preparation', true)
+
+  await attack.click()
+  const defended = received.and(page.locator('[data-impact="ripple"]'))
+  await expect(defended).toHaveText('−2')
+  await expect(navbar.locator('[data-impact]')).toHaveCount(0)
+  await expect(defended).toHaveCSS('position', 'fixed')
+  await expect(defended.locator('.combat-impact-ring')).toHaveCSS(
+    'border-top-color',
+    playerDamageColor,
+  )
+  const viewport = page.viewportSize()!
+  const impactBounds = (await defended.boundingBox())!
+  expect(impactBounds.x + impactBounds.width / 2).toBeCloseTo(
+    viewport.width / 2,
+  )
+  expect(impactBounds.y + impactBounds.height / 2).toBeCloseTo(
+    viewport.height / 2,
+  )
+  const damageNumber = defended.locator('.combat-impact-number')
+  await expect(damageNumber).toHaveCSS('font-size', '32px')
+  await expect(damageNumber).toHaveCSS('color', playerDamageColor)
+  await expect(defended.locator('.combat-impact-accent')).toHaveCSS(
+    'background-image',
+    'radial-gradient(rgb(248, 113, 113), rgba(0, 0, 0, 0) 65%)',
+  )
+  await expect(page.locator('[data-effect="damage"]')).toHaveCount(1)
+  await holdEffect(defended.locator('.combat-impact-ring'), 200)
+  await holdEffect(damageNumber, 140)
+  await capture(page, 'combat-centered-player-damage', true)
+
+  await attack.click()
+  const strengthened = scene.locator('[data-impact="double-ring"]')
+  await expect(strengthened).toHaveText('−4')
+  await expect(strengthened.locator('.combat-impact-number')).toHaveCSS(
+    'color',
+    enemyDamageColor,
+  )
+  await expect(strengthened.locator('.combat-impact-ring')).toHaveCSS(
+    'border-top-color',
+    enemyDamageColor,
+  )
+
+  await attack.click()
+  const arrows = scene.locator('[data-impact="point"]')
+  await expect(arrows).toHaveText(['−4', '−1'])
+  await expect(arrows.nth(1).locator('.combat-impact-ring')).toHaveCSS(
+    'animation-delay',
+    '0.16s',
+  )
+  await holdEffect(arrows.nth(0).locator('.combat-impact-ring'), 260)
+  await holdEffect(arrows.nth(1).locator('.combat-impact-ring'), 260)
+  await capture(page, 'combat-double-shot', true)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await attack.click()
+  const creatureHit = received.and(page.locator('[data-impact="ripple"]'))
+  await expect(creatureHit).toHaveText('−2')
+  await expect(creatureHit.locator('.combat-impact-ring')).toHaveCSS(
+    'border-radius',
+    '50%',
+  )
+  const counter = scene.locator('[data-impact="slash"]')
+  await expect(counter).toHaveText('−3')
+  await expect(counter.locator('.combat-impact-number')).toHaveCSS(
+    'color',
+    enemyDamageColor,
+  )
+  await expect(counter.locator('.combat-impact-ring')).toHaveCSS(
+    'animation-name',
+    'combat-impact-fade',
+  )
+  await expect(counter.locator('.combat-impact-accent')).not.toHaveCSS(
+    'transform',
+    'none',
+  )
+  await expect(counter).toHaveCount(0)
+
+  await attack.click()
+  const focus = scene.locator('[data-impact="focus"]')
+  await expect(focus).toHaveText('−5')
+  await expect(focus.locator('.combat-impact-ring')).toHaveCSS(
+    'animation-name',
+    'combat-impact-fade',
+  )
+  await expect(focus).toHaveCount(0)
+})
+
+test('shows terminal victory and defeat impacts and settles immediately under reduced motion', async ({
+  page,
+  baseURL,
+}) => {
+  await fighter(page, baseURL!)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+
+  let startResponse: CombatResponse | undefined
+  await page.route('**/combat/start', async (route) => {
+    if (!startResponse) {
+      startResponse = await (await route.fetch()).json()
+      startResponse!.battle = {
+        ...startResponse!.battle!,
+        phase: 'fighting',
+        canAct: true,
+        nextInMs: 60_000,
+      }
+      await route.fulfill({ json: startResponse })
+      return
+    }
+    const { battleId } = route.request().postDataJSON() as { battleId: string }
+    await route.fulfill({
+      json: {
+        ...startResponse,
+        battle: {
+          ...startResponse.battle!,
+          id: battleId,
+          revision: 0,
+          event: undefined,
+        },
+      },
+    })
+  })
+
+  await page.route('**/combat/action', async (route) => {
+    await route.fulfill({
+      json: {
+        result: 'lost',
+        event: { kind: 'hit', amount: 12 },
+        character: { ...startResponse!.character, currentHp: 50 },
+      },
+    })
+  })
+
+  await selectGarden(page, 'Slime')
+  const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
+  await battle.getByRole('button', { name: 'Atacar', exact: true }).click()
+  await expect(battle.locator('[data-target="player"]')).toContainText('−12')
+  const backButton = battle.getByRole('button', {
+    name: 'Voltar aos arredores',
+  })
+  await expect(backButton).toBeVisible()
+  await backButton.click()
+
+  await page.unroute('**/combat/action')
+  await page.route('**/combat/action', async (route) => {
+    await route.fulfill({
+      json: {
+        result: 'won',
+        event: { kind: 'attack', amount: 25 },
+        reward: {
+          id: '00000000-0000-4000-8000-000000000099',
+          source: 'combat',
+          gold: 2,
+          experience: 4,
+          items: [],
+        },
+        character: startResponse!.character,
+      },
+    })
+  })
+
+  await selectGarden(page, 'Slime')
+  await battle.getByRole('button', { name: 'Atacar', exact: true }).click()
+  const stage = battle.locator('.combat-enemy-stage')
+  await expect(
+    stage.locator('.combat-enemy-breathing [data-target="enemy"]'),
+  ).toHaveCount(0)
+  await expect(stage.locator('[data-target="enemy"]')).toContainText('−25')
+  await expect(
+    page.getByRole('dialog', { name: 'Recompensas', exact: true }),
+  ).toBeVisible()
+})

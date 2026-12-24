@@ -1,3 +1,20 @@
+import {
+  familySkills,
+  masteryLevel,
+  masteryVictory,
+  type SkillId,
+} from '../masteries/mastery-catalog.js'
+import { saveMasteryXp } from '../masteries/mastery-store.js'
+import { weaponMastery } from '../items/item-catalog.js'
+import {
+  advanceCooldowns,
+  canUseSkill,
+  enemyStrike,
+  playerAttack,
+  retaliate,
+  setCooldown,
+  skillCooldown,
+} from './combat-skills.js'
 import { randomInt, randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import {
@@ -32,6 +49,7 @@ import {
   removeCombat,
   saveCombat,
   type Battle,
+  type SkillState,
 } from './combat-store.js'
 import {
   afterTurn,
@@ -49,6 +67,7 @@ export const combatErrors = {
   'COM-05': 409,
   'COM-06': 500,
   'COM-07': 403,
+  'COM-09': 409,
 } as const
 
 export class CombatError extends Error {
@@ -59,6 +78,14 @@ export class CombatError extends Error {
 
 export type CombatCommand =
   | { kind: 'enter'; pageId: string }
+  | {
+      kind: 'action'
+      pageId: string
+      battleId: string
+      revision: number
+      action: 'skill'
+      skillId: string
+    }
   | {
       kind: 'start'
       pageId: string
@@ -87,12 +114,29 @@ export type CombatCommand =
       quantity: number
     }
 
+function initialSkills(row: StoredCharacter): SkillState {
+  const weapon = row.entries.find((entry) => entry.equippedSlot === 'weapon')
+  const family = weaponMastery(weapon?.itemId) ?? null
+  return {
+    family,
+    level: family ? masteryLevel(row.masteryXp?.[family] ?? 0) : 1,
+    cooldowns: {},
+  }
+}
+
 function snapshot(battle: Battle, row: StoredCharacter, now: number) {
   const { name, image, stats } = enemies[battle.enemyId]
-  const { initiative, searchUntil } = battle
+  const { initiative, searchUntil, mastery } = battle
   return {
     ...battle,
     enemy: { name, image, ...stats },
+    skills: mastery?.family
+      ? familySkills(mastery.family).map((skill) => ({
+          ...skill,
+          remaining: skillCooldown(mastery, skill.id),
+          available: canUseSkill(mastery, skill.id),
+        }))
+      : [],
     chance: fleeChance(
       effectiveAttributes(row, row.entries).speed,
       stats.speed,
@@ -145,6 +189,7 @@ async function startBattle(
     enemyId,
     hp: enemy.stats.hp,
     searchUntil,
+    mastery: initialSkills(row),
     initiative: schedule(
       { player: 0, enemy: 0 },
       {
@@ -166,9 +211,21 @@ async function startBattle(
 
 async function win(client: PoolClient, row: StoredCharacter, battle: Battle) {
   const { gold, experience, loot } = rollVictory(enemies[battle.enemyId])
+  const family = battle.mastery?.family
+  const mastery = family
+    ? masteryVictory(
+        family,
+        row.masteryXp?.[family] ?? 0,
+        enemies[battle.enemyId].experienceReward,
+      )
+    : undefined
+  if (mastery && mastery.xp > 0) {
+    await saveMasteryXp(client, row.id, mastery.family, mastery.totalXp)
+  }
   const reward: RewardBundle = {
     id: randomUUID(),
     source: 'combat',
+    mastery,
     gold,
     experience: Math.min(experience, remainingExperience(row)),
     items: loot.map(({ itemId, quantity }) => rewardItem(itemId, quantity)),
@@ -181,6 +238,7 @@ async function win(client: PoolClient, row: StoredCharacter, battle: Battle) {
   await removeCombat(client, row.id)
   return {
     result: 'won' as const,
+    event: battle.event,
     reward,
     character: presentCharacter(updated, row.entries),
   }
@@ -222,16 +280,24 @@ export function executeCombat(
     })
     if (command.kind === 'start') return respond()
 
+    const state = (battle.mastery ??= initialSkills(row))
     const initiative = battle.initiative
     const enemy = enemies[battle.enemyId].stats
     const player = effectiveAttributes(row, row.entries)
     const speeds = { player: player.speed, enemy: enemy.speed }
     if (command.kind === 'sync') {
       if (initiative.actor === 'enemy' && now >= initiative.readyAt + 450) {
-        const amount = Math.min(
-          row.currentHp,
+        const strike = enemyStrike(
+          state,
           damage(enemy.strength, player.defense),
         )
+        const amount = Math.min(row.currentHp, strike.amount)
+        const hitEvent = {
+          kind: 'hit' as const,
+          amount,
+          ...(strike.protection ? { protection: strike.protection } : {}),
+          ...(strike.upgraded ? { upgraded: true } : {}),
+        }
         const currentHp = remainingHp(row.currentHp, amount)
         const updated = await updateCharacterInventory(client, row.id, {
           ...row,
@@ -241,13 +307,23 @@ export function executeCombat(
           await removeCombat(client, row.id)
           return {
             result: 'lost' as const,
+            event: hitEvent,
             character: presentCharacter(updated, row.entries),
           }
         }
-        battle.event = { kind: 'hit', amount }
+        row = { ...updated, entries: row.entries }
+        if (strike.protection === 'counterattack') {
+          battle.event = {
+            ...hitEvent,
+            skillId: 'counterattack',
+            hits: [retaliate(battle, player, enemy)],
+          }
+          if (battle.hp === 0) return win(client, row, battle)
+        } else {
+          battle.event = hitEvent
+        }
         battle.revision++
         battle.initiative = afterTurn(initiative, speeds, now)
-        row = { ...updated, entries: row.entries }
       }
     } else if (command.kind === 'action') {
       if (
@@ -256,14 +332,15 @@ export function executeCombat(
         now < initiative.readyAt
       )
         throw new CombatError('COM-04')
-      if (command.action === 'attack') {
-        const amount = Math.min(
-          battle.hp,
-          damage(player.strength, enemy.defense),
-        )
-        battle.hp = remainingHp(battle.hp, amount)
+      let usedSkill: SkillId | undefined
+      if (command.action === 'skill') {
+        if (!canUseSkill(state, command.skillId))
+          throw new CombatError('COM-09')
+        usedSkill = command.skillId
+      }
+      if (command.action === 'attack' || usedSkill) {
+        battle.event = playerAttack(battle, state, player, enemy, usedSkill)
         if (battle.hp === 0) return win(client, row, battle)
-        battle.event = { kind: 'attack', amount }
       } else if (command.action === 'flee') {
         if (randomInt(10_000) < fleeChance(player.speed, enemy.speed) * 100) {
           await removeCombat(client, row.id)
@@ -292,6 +369,8 @@ export function executeCombat(
         }
         row = { ...updated, entries: next.entries }
       }
+      advanceCooldowns(state)
+      if (usedSkill) setCooldown(state, usedSkill)
       battle.revision++
       battle.initiative = afterTurn(initiative, speeds, now)
     }

@@ -7,6 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import type { Skill } from '@/shared/lib/mastery'
+import { SkillUpdateOverlay } from '../masteries/skill-update-overlay'
 import type { Character } from '@/shared/lib/character'
 import type { AcquiredItem } from './acquired-item'
 import { consolidateAcquiredItems } from './consolidate-acquired-items'
@@ -19,6 +21,11 @@ type GameFeedback =
       items: readonly AcquiredItem[]
       returnFocus?: HTMLElement
     }
+  | {
+      type: 'skill-update'
+      kind: 'unlocked' | 'upgraded'
+      skills: readonly Skill[]
+    }
   | { type: 'level-up'; before: Character; after: Character }
 
 const FeedbackContext = createContext<{
@@ -27,6 +34,10 @@ const FeedbackContext = createContext<{
   showItemsAcquired: (
     items: readonly AcquiredItem[],
     returnFocus?: HTMLElement,
+  ) => void
+  showSkillUpdate: (
+    kind: 'unlocked' | 'upgraded',
+    skills: readonly Skill[],
   ) => void
   showLevelUp: (before: Character, after: Character) => void
 } | null>(null)
@@ -71,12 +82,23 @@ export function GameFeedbackProvider({ children }: { children: ReactNode }) {
               returnFocus,
             })
         },
+        showSkillUpdate(kind, skills) {
+          if (skills.length) enqueue({ type: 'skill-update', kind, skills })
+        },
         showLevelUp(before, after) {
           enqueue({ type: 'level-up', before, after })
         },
       }}
     >
       {children}
+      {active?.type === 'skill-update' && (
+        <SkillUpdateOverlay
+          key={active.id}
+          kind={active.kind}
+          skills={active.skills}
+          onClose={dismiss}
+        />
+      )}
       {active?.type === 'level-up' && (
         <LevelUpOverlay
           key={active.id}

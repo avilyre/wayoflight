@@ -20,6 +20,14 @@ describe('character creation', () => {
       name: 'Eldrin',
       modelId: 'male-01',
       level: 1,
+      masteries: ['sword', 'bow'].map((family) =>
+        expect.objectContaining({
+          family,
+          level: 1,
+          xp: 0,
+          nextXp: 3,
+        }),
+      ),
       experience: 0,
       experienceForNextLevel: 20,
       strength: 30,
