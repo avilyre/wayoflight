@@ -16,7 +16,8 @@
 .combat-impact[data-target='player'] {
   position: fixed;
   width: clamp(6rem, 28vmin, 11rem);
-  --impact-color: var(--combat-bleeding);
+  --impact-color: var(--combat-damage-received);
+  --impact-glow: 0.55rem;
 }
 
 .combat-impact[data-intense] {
@@ -55,28 +56,13 @@
   animation-name: combat-impact-focus;
 }
 
-.combat-impact[data-impact='point'] .combat-impact-ring,
-.combat-impact[data-impact='sting'] .combat-impact-ring {
+.combat-impact[data-impact='point'] .combat-impact-ring {
   inset: 22%;
 }
 
-.combat-impact[data-impact='gel'] .combat-impact-ring {
-  border-radius: 52% 48% 65% 35% / 56% 39% 61% 44%;
-  border-width: 4px;
-}
-
-.combat-impact[data-impact='spectral'] .combat-impact-ring {
-  border-style: dashed;
-  background: radial-gradient(transparent 38%, var(--impact-color));
-}
-
 .combat-impact[data-target='player'] .combat-impact-ring {
-  --impact-glow: 0.55rem;
   inset: 0;
-  border-radius: 50%;
-  border-style: solid;
-  border-width: 3px;
-  background: transparent;
+  border: 3px solid var(--impact-color);
 }
 
 .combat-impact-accent {
@@ -88,14 +74,11 @@
   border-radius: 100%;
   background: var(--impact-color);
   box-shadow: 0 0 0.55rem var(--impact-color);
+  transform: rotate(var(--impact-angle));
   animation: combat-impact-strike 250ms ease-out var(--impact-delay) both;
 }
 
-.combat-impact:is(
-    [data-impact='slash'],
-    [data-impact='heavy-slash'],
-    [data-impact='counter']
-  )
+.combat-impact:is([data-impact='slash'], [data-impact='heavy-slash'])
   .combat-impact-accent {
   width: 94%;
   left: 3%;
@@ -108,8 +91,7 @@
   width: 140%;
   left: -20%;
 }
-.combat-impact[data-impact='point'] .combat-impact-accent,
-.combat-impact[data-impact='sting'] .combat-impact-accent {
+.combat-impact[data-impact='point'] .combat-impact-accent {
   width: 26%;
   left: 37%;
 }
@@ -134,9 +116,7 @@
     [data-impact='double-ring'],
     [data-impact='focus'],
     [data-impact='shield'],
-    [data-impact='counter-ready'],
-    [data-impact='gel'],
-    [data-impact='spectral']
+    [data-impact='counter-ready']
   )
   .combat-impact-accent {
   inset: 18%;
@@ -144,13 +124,14 @@
   height: auto;
   border-radius: 50%;
   background: radial-gradient(var(--impact-color), transparent 65%);
+  transform: none;
   animation-name: combat-impact-flash;
   animation-duration: 120ms;
 }
 
 .combat-impact-number {
   position: absolute;
-  bottom: 95%;
+  bottom: 85%;
   left: 50%;
   color: var(--impact-color);
   font-size: 1.125rem;

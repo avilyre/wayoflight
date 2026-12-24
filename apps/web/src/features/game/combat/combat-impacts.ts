@@ -8,33 +8,28 @@ type Pattern =
   | 'double-ring'
   | 'heavy-slash'
   | 'shield'
-  | 'counter'
   | 'counter-ready'
   | 'focus'
   | 'pierce'
-  | 'gel'
   | 'claws'
-  | 'sting'
   | 'cross'
-  | 'spectral'
 
-const skills = {
+const offensiveSkills = {
   power_strike: 'heavy-slash',
-  defensive_stance: 'shield',
-  counterattack: 'counter',
   precise_shot: 'focus',
   double_shot: 'point',
   piercing_arrow: 'pierce',
-} satisfies Record<SkillId, Pattern>
+} as const satisfies Partial<Record<SkillId, Pattern>>
 
 const enemyPatterns: Record<string, Pattern> = {
-  slime: 'gel',
+  slime: 'ripple',
   wolf: 'claws',
   wild_wolf: 'claws',
-  bee: 'sting',
+  bee: 'point',
   bandit: 'slash',
   goblin: 'cross',
-  skull: 'spectral',
+  skeleton: 'ripple',
+  skull: 'ripple',
 }
 
 export const impactLifetime = 800
@@ -54,6 +49,11 @@ export interface ImpactBatch {
   impacts: CombatImpact[]
 }
 
+export function impactDuration(impacts: CombatImpact[]) {
+  if (!impacts.length) return 0
+  return impactLifetime + Math.max(...impacts.map(({ delay }) => delay))
+}
+
 export function combatImpacts(
   event: BattleEvent | undefined,
   family?: Family | null,
@@ -64,10 +64,10 @@ export function combatImpacts(
   if (event.kind === 'hit') {
     const creature = enemyId.replace(/^enemy_/, '')
     const boss = creature.startsWith('king_')
-    const shielded = event.protection === 'defensive_stance'
-    const pattern = shielded
-      ? 'shield'
-      : (enemyPatterns[creature.replace(/^king_/, '')] ?? 'ripple')
+    const pattern =
+      event.protection === 'defensive_stance'
+        ? 'ripple'
+        : (enemyPatterns[creature.replace(/^king_/, '')] ?? 'ripple')
     const impacts: CombatImpact[] =
       event.amount && event.amount > 0
         ? [
@@ -85,7 +85,7 @@ export function combatImpacts(
     if (retaliation && retaliation > 0)
       impacts.push({
         target: 'enemy',
-        pattern: 'counter',
+        pattern: 'slash',
         amount: retaliation,
         delay: hitInterval,
       })
@@ -111,7 +111,6 @@ export function combatImpacts(
   }
 
   if (event.kind !== 'skill' || !event.skillId) return []
-  const pattern = skills[event.skillId]
   if (event.skillId === 'defensive_stance' || event.skillId === 'counterattack')
     return [
       {
@@ -123,6 +122,7 @@ export function combatImpacts(
       },
     ]
 
+  const pattern = offensiveSkills[event.skillId]
   const hits = event.hits?.filter((amount) => amount > 0) ?? []
   return hits.map((amount, index) => ({
     target: 'enemy',

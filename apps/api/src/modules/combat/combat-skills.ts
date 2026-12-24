@@ -35,31 +35,33 @@ function strike(battle: Battle, amount: number) {
   return hit
 }
 
+function isSkillUpgraded(state: SkillState, id?: SkillId) {
+  const skill = id && skills[id]
+  return Boolean(skill && 'upgrade' in skill && state.level >= skill.upgrade)
+}
+
 export function playerAttack(
   battle: Battle,
   state: SkillState,
   player: Attributes,
   enemy: Attributes,
   id?: SkillId,
-) {
+): NonNullable<Battle['event']> {
   const base = damage(player.strength, enemy.defense)
-  const skill = id && skills[id]
-  const upgraded = Boolean(
-    skill && 'upgrade' in skill && state.level >= skill.upgrade,
-  )
+  const upgraded = isSkillUpgraded(state, id)
   if (id === 'defensive_stance' || id === 'counterattack') {
     state.protection = id
     return {
       kind: 'skill' as const,
       skillId: id,
       hits: [],
-      upgraded,
+      ...(upgraded ? { upgraded: true } : {}),
     }
   }
 
   const mark = state.marked ? 1.2 : 1
   state.marked = id === 'precise_shot'
-  const strengthened = state.strengthened
+  const strengthened = Boolean(state.strengthened)
   let hits: number[]
   switch (id) {
     case 'power_strike':
@@ -93,9 +95,13 @@ export function playerAttack(
         skillId: id,
         hits,
         amount,
-        upgraded,
+        ...(upgraded ? { upgraded: true } : {}),
       }
-    : { kind: 'attack' as const, amount, strengthened }
+    : {
+        kind: 'attack' as const,
+        amount,
+        ...(strengthened ? { strengthened: true } : {}),
+      }
 }
 
 export function setCooldown(state: SkillState, id: SkillId) {
@@ -107,11 +113,18 @@ export function enemyStrike(state: SkillState, amount: number) {
   delete state.protection
   if (protection === 'defensive_stance') {
     state.strengthened = true
-    return (
-      amount * (state.level >= skills.defensive_stance.upgrade ? 0.15 : 0.25)
-    )
+    const upgraded = isSkillUpgraded(state, protection)
+    return {
+      amount: amount * (upgraded ? 0.15 : 0.25),
+      protection,
+      upgraded,
+    }
   }
-  return protection === 'counterattack' ? amount * 0.5 : amount
+  return {
+    amount: protection === 'counterattack' ? amount * 0.5 : amount,
+    protection,
+    upgraded: false,
+  }
 }
 
 export function retaliate(

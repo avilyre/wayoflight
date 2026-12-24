@@ -398,3 +398,69 @@ it('settles a lethal counterattack from a repeated sync only once', async () => 
     reward: { mastery: { family: 'sword', totalXp: 2 } },
   })
 })
+
+it('reports upgraded defense, strengthened attack, and omits falsey event flags', async () => {
+  const { post, start, token, character } = await setup()
+  await post('combat/start', start)
+  await context.pool.query(
+    `UPDATE character_combat SET state = state ||
+        '{"hp":100,"initiative":{"actor":"player","readyAt":0},"mastery":{"family":"sword","level":7,"cooldowns":{}}}'::jsonb
+       WHERE character_id = $1`,
+    [character.id],
+  )
+  const prepared = await post('combat/action', {
+    ...token,
+    revision: 0,
+    action: 'skill',
+    skillId: 'defensive_stance',
+  })
+  expect(prepared.statusCode).toBe(200)
+  expect(prepared.json().battle.event).toEqual({
+    kind: 'skill',
+    skillId: 'defensive_stance',
+    hits: [],
+    upgraded: true,
+  })
+  await context.pool.query(
+    `UPDATE character_combat SET state = state || '{"initiative":{"actor":"enemy","readyAt":0}}'::jsonb WHERE character_id = $1`,
+    [character.id],
+  )
+  const defended = await post('combat/sync', token)
+  expect(defended.statusCode).toBe(200)
+  expect(defended.json().battle.event).toEqual({
+    kind: 'hit',
+    amount: expect.any(Number),
+    protection: 'defensive_stance',
+    upgraded: true,
+  })
+  await context.pool.query(
+    `UPDATE character_combat SET state = state || '{"initiative":{"actor":"player","readyAt":0}}'::jsonb WHERE character_id = $1`,
+    [character.id],
+  )
+  const boosted = await post('combat/action', {
+    ...token,
+    revision: 2,
+    action: 'attack',
+  })
+  expect(boosted.statusCode).toBe(200)
+  expect(boosted.json().battle.event).toEqual({
+    kind: 'attack',
+    amount: expect.any(Number),
+    strengthened: true,
+  })
+  await context.pool.query(
+    `UPDATE character_combat SET state = state || '{"initiative":{"actor":"player","readyAt":0}}'::jsonb WHERE character_id = $1`,
+    [character.id],
+  )
+  const plain = await post('combat/action', {
+    ...token,
+    revision: 3,
+    action: 'attack',
+  })
+  expect(plain.statusCode).toBe(200)
+  expect(plain.json().battle.event).toEqual({
+    kind: 'attack',
+    amount: expect.any(Number),
+  })
+  expect(plain.json().battle.event).not.toHaveProperty('strengthened')
+})

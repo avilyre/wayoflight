@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest'
-import { combatImpacts, hitInterval } from './combat-impacts'
+import {
+  combatImpacts,
+  hitInterval,
+  impactDuration,
+  impactLifetime,
+} from './combat-impacts'
 
 it('distinguishes unarmed, sword, bow and strengthened attacks', () => {
   const event = { kind: 'attack', amount: 5 } as const
@@ -33,14 +38,17 @@ it.each([
 })
 
 it.each([
-  ['slime', 'gel'],
+  ['slime', 'ripple'],
+  ['king_slime', 'ripple'],
   ['wolf', 'claws'],
   ['wild_wolf', 'claws'],
-  ['bee', 'sting'],
+  ['king_wolf', 'claws'],
+  ['bee', 'point'],
   ['bandit', 'slash'],
   ['goblin', 'cross'],
-  ['skull', 'spectral'],
-  ['king_skull', 'spectral'],
+  ['king_goblin', 'cross'],
+  ['skeleton', 'ripple'],
+  ['king_skull', 'ripple'],
   ['unknown', 'ripple'],
 ])('presents incoming damage from %s', (creature, pattern) => {
   expect(
@@ -68,8 +76,12 @@ it('uses the number of actual double shot hits and staggers their timing and pos
 it('distinguishes a defended hit, a retaliation and a lethal hit before retaliation', () => {
   const hit = { kind: 'hit', amount: 2 } as const
   expect(
-    combatImpacts({ ...hit, protection: 'defensive_stance' }),
-  ).toMatchObject([{ target: 'player', pattern: 'shield', amount: 2 }])
+    combatImpacts(
+      { ...hit, protection: 'defensive_stance' },
+      null,
+      'enemy_wolf',
+    ),
+  ).toMatchObject([{ target: 'player', pattern: 'ripple', amount: 2 }])
   expect(
     combatImpacts({
       ...hit,
@@ -78,10 +90,23 @@ it('distinguishes a defended hit, a retaliation and a lethal hit before retaliat
       hits: [1],
     }),
   ).toMatchObject([
-    { target: 'player', amount: 2, delay: 0 },
-    { target: 'enemy', amount: 1, delay: hitInterval },
+    { target: 'player', pattern: 'ripple', amount: 2, delay: 0 },
+    { target: 'enemy', pattern: 'slash', amount: 1, delay: hitInterval },
   ])
   expect(combatImpacts({ ...hit, protection: 'counterattack' })).toHaveLength(1)
   expect(combatImpacts({ ...hit, amount: 0 })).toEqual([])
   expect(combatImpacts({ kind: 'consume', amount: 10 })).toEqual([])
+})
+
+it('computes total duration from the latest staggered impact', () => {
+  expect(impactDuration([])).toBe(0)
+  expect(
+    impactDuration([{ target: 'enemy', pattern: 'slash', delay: 0 }]),
+  ).toBe(impactLifetime)
+  expect(
+    impactDuration([
+      { target: 'player', pattern: 'ripple', delay: 0 },
+      { target: 'enemy', pattern: 'slash', delay: hitInterval },
+    ]),
+  ).toBe(impactLifetime + hitInterval)
 })

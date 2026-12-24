@@ -388,7 +388,27 @@ test.describe('mobile combat animation', () => {
     await expect(attack).toBeDisabled()
     await expect(flee).toBeDisabled()
     await expect(strike).toBeDisabled()
+    await expect(strike).not.toHaveAttribute('disabled')
+    await expect(strike).toHaveAttribute('aria-disabled', 'true')
+    await expect(strike).toHaveAttribute('data-skill-available', 'false')
     await expect(strike.getByText('0', { exact: true })).toHaveCount(0)
+    const strikeBounds = (await strike.boundingBox())!
+    await page.mouse.click(strikeBounds.x + 20, strikeBounds.y + 20)
+    const strikeDetail = page.getByRole('dialog', {
+      name: 'Golpe Poderoso',
+      exact: true,
+    })
+    await expect(strikeDetail).toHaveCount(0)
+    await page.mouse.move(strikeBounds.x + 20, strikeBounds.y + 20)
+    await page.mouse.down()
+    await expect(strikeDetail).toBeVisible()
+    await page.mouse.up()
+    await page.keyboard.press('Escape')
+    await expect(strikeDetail).toHaveCount(0)
+    await strike.focus()
+    await page.keyboard.press('Shift+Enter')
+    await expect(strikeDetail).toBeVisible()
+    await page.keyboard.press('Escape')
     const original = await sprite.elementHandle()
     await sprite.evaluate((image) => image.decode())
     allowEnemyAttack()
@@ -396,8 +416,10 @@ test.describe('mobile combat animation', () => {
     await holdEffect(damage, 56)
     await expect(attack).toBeEnabled()
     await expect(strike).toBeEnabled()
+    await expect(strike).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(strike).toHaveAttribute('data-skill-available', 'true')
     await expect(
-      battle.locator('[data-target="player"][data-impact="gel"]'),
+      battle.locator('[data-target="player"][data-impact="ripple"]'),
     ).toContainText('−1')
     await expect(sprite).toHaveCount(1)
     expect(
@@ -1222,31 +1244,31 @@ test('shows skill and creature impacts at their targets and honors reduced motio
   await capture(page, 'combat-defensive-preparation', true)
 
   await attack.click()
-  const shield = received.and(page.locator('[data-impact="shield"]'))
-  await expect(shield).toHaveText('−2')
+  const defended = received.and(page.locator('[data-impact="ripple"]'))
+  await expect(defended).toHaveText('−2')
   await expect(navbar.locator('[data-impact]')).toHaveCount(0)
-  await expect(shield).toHaveCSS('position', 'fixed')
-  await expect(shield.locator('.combat-impact-ring')).toHaveCSS(
+  await expect(defended).toHaveCSS('position', 'fixed')
+  await expect(defended.locator('.combat-impact-ring')).toHaveCSS(
     'border-top-color',
     playerDamageColor,
   )
   const viewport = page.viewportSize()!
-  const impactBounds = (await shield.boundingBox())!
+  const impactBounds = (await defended.boundingBox())!
   expect(impactBounds.x + impactBounds.width / 2).toBeCloseTo(
     viewport.width / 2,
   )
   expect(impactBounds.y + impactBounds.height / 2).toBeCloseTo(
     viewport.height / 2,
   )
-  const damageNumber = shield.locator('.combat-impact-number')
+  const damageNumber = defended.locator('.combat-impact-number')
   await expect(damageNumber).toHaveCSS('font-size', '32px')
   await expect(damageNumber).toHaveCSS('color', playerDamageColor)
-  await expect(shield.locator('.combat-impact-accent')).toHaveCSS(
+  await expect(defended.locator('.combat-impact-accent')).toHaveCSS(
     'background-image',
     'radial-gradient(rgb(248, 113, 113), rgba(0, 0, 0, 0) 65%)',
   )
   await expect(page.locator('[data-effect="damage"]')).toHaveCount(1)
-  await holdEffect(shield.locator('.combat-impact-ring'), 200)
+  await holdEffect(defended.locator('.combat-impact-ring'), 200)
   await holdEffect(damageNumber, 140)
   await capture(page, 'combat-centered-player-damage', true)
 
@@ -1275,13 +1297,13 @@ test('shows skill and creature impacts at their targets and honors reduced motio
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await attack.click()
-  const creatureHit = received.and(page.locator('[data-impact="gel"]'))
+  const creatureHit = received.and(page.locator('[data-impact="ripple"]'))
   await expect(creatureHit).toHaveText('−2')
   await expect(creatureHit.locator('.combat-impact-ring')).toHaveCSS(
     'border-radius',
     '50%',
   )
-  const counter = scene.locator('[data-impact="counter"]')
+  const counter = scene.locator('[data-impact="slash"]')
   await expect(counter).toHaveText('−3')
   await expect(counter.locator('.combat-impact-number')).toHaveCSS(
     'color',
@@ -1291,5 +1313,93 @@ test('shows skill and creature impacts at their targets and honors reduced motio
     'animation-name',
     'combat-impact-fade',
   )
+  await expect(counter.locator('.combat-impact-accent')).not.toHaveCSS(
+    'transform',
+    'none',
+  )
   await expect(counter).toHaveCount(0)
+})
+
+test('shows terminal victory and defeat impacts and settles immediately under reduced motion', async ({
+  page,
+  baseURL,
+}) => {
+  await fighter(page, baseURL!)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+
+  let startResponse: CombatResponse | undefined
+  await page.route('**/combat/start', async (route) => {
+    if (!startResponse) {
+      startResponse = await (await route.fetch()).json()
+      startResponse!.battle = {
+        ...startResponse!.battle!,
+        phase: 'fighting',
+        canAct: true,
+        nextInMs: 60_000,
+      }
+      await route.fulfill({ json: startResponse })
+      return
+    }
+    const { battleId } = route.request().postDataJSON() as { battleId: string }
+    await route.fulfill({
+      json: {
+        ...startResponse,
+        battle: {
+          ...startResponse.battle!,
+          id: battleId,
+          revision: 0,
+          event: undefined,
+        },
+      },
+    })
+  })
+
+  await page.route('**/combat/action', async (route) => {
+    await route.fulfill({
+      json: {
+        result: 'lost',
+        event: { kind: 'hit', amount: 12 },
+        character: { ...startResponse!.character, currentHp: 50 },
+      },
+    })
+  })
+
+  await selectGarden(page, 'Slime')
+  const battle = page.getByRole('region', { name: 'Batalha contra Slime' })
+  await battle.getByRole('button', { name: 'Atacar', exact: true }).click()
+  await expect(battle.locator('[data-target="player"]')).toContainText('−12')
+  const backButton = battle.getByRole('button', {
+    name: 'Voltar aos arredores',
+  })
+  await expect(backButton).toBeVisible()
+  await backButton.click()
+
+  await page.unroute('**/combat/action')
+  await page.route('**/combat/action', async (route) => {
+    await route.fulfill({
+      json: {
+        result: 'won',
+        event: { kind: 'attack', amount: 25 },
+        reward: {
+          id: '00000000-0000-4000-8000-000000000099',
+          source: 'combat',
+          gold: 2,
+          experience: 4,
+          items: [],
+        },
+        character: startResponse!.character,
+      },
+    })
+  })
+
+  await selectGarden(page, 'Slime')
+  await battle.getByRole('button', { name: 'Atacar', exact: true }).click()
+  const stage = battle.locator('.combat-enemy-stage')
+  await expect(
+    stage.locator('.combat-enemy-breathing [data-target="enemy"]'),
+  ).toHaveCount(0)
+  await expect(stage.locator('[data-target="enemy"]')).toContainText('−25')
+  await expect(
+    page.getByRole('dialog', { name: 'Recompensas', exact: true }),
+  ).toBeVisible()
 })

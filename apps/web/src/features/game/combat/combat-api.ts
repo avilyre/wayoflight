@@ -21,7 +21,7 @@ export interface BattleEvent {
 export interface Battle {
   id: string
   hp: number
-  enemyId?: string
+  enemyId: string
   revision: number
   initiative: {
     from: Record<Actor, number>

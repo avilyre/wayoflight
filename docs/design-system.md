@@ -62,7 +62,11 @@ Active tab content uses the same 360 ms entrance animation as the city interior.
 
 ## Combat and rewards
 
-The invasion rows open the shared feedback dialog with the location artwork and three staggered loading diamonds. Combat uses a scrolling full-screen layout with the existing floating player bar. The enemy portrait, health, initiative, attributes and last action appear above the attack and flee controls. The last two positions are decorative. Action and damage animations follow confirmed responses and respect reduced motion.
+The invasion rows open the shared feedback dialog with the location artwork and three staggered loading diamonds. Combat uses a scrolling full-screen layout with the existing floating player bar. The enemy portrait, health, initiative, attributes and skill/action controls sit above the floating player bar. Action and damage animations follow confirmed responses and respect reduced motion.
+
+Offensive impacts and floating damage numbers anchor to the enemy portrait in `--text-primary` and move outside the defeated sprite wrapper on terminal victory so they remain visible while the enemy fades. Incoming player damage centers in the viewport with a `--combat-damage-received` ripple, a `32–48 px` damage number, and the red edge vignette, while preparation skills flash briefly on the player's initiative portrait using `--combat-defense` or `--combat-counterattack`. Damage amounts are announced to screen readers in Brazilian Portuguese through a `status` live region. Under `prefers-reduced-motion: reduce`, impacts switch to a fade that preserves strike angles, and terminal victory or defeat settles with `0 ms` delay.
+
+Combat skill rows reuse `IconOverlay` inside `ListEntry` to show a padlock when locked or the remaining turn count while cooling down. Outside the player's turn, skill buttons use `aria-disabled` styling matching disabled action controls so players can still inspect skill details through long-press or `Shift+Enter` without triggering a cast.
 
 Battle and chest rewards add compact Outline actions to the shared list entries. Keep each physical item visible and disable its Pegar button after the claim succeeds. Gold and XP use informational rows. The inventory icon in the footer opens the standard inventory sheet above the reward dialog and returns focus to the icon on dismissal. Use the existing top-layer toaster for capacity errors and the confirmation dialog when leaving rewards behind.
 

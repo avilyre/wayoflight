@@ -1,20 +1,20 @@
+import { useEffect, useRef } from 'react'
+import { resolveGameImage } from '@/shared/lib/game-images'
+import type { Character } from '@/shared/lib/character'
+import { Button } from '@/shared/ui/button'
+import { Text } from '@/shared/ui/text'
+import { ActivityOverlay } from '../feedback/activity-overlay'
+import { skillCopy } from '../masteries/skill-details'
+import { healthNumber, ResourceBar } from '../resource-bar'
+import { CombatActions } from './combat-actions'
 import {
   CombatImpactAnnouncement,
   CombatImpactLayer,
 } from './combat-impact-layer'
-import { skillCopy } from '../masteries/skill-details'
-import { useEffect, useRef } from 'react'
-import { resolveGameImage } from '@/shared/lib/game-images'
-import type { Character } from '@/shared/lib/character'
-import { ActivityOverlay } from '../feedback/activity-overlay'
-import { Button } from '@/shared/ui/button'
-import { Text } from '@/shared/ui/text'
-import { healthNumber, ResourceBar } from '../resource-bar'
-import type { useCombat } from './use-combat'
+import { EnemyAttributes } from './enemy-attributes'
 import { EnemyDisplay } from './enemy-display'
 import { InitiativeTimeline } from './initiative-timeline'
-import { EnemyAttributes } from './enemy-attributes'
-import { CombatActions } from './combat-actions'
+import type { useCombat } from './use-combat'
 import './combat.css'
 
 export function CombatScreen({
@@ -124,11 +124,7 @@ export function CombatScreen({
               />
             ) : (
               !reward &&
-              !settling &&
-              !(
-                result === 'lost' &&
-                impact?.impacts.some(({ target }) => target === 'player')
-              ) && (
+              !settling && (
                 <div className="flex flex-wrap justify-center gap-2">
                   {result === 'won' && (
                     <Button onClick={() => void combat.start(encounter)}>

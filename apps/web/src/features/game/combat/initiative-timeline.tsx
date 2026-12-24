@@ -1,12 +1,12 @@
-import { CombatImpactLayer } from './combat-impact-layer'
-import type { ImpactBatch } from './combat-impacts'
 import { useEffect, useState } from 'react'
-import { cn } from '@/shared/lib/cn'
 import type { Character } from '@/shared/lib/character'
+import { cn } from '@/shared/lib/cn'
 import { CharacterPortrait } from '@/shared/ui/character-portrait'
 import { Panel } from '@/shared/ui/panel'
 import { Text } from '@/shared/ui/text'
 import type { Actor, Battle } from './combat-api'
+import { CombatImpactLayer } from './combat-impact-layer'
+import type { ImpactBatch } from './combat-impacts'
 
 const avatarFrame =
   'absolute top-1/2 size-10 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[var(--border)] bg-[var(--background)] p-0.5 shadow-[var(--shadow-soft)]'

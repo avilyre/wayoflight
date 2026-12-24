@@ -1,13 +1,7 @@
-import {
-  combatImpacts,
-  impactLifetime,
-  type ImpactBatch,
-} from './combat-impacts'
-import type { SkillId } from '@/shared/lib/mastery'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { Character } from '@/shared/lib/character'
-import type { Encounter } from './combat-context'
+import type { SkillId } from '@/shared/lib/mastery'
 import { useGameEffects } from '../effects/game-effects'
 import { useGameFeedback } from '../feedback/game-feedback'
 import {
@@ -21,6 +15,12 @@ import {
   type CombatResponse,
   type Reward,
 } from './combat-api'
+import type { Encounter } from './combat-context'
+import {
+  combatImpacts,
+  impactDuration,
+  type ImpactBatch,
+} from './combat-impacts'
 
 function reportGameCommand(error: unknown) {
   const code = error instanceof GameCommandError ? error.code : 'COM-06'
@@ -68,7 +68,7 @@ export function useCombat(
   const [reward, setReward] = useState<Reward | null>(null)
   const [busy, setBusy] = useState(false)
   const [needsSync, setNeedsSync] = useState(false)
-  const [settleDelay, setSettleDelay] = useState<number>()
+  const [settling, setSettling] = useState<{ id: string; delay: number }>()
   const operation = useRef(false)
   const recovery = useRef<Recovery>(undefined)
   const recovering = useRef<Recovery>(undefined)
@@ -98,6 +98,7 @@ export function useCombat(
     if (restoreFocus) returnFocus.current = encounter?.trigger
     setState(undefined)
     setImpact(undefined)
+    setSettling(undefined)
     setNeedsSync(false)
     closeCombatSheets()
   }
@@ -123,7 +124,7 @@ export function useCombat(
         : response.event
       : snapshot?.event
     const impactKey = `${snapshot?.id ?? active.current ?? battle?.id}:${snapshot?.revision ?? response.result}`
-    let impactDuration: number | undefined
+    let duration = 0
     if (
       (event || response.result === 'lost') &&
       lastImpact.current !== impactKey
@@ -134,11 +135,8 @@ export function useCombat(
         (snapshot ?? battle)?.mastery?.family,
         (snapshot ?? battle)?.enemyId,
       )
-      if (impacts.length) {
-        impactDuration =
-          impactLifetime + Math.max(...impacts.map(({ delay }) => delay))
-        setImpact({ id: impactKey, impacts })
-      }
+      duration = impactDuration(impacts)
+      if (impacts.length) setImpact({ id: impactKey, impacts })
       if (
         response.result === 'lost' ||
         (event?.kind === 'hit' && (event.amount ?? 0) > 0)
@@ -168,16 +166,18 @@ export function useCombat(
           }
         : current,
     )
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
     if (response.result === 'won') {
       if (response.character.level > player.level)
         pendingVictory.current = { before: player, after: response.character }
-      setSettleDelay(
-        impactDuration ??
-          (window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? 0
-            : 600),
-      )
+      const delay = reducedMotion ? 0 : duration || 600
+      setSettling(delay > 0 ? { id: impactKey, delay } : undefined)
       setReward(response.reward)
+    } else if (response.result === 'lost') {
+      const delay = reducedMotion ? 0 : duration
+      setSettling(delay > 0 ? { id: impactKey, delay } : undefined)
     }
   }
 
@@ -357,21 +357,21 @@ export function useCombat(
 
   useEffect(() => {
     if (!impact) return
-    const duration =
-      impactLifetime + Math.max(...impact.impacts.map(({ delay }) => delay))
-    const timer = window.setTimeout(() => setImpact(undefined), duration)
+    const timer = window.setTimeout(
+      () => setImpact(undefined),
+      impactDuration(impact.impacts),
+    )
     return () => window.clearTimeout(timer)
   }, [impact])
 
-  const wonId = result === 'won' ? reward?.id : undefined
   useEffect(() => {
-    if (!wonId || settleDelay === undefined) return
+    if (!settling) return
     const timer = window.setTimeout(
-      () => setSettleDelay(undefined),
-      settleDelay,
+      () => setSettling(undefined),
+      settling.delay,
     )
     return () => window.clearTimeout(timer)
-  }, [wonId, settleDelay])
+  }, [settling])
 
   async function start(next: Encounter) {
     if (recovery.current || active.current || operation.current || reward)
@@ -390,6 +390,7 @@ export function useCombat(
     operation.current = true
     returnFocus.current = undefined
     setImpact(undefined)
+    setSettling(undefined)
     setState({ encounter: next })
     try {
       const response = await gameCommand('combat/start', command)
@@ -504,7 +505,7 @@ export function useCombat(
     result,
     reward,
     impact,
-    settling: settleDelay !== undefined,
+    settling: Boolean(settling),
     busy: busy || needsSync,
     start,
     act,

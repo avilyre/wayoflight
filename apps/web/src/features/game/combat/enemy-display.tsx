@@ -1,7 +1,7 @@
-import { CombatImpactLayer } from './combat-impact-layer'
-import type { ImpactBatch } from './combat-impacts'
 import { useLayoutEffect, useRef } from 'react'
 import type { Battle, CombatResponse } from './combat-api'
+import { CombatImpactLayer } from './combat-impact-layer'
+import type { ImpactBatch } from './combat-impacts'
 
 const attackEasing = 'cubic-bezier(0.2, 0.8, 0.3, 1)'
 const attackFrames: Keyframe[] = [

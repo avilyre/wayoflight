@@ -150,13 +150,13 @@ function CombatSkill({
       }}
       buttonProps={{
         ...availability,
-        disabled: !ready,
+        'aria-disabled': !ready || undefined,
         'aria-label': status ? `${name} · ${status}` : name,
         'aria-keyshortcuts': 'Shift+Enter',
         onPointerDown: (event) => {
           if (!event.isPrimary || event.button !== 0) return
           clearPress()
-          suppressClick.current = false
+          suppressClick.current = unavailable
           origin.current = {
             x: event.clientX,
             y: event.clientY,
