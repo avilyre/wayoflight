@@ -1,16 +1,20 @@
-import { skillCopy } from '../masteries/skill-details'
 import { useEffect, useRef } from 'react'
 import { resolveGameImage } from '@/shared/lib/game-images'
 import type { Character } from '@/shared/lib/character'
-import { ActivityOverlay } from '../feedback/activity-overlay'
 import { Button } from '@/shared/ui/button'
 import { Text } from '@/shared/ui/text'
+import { ActivityOverlay } from '../feedback/activity-overlay'
+import { skillCopy } from '../masteries/skill-details'
 import { healthNumber, ResourceBar } from '../resource-bar'
-import type { useCombat } from './use-combat'
+import { CombatActions } from './combat-actions'
+import {
+  CombatImpactAnnouncement,
+  CombatImpactLayer,
+} from './combat-impact-layer'
+import { EnemyAttributes } from './enemy-attributes'
 import { EnemyDisplay } from './enemy-display'
 import { InitiativeTimeline } from './initiative-timeline'
-import { EnemyAttributes } from './enemy-attributes'
-import { CombatActions } from './combat-actions'
+import type { useCombat } from './use-combat'
 import './combat.css'
 
 export function CombatScreen({
@@ -20,7 +24,7 @@ export function CombatScreen({
   combat: ReturnType<typeof useCombat>
   player: Character
 }) {
-  const { encounter, battle, result, busy, reward, settling } = combat
+  const { encounter, battle, result, busy, reward, settling, impact } = combat
   const scrollArea = useRef<HTMLDivElement>(null)
   const showBattle = Boolean(battle && (result || battle.phase === 'fighting'))
   useEffect(() => {
@@ -59,6 +63,7 @@ export function CombatScreen({
             image={image}
             battle={battle}
             result={result}
+            impact={impact}
           />
           {!result && (
             <div className="absolute inset-x-0 top-[max(1rem,env(safe-area-inset-top))] mx-auto max-w-2xl px-[var(--container-padding)]">
@@ -66,6 +71,7 @@ export function CombatScreen({
                 battle={battle}
                 player={player}
                 enemyImage={image}
+                impact={impact}
               />
             </div>
           )}
@@ -103,19 +109,7 @@ export function CombatScreen({
                     'Próximo ataque básico fortalecido.'}
                 </Text>
               )}
-            {battle.event?.skillId && Boolean(battle.event.hits?.length) && (
-              <Text as="p" variant="body-sm" aria-live="polite">
-                {skillCopy[battle.event.skillId].name} ·{' '}
-                {battle.event.hits
-                  ?.map((hit) =>
-                    new Intl.NumberFormat('pt-BR', {
-                      maximumFractionDigits: 1,
-                    }).format(hit),
-                  )
-                  .join(' + ')}{' '}
-                de dano
-              </Text>
-            )}
+            <CombatImpactAnnouncement batch={impact} />
             {!result ? (
               <CombatActions
                 ready={ready}
@@ -149,6 +143,7 @@ export function CombatScreen({
           </div>
         </div>
       </div>
+      <CombatImpactLayer batch={impact} target="player" />
     </section>
   )
 }

@@ -26,6 +26,9 @@ export interface Battle {
     amount?: number
     skillId?: SkillId
     hits?: number[]
+    strengthened?: boolean
+    upgraded?: boolean
+    protection?: 'defensive_stance' | 'counterattack'
   }
 }
 

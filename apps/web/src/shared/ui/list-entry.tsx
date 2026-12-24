@@ -1,6 +1,6 @@
 import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { LockedIconOverlay } from './locked-icon-overlay'
+import { LockedIconOverlay } from './icon-overlay'
 import { Panel } from './panel'
 
 export function ListEntry({
@@ -30,7 +30,7 @@ export function ListEntry({
   const rowClass = cn(
     'flex items-center gap-3 rounded-full border border-[var(--border)] py-2 pl-2 pr-4 text-left',
     onClick &&
-      'w-full enabled:cursor-pointer enabled:hover:border-[var(--gold-primary)] disabled:opacity-50',
+      'w-full disabled:opacity-50 aria-disabled:opacity-50 enabled:not-aria-disabled:cursor-pointer enabled:not-aria-disabled:hover:border-[var(--gold-primary)]',
     className,
   )
   const content = (

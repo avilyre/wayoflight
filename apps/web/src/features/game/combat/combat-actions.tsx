@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
 import type { Skill, SkillId } from '@/shared/lib/mastery'
+import { IconOverlay } from '@/shared/ui/icon-overlay'
 import { ListEntry } from '@/shared/ui/list-entry'
 import {
   formatTurns,
@@ -101,9 +102,10 @@ function CombatSkill({
   onDetails: () => void
 }) {
   const name = skillCopy[skill.id].name
+  const coolingDown = !locked && skill.remaining > 0
   const status = locked
     ? 'Bloqueada'
-    : skill.remaining
+    : coolingDown
       ? `Recarga de ${formatTurns(skill.remaining)}`
       : skill.available
         ? ''
@@ -125,13 +127,22 @@ function CombatSkill({
     <ListEntry
       className="select-none"
       title={name}
-      description={!locked && status}
+      description={!locked && !coolingDown && status}
       locked={locked}
       icon={
-        <SkillIcon
-          id={skill.id}
-          className="size-full rounded-full object-contain"
-        />
+        <>
+          <SkillIcon
+            id={skill.id}
+            className="size-full rounded-full object-contain"
+          />
+          {coolingDown && (
+            <IconOverlay>
+              <span className="text-lg font-bold tabular-nums text-[var(--text-primary)]">
+                {skill.remaining}
+              </span>
+            </IconOverlay>
+          )}
+        </>
       }
       onClick={(event) => {
         if (!unavailable && (event.detail === 0 || !suppressClick.current))
@@ -139,12 +150,13 @@ function CombatSkill({
       }}
       buttonProps={{
         ...availability,
+        'aria-disabled': !ready || undefined,
         'aria-label': status ? `${name} · ${status}` : name,
         'aria-keyshortcuts': 'Shift+Enter',
         onPointerDown: (event) => {
           if (!event.isPrimary || event.button !== 0) return
           clearPress()
-          suppressClick.current = false
+          suppressClick.current = unavailable
           origin.current = {
             x: event.clientX,
             y: event.clientY,

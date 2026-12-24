@@ -1,8 +1,7 @@
-import type { SkillId } from '@/shared/lib/mastery'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { Character } from '@/shared/lib/character'
-import type { Encounter } from './combat-context'
+import type { SkillId } from '@/shared/lib/mastery'
 import { useGameEffects } from '../effects/game-effects'
 import { useGameFeedback } from '../feedback/game-feedback'
 import {
@@ -16,6 +15,12 @@ import {
   type CombatResponse,
   type Reward,
 } from './combat-api'
+import type { Encounter } from './combat-context'
+import {
+  combatImpacts,
+  impactDuration,
+  type ImpactBatch,
+} from './combat-impacts'
 
 function reportGameCommand(error: unknown) {
   const code = error instanceof GameCommandError ? error.code : 'COM-06'
@@ -63,7 +68,7 @@ export function useCombat(
   const [reward, setReward] = useState<Reward | null>(null)
   const [busy, setBusy] = useState(false)
   const [needsSync, setNeedsSync] = useState(false)
-  const [settling, setSettling] = useState(false)
+  const [settling, setSettling] = useState<{ id: string; delay: number }>()
   const operation = useRef(false)
   const recovery = useRef<Recovery>(undefined)
   const recovering = useRef<Recovery>(undefined)
@@ -74,7 +79,8 @@ export function useCombat(
   )
   const feedback = useGameFeedback()
   const play = useGameEffects()
-  const lastDamage = useRef<string>(undefined)
+  const lastImpact = useRef<string>(undefined)
+  const [impact, setImpact] = useState<ImpactBatch>()
   const returnFocus = useRef<HTMLElement>(undefined)
   const [readiness, setReadiness] = useState<'loading' | 'ready' | 'failed'>(
     'loading',
@@ -91,6 +97,8 @@ export function useCombat(
   function dismiss(restoreFocus = true) {
     if (restoreFocus) returnFocus.current = encounter?.trigger
     setState(undefined)
+    setImpact(undefined)
+    setSettling(undefined)
     setNeedsSync(false)
     closeCombatSheets()
   }
@@ -110,17 +118,30 @@ export function useCombat(
     applyCharacter(response.character)
     setNeedsSync(false)
     const snapshot = response.battle
-    const damageKey =
-      response.result === 'lost'
-        ? `${active.current}:lost`
-        : (snapshot?.event?.kind === 'hit' &&
-              (snapshot.event.amount ?? 0) > 0) ||
-            (response.result === 'won' && response.event?.kind === 'hit')
-          ? `${snapshot?.id ?? active.current}:${snapshot?.revision ?? 'won'}`
-          : undefined
-    if (damageKey && lastDamage.current !== damageKey) {
-      lastDamage.current = damageKey
-      play?.('damage')
+    const event = response.result
+      ? response.result === 'fled'
+        ? undefined
+        : response.event
+      : snapshot?.event
+    const impactKey = `${snapshot?.id ?? active.current ?? battle?.id}:${snapshot?.revision ?? response.result}`
+    let duration = 0
+    if (
+      (event || response.result === 'lost') &&
+      lastImpact.current !== impactKey
+    ) {
+      lastImpact.current = impactKey
+      const impacts = combatImpacts(
+        event,
+        (snapshot ?? battle)?.mastery?.family,
+        (snapshot ?? battle)?.enemyId,
+      )
+      duration = impactDuration(impacts)
+      if (impacts.length) setImpact({ id: impactKey, impacts })
+      if (
+        response.result === 'lost' ||
+        (event?.kind === 'hit' && (event.amount ?? 0) > 0)
+      )
+        play?.('damage')
     }
     if (!response.result) {
       const battle = response.battle
@@ -140,16 +161,23 @@ export function useCombat(
             result,
             battle: {
               ...current.battle,
-              event: result === 'won' ? response.event : undefined,
+              event: response.event,
             },
           }
         : current,
     )
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
     if (response.result === 'won') {
       if (response.character.level > player.level)
         pendingVictory.current = { before: player, after: response.character }
-      setSettling(true)
+      const delay = reducedMotion ? 0 : duration || 600
+      setSettling(delay > 0 ? { id: impactKey, delay } : undefined)
       setReward(response.reward)
+    } else if (response.result === 'lost') {
+      const delay = reducedMotion ? 0 : duration
+      setSettling(delay > 0 ? { id: impactKey, delay } : undefined)
     }
   }
 
@@ -327,15 +355,23 @@ export function useCombat(
     }
   }, [battle, needsSync, pageId, result])
 
-  const wonId = result === 'won' ? reward?.id : undefined
   useEffect(() => {
-    if (!wonId) return
+    if (!impact) return
     const timer = window.setTimeout(
-      () => setSettling(false),
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600,
+      () => setImpact(undefined),
+      impactDuration(impact.impacts),
     )
     return () => window.clearTimeout(timer)
-  }, [wonId])
+  }, [impact])
+
+  useEffect(() => {
+    if (!settling) return
+    const timer = window.setTimeout(
+      () => setSettling(undefined),
+      settling.delay,
+    )
+    return () => window.clearTimeout(timer)
+  }, [settling])
 
   async function start(next: Encounter) {
     if (recovery.current || active.current || operation.current || reward)
@@ -353,6 +389,8 @@ export function useCombat(
     active.current = id
     operation.current = true
     returnFocus.current = undefined
+    setImpact(undefined)
+    setSettling(undefined)
     setState({ encounter: next })
     try {
       const response = await gameCommand('combat/start', command)
@@ -466,7 +504,8 @@ export function useCombat(
     battle,
     result,
     reward,
-    settling,
+    impact,
+    settling: Boolean(settling),
     busy: busy || needsSync,
     start,
     act,
