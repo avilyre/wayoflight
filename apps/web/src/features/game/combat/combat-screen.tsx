@@ -5,7 +5,7 @@ import { resolveGameImage } from '@/shared/lib/game-images'
 import { Button } from '@/shared/ui/button'
 import { Text } from '@/shared/ui/text'
 import { ActivityOverlay } from '../feedback/activity-overlay'
-import { skillCopy } from '../masteries/skill-details'
+import { skillCopy } from '../masteries/skill-copy'
 import { ResourceBar } from '../resource-bar'
 import { CombatActions } from './combat-actions'
 import {

@@ -2,7 +2,8 @@ import type { Mastery } from '@/shared/lib/mastery'
 import { Button } from '@/shared/ui/button'
 import { LockedIconOverlay } from '@/shared/ui/icon-overlay'
 import { InventorySection } from '../inventory-section'
-import { SkillIcon, skillCopy } from './skill-details'
+import { skillCopy } from './skill-copy'
+import { SkillIcon } from './skill-details'
 
 export function SkillSlots({
   mastery,

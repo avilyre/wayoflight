@@ -1,4 +1,10 @@
-export type Family = 'sword' | 'bow'
+export const families = ['sword', 'bow'] as const
+export type Family = (typeof families)[number]
+
+export function isFamily(value: string): value is Family {
+  return (families as readonly string[]).includes(value)
+}
+
 export type SkillId =
   | 'power_strike'
   | 'defensive_stance'
@@ -20,7 +26,6 @@ export interface Mastery {
   level: number
   nextXp: number | null
   skills: Skill[]
-  hasNew: boolean
 }
 
 export interface MasteryReward {

@@ -3,12 +3,8 @@ import { getGameImage } from '@/shared/lib/game-images'
 import type { Skill, SkillId } from '@/shared/lib/mastery'
 import { IconOverlay } from '@/shared/ui/icon-overlay'
 import { ListEntry } from '@/shared/ui/list-entry'
-import {
-  formatTurns,
-  SkillDetailSheet,
-  SkillIcon,
-  skillCopy,
-} from '../masteries/skill-details'
+import { formatTurns, skillCopy } from '../masteries/skill-copy'
+import { SkillDetailSheet, SkillIcon } from '../masteries/skill-details'
 import type { Battle } from './combat-api'
 import { useSkillPress } from './use-skill-press'
 

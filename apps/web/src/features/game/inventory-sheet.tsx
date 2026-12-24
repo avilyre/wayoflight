@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
 import { InventorySection } from './inventory-section'
 import { AchievementSlots } from './achievements/achievement-slots'
+import { MasteryAccess } from './masteries/mastery-access'
 import type {
   Achievement,
   AchievementSlot,
@@ -87,10 +87,8 @@ function CharacterOverview({
   player,
   achievements,
   onAchievements,
-  overviewExtra,
 }: {
   player: Character
-  overviewExtra?: ReactNode
   achievements: readonly Achievement[]
   onAchievements?: (slot: AchievementSlot, achievementId?: string) => void
 }) {
@@ -125,7 +123,7 @@ function CharacterOverview({
             />
           </div>
         </Panel>
-        {overviewExtra}
+        <MasteryAccess player={player} />
         <InventorySection title="Atributos">
           <dl className="space-y-1 text-sm">
             {(
@@ -206,13 +204,11 @@ export function InventorySheet({
   player,
   achievements = [],
   onAchievements,
-  overviewExtra,
   onClose,
   onSelect,
 }: {
   open: boolean
   player: Character
-  overviewExtra?: ReactNode
   achievements?: readonly Achievement[]
   onAchievements?: (slot: AchievementSlot, achievementId?: string) => void
   onClose: () => void
@@ -234,7 +230,6 @@ export function InventorySheet({
     >
       <div className="mx-auto max-w-4xl space-y-4 p-3 sm:p-5">
         <CharacterOverview
-          overviewExtra={overviewExtra}
           player={player}
           achievements={achievements}
           onAchievements={onAchievements}

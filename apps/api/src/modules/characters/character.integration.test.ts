@@ -26,7 +26,6 @@ describe('character creation', () => {
           level: 1,
           xp: 0,
           nextXp: 3,
-          hasNew: false,
         }),
       ),
       experience: 0,

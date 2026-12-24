@@ -87,7 +87,7 @@ Use the Button loading state for pending requests. It displays a centered spinne
 
 ## Database readiness
 
-`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, `characters` (including `inventory_revision`), `character_items`, and `character_gathering`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
+`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, `characters` (including `inventory_revision` and `achievements_revision`), `character_items`, `character_gathering`, `character_combat`, `character_rewards`, `character_achievements`, `character_achievement_slots`, and `character_masteries`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
 
 ## Inventory
 
@@ -170,8 +170,6 @@ On victory, the server credits gold and applicable XP and stores a pending rewar
 Weapon mastery belongs to the character and weapon family. The server derives the level from accumulated XP. Each battle snapshots the equipped family and its level. Skills use the existing action revision and require a `skillId`. Cooldowns advance on accepted player turns. Effects and cooldowns live in the battle state.
 
 The victory transaction increments mastery XP from the enemy's base XP, records crossed milestones in the reward bundle, and removes the active battle. An enemy-turn sync can produce a victory via Counterattack. Repeated terminal commands cannot credit XP again. If the action response is uncertain, the client syncs the battle before accepting another command. A missing battle falls back to the stored reward. After the reward closes, the client presents separate skill unlock and upgrade notifications before the character level-up feedback.
-
-Send `characterId`, `family` and the displayed `level` to `POST /api/characters/me/combat/mastery-seen` to acknowledge the milestones the player viewed. The acknowledgement is monotonic and bounded by the character's current family level.
 
 After an interrupted command, the web client reconciles the character and pending rewards before enabling conflicting commands. The player can retry a failed reconciliation.
 

@@ -808,7 +808,7 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
       [id],
     )
     await pool.query(
-      "INSERT INTO character_masteries (character_id, family, xp, seen_level) VALUES ($1, 'sword', 13, 3), ($1, 'bow', 55, 10)",
+      "INSERT INTO character_masteries (character_id, family, xp) VALUES ($1, 'sword', 13), ($1, 'bow', 55)",
       [id],
     )
   } finally {

@@ -31,19 +31,6 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .mastery-reward-fill {
-    transform-origin: left;
-    animation: mastery-progress 480ms ease-out;
-  }
-
-  @keyframes mastery-progress {
-    from {
-      transform: scaleX(var(--mastery-progress-start, 0));
-    }
-  }
-}
-
 [data-combat-effect='strengthened'] {
   --combat-glow: var(--combat-strengthened);
 }

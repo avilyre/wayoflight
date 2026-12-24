@@ -1,4 +1,3 @@
-import { MasteryAccess } from './masteries/mastery-access'
 import {
   AchievementDialogs,
   type AchievementSheetSource,
@@ -181,11 +180,6 @@ function GameContent({
           setAchievementSource({ type: 'inventory', slot, achievementId })
         }
         player={player}
-        overviewExtra={
-          activeSheet === 'inventory' && (
-            <MasteryAccess player={player} onError={combat.reportError} />
-          )
-        }
         onClose={close}
         onSelect={selectItem}
       />

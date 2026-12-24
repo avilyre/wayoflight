@@ -109,10 +109,6 @@ export type OpenChestCommand = {
 }
 
 interface Commands {
-  'combat/mastery-seen': [
-    { characterId: string; family: Family; level: number },
-    Record<string, never>,
-  ]
   'combat/enter': [PageCommand, CharacterResponse]
   'combat/start': [StartCommand, BattleResponse]
   'combat/abort': [BattleCommand, Record<string, never>]

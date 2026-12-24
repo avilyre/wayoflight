@@ -3,7 +3,8 @@ import type { MasteryReward } from '@/shared/lib/mastery'
 import { getGameImage } from '@/shared/lib/game-images'
 import { ListEntry } from '@/shared/ui/list-entry'
 import { ResourceBar } from '../resource-bar'
-import { familyNames } from './skill-details'
+import { familyNames } from './skill-copy'
+import './mastery-reward.css'
 
 export function MasteryRewardContent({ reward }: { reward: MasteryReward }) {
   return (

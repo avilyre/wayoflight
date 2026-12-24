@@ -1,12 +1,18 @@
 import { useState } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
-import type { Family, Mastery, Skill } from '@/shared/lib/mastery'
+import {
+  isFamily,
+  type Family,
+  type Mastery,
+  type Skill,
+} from '@/shared/lib/mastery'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Tabs } from '@/shared/ui/tabs'
 import { Text } from '@/shared/ui/text'
 import { PlayerLevel } from '../player-status-display'
 import { ExperienceBar } from '../resource-bar'
-import { familyNames, SkillDetailSheet, SkillListEntry } from './skill-details'
+import { familyNames } from './skill-copy'
+import { SkillDetailSheet, SkillListEntry } from './skill-details'
 
 function WeaponLevel({ family, level }: { family: Family; level: number }) {
   return (
@@ -38,7 +44,7 @@ export function MasterySheet({
       <Tabs.Root
         value={selected}
         onValueChange={(value) => {
-          if (value === 'sword' || value === 'bow') onSelect(value)
+          if (isFamily(value)) onSelect(value)
         }}
       >
         <BottomSheet

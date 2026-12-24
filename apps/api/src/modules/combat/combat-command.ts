@@ -1,10 +1,10 @@
 import {
-  masteryVictory,
+  familySkills,
   masteryLevel,
-  presentMastery,
+  masteryVictory,
   type SkillId,
-  type Family,
 } from '../masteries/mastery-catalog.js'
+import { saveMasteryXp } from '../masteries/mastery-store.js'
 import { weaponMastery } from '../items/item-catalog.js'
 import {
   advanceCooldowns,
@@ -78,7 +78,6 @@ export class CombatError extends Error {
 
 export type CombatCommand =
   | { kind: 'enter'; pageId: string }
-  | { kind: 'mastery-seen'; family: Family; level: number; characterId: string }
   | {
       kind: 'action'
       pageId: string
@@ -120,22 +119,22 @@ function initialSkills(row: StoredCharacter): SkillState {
   const family = weaponMastery(weapon?.itemId) ?? null
   return {
     family,
-    level: family ? masteryLevel(row.masteryRecords?.[family]?.xp ?? 0) : 1,
+    level: family ? masteryLevel(row.masteryXp?.[family] ?? 0) : 1,
     cooldowns: {},
   }
 }
 
 function snapshot(battle: Battle, row: StoredCharacter, now: number) {
   const { name, image, stats } = enemies[battle.enemyId]
-  const { initiative, searchUntil } = battle
+  const { initiative, searchUntil, mastery } = battle
   return {
     ...battle,
     enemy: { name, image, ...stats },
-    skills: battle.mastery?.family
-      ? presentMastery(battle.mastery.family).skills.map((skill) => ({
+    skills: mastery?.family
+      ? familySkills(mastery.family).map((skill) => ({
           ...skill,
-          remaining: skillCooldown(battle.mastery!, skill.id),
-          available: canUseSkill(battle.mastery!, skill.id),
+          remaining: skillCooldown(mastery, skill.id),
+          available: canUseSkill(mastery, skill.id),
         }))
       : [],
     chance: fleeChance(
@@ -216,16 +215,12 @@ async function win(client: PoolClient, row: StoredCharacter, battle: Battle) {
   const mastery = family
     ? masteryVictory(
         family,
-        row.masteryRecords?.[family]?.xp ?? 0,
+        row.masteryXp?.[family] ?? 0,
         enemies[battle.enemyId].experienceReward,
       )
     : undefined
   if (mastery && mastery.xp > 0) {
-    await client.query(
-      `INSERT INTO character_masteries (character_id, family, xp) VALUES ($1, $2, $3)
-       ON CONFLICT (character_id, family) DO UPDATE SET xp = EXCLUDED.xp`,
-      [row.id, mastery.family, mastery.totalXp],
-    )
+    await saveMasteryXp(client, row.id, mastery.family, mastery.totalXp)
   }
   const reward: RewardBundle = {
     id: randomUUID(),
@@ -255,21 +250,6 @@ export function executeCombat(
   command: CombatCommand,
 ) {
   return characterTransaction(pool, userId, async (client, row) => {
-    if (command.kind === 'mastery-seen') {
-      if (row.id !== command.characterId) throw new InventoryError('INV-03')
-      await client.query(
-        'UPDATE character_masteries SET seen_level = GREATEST(seen_level, $3) WHERE character_id = $1 AND family = $2',
-        [
-          row.id,
-          command.family,
-          Math.min(
-            command.level,
-            masteryLevel(row.masteryRecords?.[command.family]?.xp ?? 0),
-          ),
-        ],
-      )
-      return {}
-    }
     const active = await activeCombat(client, row.id)
     const now = Date.now()
     if (command.kind === 'enter') {

@@ -36,6 +36,7 @@ const catalog = new Map<string, Definition>([
       type: 'weapon',
       stackable: false,
       modifiers: { strength: 3 },
+      masteryFamily: 'sword',
     },
   ],
   [
@@ -110,13 +111,16 @@ export function itemDefinition(id: string) {
   return definition
 }
 
-const combatGear = [
+const combatGear: ReadonlyArray<
+  readonly [string, string, string, Slot, Partial<Attributes>, Family?]
+> = [
   [
     'weapon_reinforced_sword',
     'Espada Reforçada',
     'adventure_sword',
     'weapon',
     { strength: 5 },
+    'sword',
   ],
   [
     'weapon_iron_sword',
@@ -124,6 +128,7 @@ const combatGear = [
     'long_sword',
     'weapon',
     { strength: 7 },
+    'sword',
   ],
   [
     'weapon_steel_sword',
@@ -131,6 +136,7 @@ const combatGear = [
     'steel_sword',
     'weapon',
     { strength: 9 },
+    'sword',
   ],
   [
     'weapon_compound_bow',
@@ -138,6 +144,7 @@ const combatGear = [
     'compound_bow',
     'weapon',
     { strength: 4, speed: 5 },
+    'bow',
   ],
   [
     'armor_reinforced',
@@ -160,9 +167,9 @@ const combatGear = [
     'armor',
     { defense: 12, speed: -4 },
   ],
-] as const
+]
 
-for (const [id, name, image, type, modifiers] of combatGear)
+for (const [id, name, image, type, modifiers, masteryFamily] of combatGear)
   catalog.set(id, {
     name,
     description: name + '.',
@@ -170,6 +177,7 @@ for (const [id, name, image, type, modifiers] of combatGear)
     type,
     stackable: false,
     modifiers,
+    ...(masteryFamily ? { masteryFamily } : {}),
   })
 
 for (const [id, name, image, healing] of [
@@ -192,6 +200,7 @@ catalog.set('weapon_simple_bow', {
   type: 'weapon',
   stackable: false,
   modifiers: { strength: 2, speed: 3 },
+  masteryFamily: 'bow',
 })
 
 for (const [id, { name }] of Object.entries(chests))
@@ -211,6 +220,7 @@ catalog.set('weapon_reinforced_bow', {
   type: 'weapon',
   stackable: false,
   modifiers: { strength: 3, speed: 4 },
+  masteryFamily: 'bow',
 })
 
 catalog.set('weapon_steel_bow', {
@@ -220,6 +230,7 @@ catalog.set('weapon_steel_bow', {
   type: 'weapon',
   stackable: false,
   modifiers: { strength: 5, speed: 6 },
+  masteryFamily: 'bow',
 })
 
 catalog.set('cloak_simple', {
@@ -259,30 +270,6 @@ catalog.set('cons_health_large_potion', {
   stackable: true,
   healing: 110,
 })
-
-const masteryWeapons = {
-  sword: [
-    'weapon_simple_sword',
-    'weapon_reinforced_sword',
-    'weapon_iron_sword',
-    'weapon_steel_sword',
-  ],
-  bow: [
-    'weapon_simple_bow',
-    'weapon_reinforced_bow',
-    'weapon_compound_bow',
-    'weapon_steel_bow',
-  ],
-} satisfies Record<Family, string[]>
-
-for (const family of ['sword', 'bow'] as const) {
-  for (const id of masteryWeapons[family]) {
-    const definition = itemDefinition(id)
-    if (definition.type !== 'weapon')
-      throw new Error(`Invalid mastery weapon: ${id}`)
-    definition.masteryFamily = family
-  }
-}
 
 export function weaponMastery(id: string | undefined) {
   const definition = id ? itemDefinition(id) : undefined

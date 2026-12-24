@@ -358,20 +358,9 @@ it('validates skills and atomically credits mastery against duplicate terminal a
       family: 'sword',
       level: 5,
       xp: 16,
-      hasNew: true,
     }),
     expect.objectContaining({ family: 'bow', level: 1, xp: 0 }),
   ])
-  const seen = await post('combat/mastery-seen', {
-    characterId: character.id,
-    family: 'sword',
-    level: 5,
-  })
-  expect(seen.statusCode).toBe(200)
-  expect(
-    (await post('combat/enter', { pageId: token.pageId })).json().character
-      .masteries[0].hasNew,
-  ).toBe(false)
 })
 
 it('settles a lethal counterattack from a repeated sync only once', async () => {
