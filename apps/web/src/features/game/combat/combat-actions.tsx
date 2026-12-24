@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
 import type { Skill, SkillId } from '@/shared/lib/mastery'
 import { IconOverlay } from '@/shared/ui/icon-overlay'
@@ -10,6 +10,7 @@ import {
   skillCopy,
 } from '../masteries/skill-details'
 import type { Battle } from './combat-api'
+import { useSkillPress } from './use-skill-press'
 
 export function CombatActions({
   ready,
@@ -111,18 +112,8 @@ function CombatSkill({
         ? ''
         : 'Defesa preparada'
   const unavailable = !ready || !skill.available
-  const timer = useRef<number>(undefined)
-  const origin = useRef<{ x: number; y: number; id: number }>(undefined)
-  const suppressClick = useRef(false)
+  const press = useSkillPress({ unavailable, onUse, onDetails })
 
-  function clearPress() {
-    window.clearTimeout(timer.current)
-    origin.current = undefined
-  }
-
-  useEffect(() => clearPress, [])
-
-  const availability = { 'data-skill-available': !unavailable }
   return (
     <ListEntry
       className="select-none"
@@ -144,54 +135,13 @@ function CombatSkill({
           )}
         </>
       }
-      onClick={(event) => {
-        if (!unavailable && (event.detail === 0 || !suppressClick.current))
-          onUse()
-      }}
+      onClick={press.onClick}
       buttonProps={{
-        ...availability,
+        ...press.buttonProps,
+        'data-skill-available': !unavailable,
         'aria-disabled': !ready || undefined,
         'aria-label': status ? `${name} · ${status}` : name,
         'aria-keyshortcuts': 'Shift+Enter',
-        onPointerDown: (event) => {
-          if (!event.isPrimary || event.button !== 0) return
-          clearPress()
-          suppressClick.current = unavailable
-          origin.current = {
-            x: event.clientX,
-            y: event.clientY,
-            id: event.pointerId,
-          }
-          event.currentTarget.setPointerCapture(event.pointerId)
-          timer.current = window.setTimeout(() => {
-            suppressClick.current = true
-            clearPress()
-            onDetails()
-          }, 500)
-        },
-        onPointerMove: (event) => {
-          const start = origin.current
-          if (
-            start?.id === event.pointerId &&
-            Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10
-          ) {
-            suppressClick.current = true
-            clearPress()
-          }
-        },
-        onPointerUp: clearPress,
-        onPointerCancel: () => {
-          suppressClick.current = true
-          clearPress()
-        },
-        onLostPointerCapture: clearPress,
-        onContextMenu: (event) => event.preventDefault(),
-        onKeyDown: (event) => {
-          if (event.shiftKey && event.key === 'Enter') {
-            event.preventDefault()
-            if (!event.repeat) onDetails()
-          }
-        },
       }}
     />
   )

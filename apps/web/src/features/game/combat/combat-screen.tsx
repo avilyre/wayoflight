@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { resolveGameImage } from '@/shared/lib/game-images'
 import type { Character } from '@/shared/lib/character'
+import { healthNumber } from '@/shared/lib/format-number'
+import { resolveGameImage } from '@/shared/lib/game-images'
 import { Button } from '@/shared/ui/button'
 import { Text } from '@/shared/ui/text'
 import { ActivityOverlay } from '../feedback/activity-overlay'
 import { skillCopy } from '../masteries/skill-details'
-import { healthNumber, ResourceBar } from '../resource-bar'
+import { ResourceBar } from '../resource-bar'
 import { CombatActions } from './combat-actions'
 import {
   CombatImpactAnnouncement,

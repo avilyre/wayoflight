@@ -1,7 +1,12 @@
 import type { CSSProperties } from 'react'
-import { healthNumber } from '../resource-bar'
+import { healthNumber } from '@/shared/lib/format-number'
 import type { CombatImpact, ImpactBatch } from './combat-impacts'
 import './combat-impact-layer.css'
+
+const announcementSources = {
+  enemy: 'Dano causado',
+  player: 'Dano recebido',
+} as const
 
 export function CombatImpactLayer({
   batch,
@@ -39,12 +44,11 @@ export function CombatImpactLayer({
 }
 
 export function CombatImpactAnnouncement({ batch }: { batch?: ImpactBatch }) {
-  const sources = { enemy: 'Dano causado', player: 'Dano recebido' }
   const message = batch?.impacts
     .flatMap(({ target, amount }) =>
       target === 'initiative' || amount === undefined
         ? []
-        : [`${sources[target]}: ${healthNumber.format(amount)}`],
+        : [`${announcementSources[target]}: ${healthNumber.format(amount)}`],
     )
     .join('. ')
   return (

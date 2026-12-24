@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { healthNumber } from '@/shared/lib/format-number'
 
 export function ExperienceBar({
   value,
@@ -31,11 +32,6 @@ export function healthIndicator(currentHp: number, maxHp: number) {
         : 'var(--danger)'
   return { percent, color }
 }
-
-export const healthNumber = new Intl.NumberFormat('pt-BR', {
-  maximumFractionDigits: 1,
-  useGrouping: false,
-})
 
 interface ResourceBarProps {
   label?: string

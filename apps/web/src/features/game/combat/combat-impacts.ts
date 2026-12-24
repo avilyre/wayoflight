@@ -21,15 +21,23 @@ const offensiveSkills = {
   piercing_arrow: 'pierce',
 } as const satisfies Partial<Record<SkillId, Pattern>>
 
-const enemyPatterns: Record<string, Pattern> = {
-  slime: 'ripple',
-  wolf: 'claws',
-  wild_wolf: 'claws',
-  bee: 'point',
-  bandit: 'slash',
-  goblin: 'cross',
-  skeleton: 'ripple',
-  skull: 'ripple',
+const weaponAttackPatterns: Record<Family, Pattern> = {
+  sword: 'slash',
+  bow: 'point',
+}
+
+const enemyImpacts: Record<string, { pattern: Pattern; intense?: boolean }> = {
+  enemy_slime: { pattern: 'ripple' },
+  enemy_king_slime: { pattern: 'ripple', intense: true },
+  enemy_wolf: { pattern: 'claws' },
+  enemy_wild_wolf: { pattern: 'claws', intense: true },
+  enemy_king_wolf: { pattern: 'claws', intense: true },
+  enemy_bee: { pattern: 'point' },
+  enemy_bandit: { pattern: 'slash' },
+  enemy_goblin: { pattern: 'cross' },
+  enemy_king_goblin: { pattern: 'cross', intense: true },
+  enemy_skeleton: { pattern: 'ripple' },
+  enemy_king_skull: { pattern: 'ripple', intense: true },
 }
 
 export const impactLifetime = 800
@@ -54,64 +62,63 @@ export function impactDuration(impacts: CombatImpact[]) {
   return impactLifetime + Math.max(...impacts.map(({ delay }) => delay))
 }
 
-export function combatImpacts(
-  event: BattleEvent | undefined,
+function hitImpacts(event: BattleEvent, enemyId: string): CombatImpact[] {
+  const enemy = enemyImpacts[enemyId]
+  const pattern =
+    event.protection === 'defensive_stance'
+      ? 'ripple'
+      : (enemy?.pattern ?? 'ripple')
+  const impacts: CombatImpact[] =
+    event.amount && event.amount > 0
+      ? [
+          {
+            target: 'player',
+            pattern,
+            amount: event.amount,
+            delay: 0,
+            intense: enemy?.intense || event.upgraded || undefined,
+          },
+        ]
+      : []
+  const retaliation =
+    event.skillId === 'counterattack' ? event.hits?.[0] : undefined
+  if (retaliation && retaliation > 0) {
+    impacts.push({
+      target: 'enemy',
+      pattern: 'slash',
+      amount: retaliation,
+      delay: hitInterval,
+    })
+  }
+  return impacts
+}
+
+function attackImpacts(
+  event: BattleEvent,
   family?: Family | null,
-  enemyId = '',
 ): CombatImpact[] {
-  if (!event) return []
+  if (!event.amount || event.amount <= 0) return []
+  const pattern = event.strengthened
+    ? 'double-ring'
+    : family
+      ? weaponAttackPatterns[family]
+      : 'ripple'
+  return [
+    {
+      target: 'enemy',
+      pattern,
+      amount: event.amount,
+      delay: 0,
+    },
+  ]
+}
 
-  if (event.kind === 'hit') {
-    const creature = enemyId.replace(/^enemy_/, '')
-    const boss = creature.startsWith('king_')
-    const pattern =
-      event.protection === 'defensive_stance'
-        ? 'ripple'
-        : (enemyPatterns[creature.replace(/^king_/, '')] ?? 'ripple')
-    const impacts: CombatImpact[] =
-      event.amount && event.amount > 0
-        ? [
-            {
-              target: 'player',
-              pattern,
-              amount: event.amount,
-              delay: 0,
-              intense: boss || creature === 'wild_wolf' || event.upgraded,
-            },
-          ]
-        : []
-    const retaliation =
-      event.skillId === 'counterattack' ? event.hits?.[0] : undefined
-    if (retaliation && retaliation > 0)
-      impacts.push({
-        target: 'enemy',
-        pattern: 'slash',
-        amount: retaliation,
-        delay: hitInterval,
-      })
-    return impacts
-  }
-
-  if (event.kind === 'attack') {
-    if (!event.amount || event.amount <= 0) return []
-    return [
-      {
-        target: 'enemy',
-        pattern: event.strengthened
-          ? 'double-ring'
-          : family === 'sword'
-            ? 'slash'
-            : family === 'bow'
-              ? 'point'
-              : 'ripple',
-        amount: event.amount,
-        delay: 0,
-      },
-    ]
-  }
-
-  if (event.kind !== 'skill' || !event.skillId) return []
-  if (event.skillId === 'defensive_stance' || event.skillId === 'counterattack')
+function skillImpacts(event: BattleEvent): CombatImpact[] {
+  if (!event.skillId) return []
+  if (
+    event.skillId === 'defensive_stance' ||
+    event.skillId === 'counterattack'
+  ) {
     return [
       {
         target: 'initiative',
@@ -121,7 +128,7 @@ export function combatImpacts(
         delay: 0,
       },
     ]
-
+  }
   const pattern = offensiveSkills[event.skillId]
   const hits = event.hits?.filter((amount) => amount > 0) ?? []
   return hits.map((amount, index) => ({
@@ -132,4 +139,16 @@ export function combatImpacts(
     delay: index * hitInterval,
     offset: hits.length > 1 ? (index % 2 === 0 ? -1 : 1) : 0,
   }))
+}
+
+export function combatImpacts(
+  event: BattleEvent | undefined,
+  family?: Family | null,
+  enemyId = '',
+): CombatImpact[] {
+  if (!event) return []
+  if (event.kind === 'hit') return hitImpacts(event, enemyId)
+  if (event.kind === 'attack') return attackImpacts(event, family)
+  if (event.kind === 'skill') return skillImpacts(event)
+  return []
 }

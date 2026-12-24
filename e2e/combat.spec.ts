@@ -1200,6 +1200,7 @@ test('shows skill and creature impacts at their targets and honors reduced motio
       amount: 2,
       hits: [3],
     },
+    { kind: 'skill', skillId: 'precise_shot', hits: [5], amount: 5 },
   ]
   let turn = 0
   await page.route('**/combat/action', async (route) => {
@@ -1318,6 +1319,15 @@ test('shows skill and creature impacts at their targets and honors reduced motio
     'none',
   )
   await expect(counter).toHaveCount(0)
+
+  await attack.click()
+  const focus = scene.locator('[data-impact="focus"]')
+  await expect(focus).toHaveText('−5')
+  await expect(focus.locator('.combat-impact-ring')).toHaveCSS(
+    'animation-name',
+    'combat-impact-fade',
+  )
+  await expect(focus).toHaveCount(0)
 })
 
 test('shows terminal victory and defeat impacts and settles immediately under reduced motion', async ({

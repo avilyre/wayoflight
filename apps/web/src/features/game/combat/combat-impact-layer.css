@@ -3,6 +3,8 @@
   --impact-angle: -38deg;
   --impact-scale: 1.5;
   --impact-glow: 0.8rem;
+  --impact-delay: 0ms;
+  --impact-offset: 0px;
   position: absolute;
   z-index: 2;
   top: 50%;
@@ -223,7 +225,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .combat-impact
+  .combat-impact[data-impact]
     :is(.combat-impact-ring, .combat-impact-accent, .combat-impact-number) {
     animation-name: combat-impact-fade;
   }
