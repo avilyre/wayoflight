@@ -1,3 +1,5 @@
+import type { Family } from './mastery'
+
 const interfaceImages = [
   'achievement_foundation_stones',
   'anvil',
@@ -104,7 +106,12 @@ export const gameImages = {
     'missions',
     'blacksmith',
   ],
-  characters: ['male-01/body', 'male-01/portrait'],
+  characters: [
+    'male-01/body',
+    'male-01/body-sword',
+    'male-01/body-bow',
+    'male-01/portrait',
+  ],
 } as const
 
 type GameImage = {
@@ -118,11 +125,19 @@ export function getGameImage(...[category, name]: GameImage) {
   return `/assets/${category}/${name}.webp`
 }
 
-export function getCharacterImage(modelId: string, view: 'body' | 'portrait') {
-  const name = gameImages.characters.find(
-    (asset) => asset === `${modelId}/${view}`,
-  )
-  return name && getGameImage('characters', name)
+export function getCharacterImage(
+  modelId: string,
+  view: 'body' | 'portrait',
+  weaponFamily?: Family,
+) {
+  const candidates =
+    view === 'body' && weaponFamily
+      ? [`${modelId}/body-${weaponFamily}`, `${modelId}/body`]
+      : [`${modelId}/${view}`]
+  for (const candidate of candidates) {
+    const name = gameImages.characters.find((asset) => asset === candidate)
+    if (name) return getGameImage('characters', name)
+  }
 }
 
 export function getItemImage(key: string) {

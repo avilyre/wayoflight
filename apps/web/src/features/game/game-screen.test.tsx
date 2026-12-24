@@ -6,6 +6,7 @@ import {
   within,
 } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Character } from '@/shared/lib/character'
 import { GameScreen } from './game-screen'
 import { healthIndicator } from './resource-bar'
 
@@ -209,3 +210,79 @@ it('exposes both settings actions and blocks dismissal during logout', () => {
   fireEvent.click(dialog)
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+it.each<[string, Character['equipment']['weapon'], string]>([
+  ['unarmed', null, '/assets/characters/male-01/body.webp'],
+  [
+    'a sword',
+    {
+      id: 'sword-1',
+      name: 'Espada Simples',
+      description: 'Uma lâmina modesta.',
+      image: 'equipments/adventure_sword',
+      type: 'weapon',
+      stackable: false,
+      modifiers: { strength: 3 },
+      masteryFamily: 'sword',
+      quantity: 1,
+      equippedSlot: 'weapon',
+      projectedAttributes: null,
+    },
+    '/assets/characters/male-01/body-sword.webp',
+  ],
+  [
+    'a bow',
+    {
+      id: 'bow-1',
+      name: 'Arco Simples',
+      description: 'Um arco leve e simples.',
+      image: 'equipments/adventure_bow',
+      type: 'weapon',
+      stackable: false,
+      modifiers: { strength: 2, speed: 3 },
+      masteryFamily: 'bow',
+      quantity: 1,
+      equippedSlot: 'weapon',
+      projectedAttributes: null,
+    },
+    '/assets/characters/male-01/body-bow.webp',
+  ],
+  [
+    'an axe without mastery family',
+    {
+      id: 'axe-1',
+      name: 'Machado de Ferro',
+      description: 'Um machado pesado.',
+      image: 'equipments/steel_axe',
+      type: 'weapon',
+      stackable: false,
+      modifiers: { strength: 10, speed: -4 },
+      quantity: 1,
+      equippedSlot: 'weapon',
+      projectedAttributes: null,
+    },
+    '/assets/characters/male-01/body.webp',
+  ],
+])(
+  'renders the expected inventory full-body artwork when equipped with %s',
+  (_, weapon, expectedSrc) => {
+    render(
+      <GameScreen
+        player={{ ...player, equipment: { weapon, armor: null } }}
+        mutateInventory={vi.fn()}
+        recoverInventory={vi.fn()}
+        onMenu={vi.fn()}
+        onCombatExit={() => {}}
+        onSessionExpired={() => {}}
+        onLogout={vi.fn()}
+        logoutBusy={false}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Inventário' }))
+    const dialog = screen.getByRole('dialog', { name: 'Inventário' })
+    const artwork = within(dialog).getByRole('img', {
+      name: 'Personagem Fenwin de corpo inteiro',
+    })
+    expect(artwork.getAttribute('src')).toBe(expectedSrc)
+  },
+)

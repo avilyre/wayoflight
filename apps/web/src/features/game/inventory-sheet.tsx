@@ -28,6 +28,7 @@ import type {
   GearSlot,
   InventoryEntry,
 } from '@/shared/lib/character'
+import type { Family } from '@/shared/lib/mastery'
 
 export function InventoryItemSlot({
   entry,
@@ -52,9 +53,10 @@ export function InventoryItemSlot({
 function CharacterArtwork({
   modelId,
   name,
-}: Pick<PlayerStatus, 'modelId' | 'name'>) {
+  weaponFamily,
+}: Pick<PlayerStatus, 'modelId' | 'name'> & { weaponFamily?: Family }) {
   const [failedSource, setFailedSource] = useState<string>()
-  const source = getCharacterImage(modelId, 'body')
+  const source = getCharacterImage(modelId, 'body', weaponFamily)
 
   return (
     <div className="relative isolate grid min-w-0 place-items-center">
@@ -98,7 +100,11 @@ function CharacterOverview({
       className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-3 sm:gap-6"
     >
       <div className="pt-2 sm:pt-3">
-        <CharacterArtwork modelId={player.modelId} name={player.name} />
+        <CharacterArtwork
+          modelId={player.modelId}
+          name={player.name}
+          weaponFamily={player.equipment.weapon?.masteryFamily}
+        />
       </div>
       <div className="space-y-3">
         <Panel className="space-y-2 p-3">
