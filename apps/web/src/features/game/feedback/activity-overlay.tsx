@@ -1,4 +1,5 @@
 import { useFeedbackActivity } from './game-feedback'
+import { ActivityDots } from '@/shared/ui/activity-dots'
 import { FeedbackOverlay } from '@/shared/ui/feedback-overlay'
 import './activity-overlay.css'
 
@@ -31,11 +32,7 @@ export function ActivityOverlay({
             className="activity-image size-full object-cover"
           />
         </div>
-        <div className="mt-5 flex justify-center gap-2.5" aria-hidden="true">
-          <i className="activity-dot" />
-          <i className="activity-dot" />
-          <i className="activity-dot" />
-        </div>
+        <ActivityDots className="mt-5" />
       </div>
     </FeedbackOverlay>
   )
