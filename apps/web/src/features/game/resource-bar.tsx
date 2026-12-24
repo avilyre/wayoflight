@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { healthNumber } from '@/shared/lib/format-number'
 
 export function ExperienceBar({
   value,
@@ -32,17 +33,13 @@ export function healthIndicator(currentHp: number, maxHp: number) {
   return { percent, color }
 }
 
-const healthNumber = new Intl.NumberFormat('pt-BR', {
-  maximumFractionDigits: 1,
-  useGrouping: false,
-})
-
 interface ResourceBarProps {
   label?: string
   resource: 'health' | 'experience'
   value: number
   max: number
   capped?: boolean
+  showValue?: boolean
   fillClassName?: string
   fillStyle?: CSSProperties
 }
@@ -52,6 +49,7 @@ export function ResourceBar({
   value,
   max,
   capped = false,
+  showValue = true,
   fillClassName,
   fillStyle,
   label = resource === 'health' ? 'Vida' : 'Experiência',
@@ -93,19 +91,21 @@ export function ResourceBar({
           backgroundColor: resource === 'health' ? color : 'var(--experience)',
         }}
       />
-      <span
-        aria-hidden="true"
-        className="relative max-w-full px-px py-px text-center text-[0.625rem] leading-none font-bold wrap-anywhere text-[var(--text-primary)] tabular-nums [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--surface-recessed)]"
-      >
-        {capped ? (
-          'Máx.'
-        ) : (
-          <>
-            {display}/<wbr />
-            {hasMax ? max : '—'}
-          </>
-        )}
-      </span>
+      {showValue && (
+        <span
+          aria-hidden="true"
+          className="relative max-w-full px-px py-px text-center text-[0.625rem] leading-none font-bold wrap-anywhere text-[var(--text-primary)] tabular-nums [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--surface-recessed)]"
+        >
+          {capped ? (
+            'Máx.'
+          ) : (
+            <>
+              {display}/<wbr />
+              {hasMax ? max : '—'}
+            </>
+          )}
+        </span>
+      )}
     </span>
   )
 }

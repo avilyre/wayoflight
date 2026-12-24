@@ -1,0 +1,246 @@
+.combat-impact {
+  --impact-color: var(--text-primary);
+  --impact-angle: -38deg;
+  --impact-scale: 1.5;
+  --impact-glow: 0.8rem;
+  --impact-delay: 0ms;
+  --impact-offset: 0px;
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: calc(50% + var(--impact-offset));
+  width: 68%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.combat-impact[data-target='player'] {
+  position: fixed;
+  width: clamp(6rem, 28vmin, 11rem);
+  --impact-color: var(--combat-damage-received);
+  --impact-glow: 0.55rem;
+}
+
+.combat-impact[data-intense] {
+  --impact-scale: 1.75;
+  --impact-glow: 1.15rem;
+}
+
+.combat-impact[data-target='initiative'][data-impact='shield'] {
+  --impact-color: var(--combat-defense);
+}
+
+.combat-impact[data-target='initiative'][data-impact='counter-ready'] {
+  --impact-color: var(--combat-counterattack);
+}
+
+.combat-impact-ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--impact-color);
+  border-radius: 50%;
+  box-shadow:
+    0 0 var(--impact-glow) var(--impact-color),
+    inset 0 0 0.35rem var(--impact-color);
+  animation: combat-impact-wave 400ms ease-out var(--impact-delay) both;
+}
+
+.combat-impact[data-impact='double-ring'] .combat-impact-ring::after {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  border: inherit;
+  border-radius: inherit;
+}
+
+.combat-impact[data-impact='focus'] .combat-impact-ring {
+  animation-name: combat-impact-focus;
+}
+
+.combat-impact[data-impact='point'] .combat-impact-ring {
+  inset: 22%;
+}
+
+.combat-impact[data-target='player'] .combat-impact-ring {
+  inset: 0;
+  border: 3px solid var(--impact-color);
+}
+
+.combat-impact-accent {
+  position: absolute;
+  top: 50%;
+  left: 10%;
+  width: 80%;
+  height: 3px;
+  border-radius: 100%;
+  background: var(--impact-color);
+  box-shadow: 0 0 0.55rem var(--impact-color);
+  transform: rotate(var(--impact-angle));
+  animation: combat-impact-strike 250ms ease-out var(--impact-delay) both;
+}
+
+.combat-impact:is([data-impact='slash'], [data-impact='heavy-slash'])
+  .combat-impact-accent {
+  width: 94%;
+  left: 3%;
+}
+.combat-impact[data-impact='heavy-slash'] .combat-impact-accent {
+  height: 8px;
+}
+.combat-impact[data-impact='pierce'] .combat-impact-accent {
+  --impact-angle: -14deg;
+  width: 140%;
+  left: -20%;
+}
+.combat-impact[data-impact='point'] .combat-impact-accent {
+  width: 26%;
+  left: 37%;
+}
+.combat-impact[data-impact='claws'] .combat-impact-accent {
+  box-shadow:
+    0 -6px var(--impact-color),
+    0 6px var(--impact-color),
+    0 0 0.55rem var(--impact-color);
+}
+
+.combat-impact[data-impact='cross'] .combat-impact-accent::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  border-radius: inherit;
+  transform: rotate(76deg);
+}
+
+.combat-impact:is(
+    [data-impact='ripple'],
+    [data-impact='double-ring'],
+    [data-impact='focus'],
+    [data-impact='shield'],
+    [data-impact='counter-ready']
+  )
+  .combat-impact-accent {
+  inset: 18%;
+  width: auto;
+  height: auto;
+  border-radius: 50%;
+  background: radial-gradient(var(--impact-color), transparent 65%);
+  transform: none;
+  animation-name: combat-impact-flash;
+  animation-duration: 120ms;
+}
+
+.combat-impact-number {
+  position: absolute;
+  bottom: 85%;
+  left: 50%;
+  color: var(--impact-color);
+  font-size: 1.125rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 3px var(--background),
+    0 0 5px var(--background);
+  animation: combat-impact-number 800ms ease-out var(--impact-delay) both;
+}
+
+.combat-impact[data-target='player'] .combat-impact-number {
+  bottom: 35%;
+  font-size: clamp(2rem, 6vmin, 3rem);
+  line-height: 1;
+  -webkit-text-stroke: 0.14em var(--background);
+  paint-order: stroke fill;
+  text-shadow: 0 0.12em 0.28em var(--background);
+}
+
+@keyframes combat-impact-wave {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  16% {
+    opacity: 0.96;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(var(--impact-scale));
+  }
+}
+
+@keyframes combat-impact-focus {
+  0% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+  22% {
+    opacity: 0.9;
+  }
+  70% {
+    opacity: 0.65;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.32);
+  }
+}
+
+@keyframes combat-impact-strike {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--impact-angle)) scaleX(0.2);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--impact-angle)) scaleX(var(--impact-scale));
+  }
+}
+
+@keyframes combat-impact-flash {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes combat-impact-number {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 3px);
+  }
+  14%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combat-impact[data-impact]
+    :is(.combat-impact-ring, .combat-impact-accent, .combat-impact-number) {
+    animation-name: combat-impact-fade;
+  }
+
+  .combat-impact-number {
+    transform: translateX(-50%);
+  }
+
+  @keyframes combat-impact-fade {
+    0%,
+    65% {
+      opacity: 0.85;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}

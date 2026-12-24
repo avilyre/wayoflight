@@ -1,9 +1,8 @@
-import { Lock } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
 import type { Skill, SkillId } from '@/shared/lib/mastery'
-import { Button } from '@/shared/ui/button'
-import { Text } from '@/shared/ui/text'
+import { IconOverlay } from '@/shared/ui/icon-overlay'
+import { ListEntry } from '@/shared/ui/list-entry'
 import {
   formatTurns,
   SkillDetailSheet,
@@ -11,9 +10,7 @@ import {
   skillCopy,
 } from '../masteries/skill-details'
 import type { Battle } from './combat-api'
-
-const frame =
-  'relative grid size-14 place-items-center overflow-hidden rounded-full border border-[var(--border)] bg-[var(--panel-muted)] p-0'
+import { useSkillPress } from './use-skill-press'
 
 export function CombatActions({
   ready,
@@ -35,68 +32,51 @@ export function CombatActions({
   const [detail, setDetail] = useState<Skill | null>(null)
   const fleeCaption = `Chance: ${Math.round(chance)}%`
   const actions = [
+    { title: 'Atacar', label: 'Atacar', icon: 'attack', run: onAttack },
     {
-      label: 'Atacar',
-      caption: 'Atacar',
-      icon: 'attack',
-      variant: 'solid',
-      run: onAttack,
-    },
-    {
+      title: fleeCaption,
       label: `Fugir — ${fleeCaption}`,
-      caption: `Fugir · ${fleeCaption}`,
       icon: 'escape',
-      variant: 'outline',
       run: onFlee,
     },
   ] as const
 
   return (
-    <div className="mx-auto w-full max-w-sm space-y-2">
-      <div className="flex justify-center gap-4">
-        {actions.map(({ label, caption, icon, variant, run }) => (
-          <div
+    <div className="space-y-2">
+      {skills.length > 0 && (
+        <ul aria-label="Habilidades" className="space-y-2">
+          {skills.map((skill) => (
+            <li key={skill.id}>
+              <CombatSkill
+                skill={skill}
+                ready={ready}
+                locked={masteryLevel < skill.level}
+                onUse={() => onSkill(skill.id)}
+                onDetails={() => setDetail(skill)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        {actions.map(({ title, label, icon, run }) => (
+          <ListEntry
             key={icon}
-            className="flex flex-col items-center gap-1 text-center"
-          >
-            <Button
-              variant={variant}
-              className={frame}
-              aria-label={label}
-              disabled={!ready}
-              onClick={run}
-            >
+            className="gap-2 pr-2"
+            title={title}
+            icon={
               <img
                 src={getGameImage('interface', icon)}
                 className="size-11 object-contain"
                 alt=""
                 draggable={false}
               />
-            </Button>
-            <Text
-              variant="body-sm"
-              className="text-xs leading-tight"
-              aria-hidden="true"
-            >
-              {caption}
-            </Text>
-          </div>
+            }
+            buttonProps={{ 'aria-label': label, disabled: !ready }}
+            onClick={run}
+          />
         ))}
       </div>
-      {skills.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
-          {skills.map((skill) => (
-            <CombatSkill
-              key={skill.id}
-              skill={skill}
-              ready={ready}
-              locked={masteryLevel < skill.level}
-              onUse={() => onSkill(skill.id)}
-              onDetails={() => setDetail(skill)}
-            />
-          ))}
-        </div>
-      )}
       {detail && (
         <SkillDetailSheet
           skill={detail}
@@ -123,99 +103,46 @@ function CombatSkill({
   onDetails: () => void
 }) {
   const name = skillCopy[skill.id].name
+  const coolingDown = !locked && skill.remaining > 0
   const status = locked
     ? 'Bloqueada'
-    : skill.remaining
+    : coolingDown
       ? `Recarga de ${formatTurns(skill.remaining)}`
       : skill.available
         ? ''
         : 'Defesa preparada'
   const unavailable = !ready || !skill.available
-  const timer = useRef<number>(undefined)
-  const origin = useRef<{ x: number; y: number; id: number }>(undefined)
-  const suppressClick = useRef(false)
-
-  function clearPress() {
-    window.clearTimeout(timer.current)
-    origin.current = undefined
-  }
-
-  useEffect(() => clearPress, [])
+  const press = useSkillPress({ unavailable, onUse, onDetails })
 
   return (
-    <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-      <Button
-        variant="outline"
-        className={`${frame} select-none`}
-        aria-label={status ? `${name} · ${status}` : name}
-        aria-keyshortcuts="Shift+Enter"
-        data-skill-available={!unavailable}
-        onPointerDown={(event) => {
-          if (!event.isPrimary || event.button !== 0) return
-          clearPress()
-          suppressClick.current = false
-          origin.current = {
-            x: event.clientX,
-            y: event.clientY,
-            id: event.pointerId,
-          }
-          event.currentTarget.setPointerCapture(event.pointerId)
-          timer.current = window.setTimeout(() => {
-            suppressClick.current = true
-            clearPress()
-            onDetails()
-          }, 500)
-        }}
-        onPointerMove={(event) => {
-          const start = origin.current
-          if (
-            start?.id === event.pointerId &&
-            Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10
-          ) {
-            suppressClick.current = true
-            clearPress()
-          }
-        }}
-        onPointerUp={clearPress}
-        onPointerCancel={() => {
-          suppressClick.current = true
-          clearPress()
-        }}
-        onLostPointerCapture={clearPress}
-        onContextMenu={(event) => event.preventDefault()}
-        onKeyDown={(event) => {
-          if (event.shiftKey && event.key === 'Enter') {
-            event.preventDefault()
-            if (!event.repeat) onDetails()
-          }
-        }}
-        onClick={(event) => {
-          if (!unavailable && (event.detail === 0 || !suppressClick.current))
-            onUse()
-        }}
-      >
-        <SkillIcon id={skill.id} className="size-full object-contain" />
-        {status && (
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 grid place-items-center bg-[var(--background)]/80 text-[var(--text-primary)]"
-          >
-            {skill.remaining || <Lock size={16} />}
-          </span>
-        )}
-      </Button>
-      <Text variant="body-sm" className="text-xs leading-tight">
-        {name}
-      </Text>
-      {status && !locked && (
-        <Text
-          variant="body-sm"
-          className="text-xs leading-tight"
-          tone="secondary"
-        >
-          {status}
-        </Text>
-      )}
-    </div>
+    <ListEntry
+      className="select-none"
+      title={name}
+      description={!locked && !coolingDown && status}
+      locked={locked}
+      icon={
+        <>
+          <SkillIcon
+            id={skill.id}
+            className="size-full rounded-full object-contain"
+          />
+          {coolingDown && (
+            <IconOverlay>
+              <span className="text-lg font-bold tabular-nums text-[var(--text-primary)]">
+                {skill.remaining}
+              </span>
+            </IconOverlay>
+          )}
+        </>
+      }
+      onClick={press.onClick}
+      buttonProps={{
+        ...press.buttonProps,
+        'data-skill-available': !unavailable,
+        'aria-disabled': !ready || undefined,
+        'aria-label': status ? `${name} · ${status}` : name,
+        'aria-keyshortcuts': 'Shift+Enter',
+      }}
+    />
   )
 }

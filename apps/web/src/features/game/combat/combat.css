@@ -1,7 +1,21 @@
 .combat-screen {
-  padding-bottom: calc(
-    var(--player-navbar-height) + var(--player-navbar-bottom) + 1rem
+  --combat-navbar-space: calc(
+    var(--player-navbar-height) + var(--player-navbar-bottom)
   );
+  padding-bottom: var(--combat-navbar-space);
+}
+
+.combat-content {
+  padding-bottom: 1rem;
+}
+
+.combat-enemy-stage {
+  height: clamp(
+    11rem,
+    calc((100dvh - var(--combat-navbar-space)) * 0.4),
+    28rem
+  );
+  padding-top: max(2.5rem, calc(env(safe-area-inset-top) + 2rem));
 }
 @media (prefers-reduced-motion: no-preference) {
   .combat-enemy-breathing:not([data-moving], [data-defeated='true']) {
@@ -27,17 +41,6 @@
     from {
       transform: scaleX(var(--mastery-progress-start, 0));
     }
-  }
-}
-
-@media (max-width: 639px) and (max-height: 860px) {
-  .combat-screen-with-skills .combat-enemy-stage {
-    height: clamp(6rem, 15dvh, 8.5rem);
-  }
-
-  .combat-screen-with-skills .combat-enemy {
-    width: 6rem;
-    height: 6rem;
   }
 }
 

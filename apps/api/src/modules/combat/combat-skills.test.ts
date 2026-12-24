@@ -66,15 +66,41 @@ it('shares arc cooldowns and re-enables the skills after three actions', () => {
 it('consumes upgraded protection once and reserves the buff for a basic attack', () => {
   const state: SkillState = { family: 'sword', level: 10, cooldowns: {} }
   const target = battle(100)
-  playerAttack(target, state, player, enemy, 'defensive_stance')
-  expect(canUseSkill(state, 'counterattack')).toBe(false)
-  expect(enemyStrike(state, 20)).toBe(3)
-  expect(enemyStrike(state, 20)).toBe(20)
   expect(
-    playerAttack(target, state, player, enemy, 'power_strike').amount,
-  ).toBe(16.5)
-  expect(playerAttack(target, state, player, enemy).amount).toBe(15)
-  expect(playerAttack(target, state, player, enemy).amount).toBe(10)
+    playerAttack(target, state, player, enemy, 'defensive_stance'),
+  ).toEqual({
+    kind: 'skill',
+    skillId: 'defensive_stance',
+    hits: [],
+    upgraded: true,
+  })
+  expect(canUseSkill(state, 'counterattack')).toBe(false)
+  expect(enemyStrike(state, 20)).toEqual({
+    amount: 3,
+    protection: 'defensive_stance',
+    upgraded: true,
+  })
+  expect(enemyStrike(state, 20)).toEqual({
+    amount: 20,
+    protection: undefined,
+    upgraded: false,
+  })
+  expect(playerAttack(target, state, player, enemy, 'power_strike')).toEqual({
+    kind: 'skill',
+    skillId: 'power_strike',
+    hits: [16.5],
+    amount: 16.5,
+    upgraded: true,
+  })
+  expect(playerAttack(target, state, player, enemy)).toEqual({
+    kind: 'attack',
+    amount: 15,
+    strengthened: true,
+  })
+  expect(playerAttack(target, state, player, enemy)).toEqual({
+    kind: 'attack',
+    amount: 10,
+  })
 })
 
 it('reports every crossed milestone and limits the credit to the mastery cap', () => {

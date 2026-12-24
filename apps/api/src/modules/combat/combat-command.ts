@@ -307,11 +307,17 @@ export function executeCombat(
     const speeds = { player: player.speed, enemy: enemy.speed }
     if (command.kind === 'sync') {
       if (initiative.actor === 'enemy' && now >= initiative.readyAt + 450) {
-        const counter = state.protection === 'counterattack'
-        const amount = Math.min(
-          row.currentHp,
-          enemyStrike(state, damage(enemy.strength, player.defense)),
+        const strike = enemyStrike(
+          state,
+          damage(enemy.strength, player.defense),
         )
+        const amount = Math.min(row.currentHp, strike.amount)
+        const hitEvent = {
+          kind: 'hit' as const,
+          amount,
+          ...(strike.protection ? { protection: strike.protection } : {}),
+          ...(strike.upgraded ? { upgraded: true } : {}),
+        }
         const currentHp = remainingHp(row.currentHp, amount)
         const updated = await updateCharacterInventory(client, row.id, {
           ...row,
@@ -321,19 +327,20 @@ export function executeCombat(
           await removeCombat(client, row.id)
           return {
             result: 'lost' as const,
+            event: hitEvent,
             character: presentCharacter(updated, row.entries),
           }
         }
-        battle.event = { kind: 'hit', amount }
         row = { ...updated, entries: row.entries }
-        if (counter) {
+        if (strike.protection === 'counterattack') {
           battle.event = {
-            kind: 'hit',
-            amount,
+            ...hitEvent,
             skillId: 'counterattack',
             hits: [retaliate(battle, player, enemy)],
           }
           if (battle.hp === 0) return win(client, row, battle)
+        } else {
+          battle.event = hitEvent
         }
         battle.revision++
         battle.initiative = afterTurn(initiative, speeds, now)

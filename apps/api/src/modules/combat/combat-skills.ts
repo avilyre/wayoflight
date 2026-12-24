@@ -35,22 +35,33 @@ function strike(battle: Battle, amount: number) {
   return hit
 }
 
+function isSkillUpgraded(state: SkillState, id?: SkillId) {
+  const skill = id && skills[id]
+  return Boolean(skill && 'upgrade' in skill && state.level >= skill.upgrade)
+}
+
 export function playerAttack(
   battle: Battle,
   state: SkillState,
   player: Attributes,
   enemy: Attributes,
   id?: SkillId,
-) {
+): NonNullable<Battle['event']> {
   const base = damage(player.strength, enemy.defense)
+  const upgraded = isSkillUpgraded(state, id)
   if (id === 'defensive_stance' || id === 'counterattack') {
     state.protection = id
-    return { kind: 'skill' as const, skillId: id, hits: [] }
+    return {
+      kind: 'skill' as const,
+      skillId: id,
+      hits: [],
+      ...(upgraded ? { upgraded: true } : {}),
+    }
   }
 
   const mark = state.marked ? 1.2 : 1
   state.marked = id === 'precise_shot'
-  const upgraded = state.level >= 3
+  const strengthened = Boolean(state.strengthened)
   let hits: number[]
   switch (id) {
     case 'power_strike':
@@ -60,7 +71,7 @@ export function playerAttack(
       hits = [strike(battle, base * mark * (upgraded ? 1.5 : 1.35))]
       break
     case 'double_shot': {
-      const amount = base * mark * (state.level >= 7 ? 0.8 : 0.75)
+      const amount = base * mark * (upgraded ? 0.8 : 0.75)
       hits = [strike(battle, amount)]
       if (battle.hp > 0) hits.push(strike(battle, amount))
       break
@@ -79,8 +90,18 @@ export function playerAttack(
   }
   const amount = hits.reduce((sum, hit) => sum + hit, 0)
   return id
-    ? { kind: 'skill' as const, skillId: id, hits, amount }
-    : { kind: 'attack' as const, amount }
+    ? {
+        kind: 'skill' as const,
+        skillId: id,
+        hits,
+        amount,
+        ...(upgraded ? { upgraded: true } : {}),
+      }
+    : {
+        kind: 'attack' as const,
+        amount,
+        ...(strengthened ? { strengthened: true } : {}),
+      }
 }
 
 export function setCooldown(state: SkillState, id: SkillId) {
@@ -92,9 +113,18 @@ export function enemyStrike(state: SkillState, amount: number) {
   delete state.protection
   if (protection === 'defensive_stance') {
     state.strengthened = true
-    return amount * (state.level >= 7 ? 0.15 : 0.25)
+    const upgraded = isSkillUpgraded(state, protection)
+    return {
+      amount: amount * (upgraded ? 0.15 : 0.25),
+      protection,
+      upgraded,
+    }
   }
-  return protection === 'counterattack' ? amount * 0.5 : amount
+  return {
+    amount: protection === 'counterattack' ? amount * 0.5 : amount,
+    protection,
+    upgraded: false,
+  }
 }
 
 export function retaliate(
