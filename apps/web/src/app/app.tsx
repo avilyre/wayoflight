@@ -20,7 +20,7 @@ import {
   getLocations,
   LocationError,
 } from '@/features/game/locations/location-api'
-import { CityEntrance } from '@/features/game/city-entrance'
+import { CityEntranceRedesign } from '@/features/game/redesign/city-entrance-redesign'
 import { CityInterior } from '@/features/game/city-interior'
 import { GameScreen } from '@/features/game/game-screen'
 import { toast } from 'sonner'
@@ -29,13 +29,13 @@ import { MainMenuScreen } from '@/features/main-menu/main-menu-screen'
 import { LoadingScreen } from './loading-screen'
 import { AuthForm } from '@/features/auth/auth-form'
 import {
-  CharacterSelection,
   requireSession,
   SessionError,
 } from '@/features/auth/character-selection'
+import { CharacterSelectionRedesign } from '@/features/auth/redesign/character-selection-redesign'
 
 import { CharacterCreation } from '@/features/characters/character-creation'
-import { CharacterSummary } from '@/features/characters/character-visuals'
+import { CharacterCardRedesign } from '@/features/characters/redesign/character-card-redesign'
 import {
   CharacterError,
   updateInventory,
@@ -65,14 +65,14 @@ function CharacterMenu() {
   const navigate = useNavigate()
   const { character } = useLoaderData() as { character: Character | null }
   return (
-    <CharacterSelection
-      summary={
-        character && (
-          <CharacterSummary
-            character={character}
-            onPlay={() => void navigate('/game/entrance')}
-          />
-        )
+    <CharacterSelectionRedesign
+      hasCharacter={Boolean(character)}
+      card={
+        <CharacterCardRedesign
+          character={character}
+          onPlay={() => void navigate('/game/entrance')}
+          onCreate={() => void navigate('/character-creation')}
+        />
       }
     />
   )
@@ -184,7 +184,7 @@ export const routes: RouteObject[] = [
           {
             path: 'entrance',
             loader: loadLocations,
-            element: <CityEntrance />,
+            element: <CityEntranceRedesign />,
             errorElement: <SessionError report={reportLocationError} />,
           },
           { path: 'city', element: <CityInterior /> },

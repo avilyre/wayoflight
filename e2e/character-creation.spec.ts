@@ -26,6 +26,8 @@ test('creates, restores, cancels, and replaces a character', async ({
     Object.defineProperty(document, 'fullscreenEnabled', { value: false })
   })
   await page.goto('/character-selection')
+  const openFirstCreation = () =>
+    page.getByRole('button', { name: 'Criar Personagem' }).click()
   const openCreation = () =>
     page.getByRole('button', { name: 'Novo personagem' }).click()
   const advance = () => page.getByRole('button', { name: 'Avançar' }).click()
@@ -33,7 +35,7 @@ test('creates, restores, cancels, and replaces a character', async ({
     page.getByRole('button', { name: 'Criar personagem' }).click()
   const name = page.getByRole('textbox', { name: 'Nome do personagem' })
 
-  await openCreation()
+  await openFirstCreation()
   const body = page.getByRole('img', {
     name: 'Personagem masculino',
   })
@@ -150,19 +152,15 @@ test('creates, restores, cancels, and replaces a character', async ({
   ).not.toBe(before.id)
   const newCharacter = page.getByRole('button', { name: 'Novo personagem' })
   await expect(page.getByRole('button', { name: 'Continuar' })).toHaveCount(0)
-  await expect(newCharacter).toHaveAttribute('data-variant', 'outline')
-  await expect(page.getByRole('button', { name: 'Sair' })).toHaveAttribute(
-    'data-variant',
-    'outline',
-  )
+  await expect(newCharacter).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible()
   const summary = page.getByRole('button', { name: `Jogar com ${wideName}` })
   await page.setViewportSize({ width: 320, height: 640 })
-  await expect(summary).toHaveCSS('padding-left', '4px')
   expect(
     await summary.evaluate((element) =>
       parseFloat(getComputedStyle(element).borderTopLeftRadius),
     ),
-  ).toBeGreaterThan(999)
+  ).toBeCloseTo(18, 0)
   expect(
     await summary.evaluate(
       (element) => element.scrollWidth <= element.clientWidth,
