@@ -38,7 +38,7 @@ const previewOptions: ReadonlyArray<{
   caption: string
   weaponFamily?: Family
 }> = [
-  { id: 'base', label: 'Base', caption: 'Visual padrão (sem arma)' },
+  { id: 'base', label: 'Padrão', caption: 'Visual padrão (sem arma)' },
   {
     id: 'sword',
     label: 'Espada',
@@ -67,9 +67,15 @@ function CharacterPreviewStep({
 
   return (
     <>
-      <Panel variant="subtle" className="rounded-[1.25rem]">
+      <div className="relative isolate">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-full max-w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[var(--bronze-highlight)]/40 shadow-[var(--shadow-ornament)]"
+        >
+          <div className="absolute inset-2 rounded-full border border-dashed border-[var(--gold-primary)]/30" />
+        </div>
         <CharacterBody modelId={modelId} weaponFamily={current.weaponFamily} />
-      </Panel>
+      </div>
       <div className="space-y-2">
         <Text as="p" variant="body-sm" tone="secondary" className="text-center">
           {current.caption}

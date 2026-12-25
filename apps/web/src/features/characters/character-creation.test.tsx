@@ -30,7 +30,7 @@ function renderCreation() {
 it('switches between base, sword, and bow previews and resets to base when returning from details', async () => {
   renderCreation()
 
-  const baseButton = await screen.findByRole('button', { name: 'Base' })
+  const baseButton = await screen.findByRole('button', { name: 'Padrão' })
   const swordButton = screen.getByRole('button', { name: 'Espada' })
   const bowButton = screen.getByRole('button', { name: 'Arco' })
 
@@ -83,7 +83,7 @@ it('switches between base, sword, and bow previews and resets to base when retur
   await screen.findByRole('textbox', { name: 'Nome do personagem' })
 
   fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
-  const restoredBase = await screen.findByRole('button', { name: 'Base' })
+  const restoredBase = await screen.findByRole('button', { name: 'Padrão' })
   expect(restoredBase.getAttribute('aria-pressed')).toBe('true')
   expect(screen.getByText('Visual padrão (sem arma)')).toBeTruthy()
   expect(
