@@ -21,11 +21,11 @@ import {
   LocationError,
 } from '@/features/game/locations/location-api'
 import { CityEntranceRedesign } from '@/features/game/redesign/city-entrance-redesign'
-import { CityInterior } from '@/features/game/city-interior'
+import { CityInteriorRedesign } from '@/features/game/redesign/city-interior-redesign'
 import { GameScreen } from '@/features/game/game-screen'
 import { toast } from 'sonner'
 import { useFullscreen } from './use-fullscreen'
-import { MainMenuScreen } from '@/features/main-menu/main-menu-screen'
+import { MainMenuScreenRedesign } from '@/features/main-menu/redesign/main-menu-screen-redesign'
 import { LoadingScreen } from './loading-screen'
 import { AuthForm } from '@/features/auth/auth-form'
 import {
@@ -166,7 +166,7 @@ export const routes: RouteObject[] = [
     HydrateFallback: LoadingScreen,
     children: [
       { index: true, element: <Navigate to="/welcome" replace /> },
-      { path: 'welcome', element: <MainMenuScreen /> },
+      { path: 'welcome', element: <MainMenuScreenRedesign /> },
       { path: 'register', element: <AuthForm key="register" register /> },
       { path: 'login', element: <AuthForm key="login" /> },
       {
@@ -187,7 +187,7 @@ export const routes: RouteObject[] = [
             element: <CityEntranceRedesign />,
             errorElement: <SessionError report={reportLocationError} />,
           },
-          { path: 'city', element: <CityInterior /> },
+          { path: 'city', element: <CityInteriorRedesign /> },
         ],
         errorElement: <SessionError report={showCharacterError} />,
       },
