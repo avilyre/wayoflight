@@ -40,7 +40,20 @@ it('resolves every catalog entry to a local WebP and covers the full interface c
     expect(data.toString('ascii', 8, 12)).toBe('WEBP')
     expect(data.readUInt32LE(4) + 8).toBe(data.length)
   }
+  expect(getCharacterImage('male-01', 'body')).toBe(
+    '/assets/characters/male-01/body.webp',
+  )
+  expect(getCharacterImage('male-01', 'body', 'sword')).toBe(
+    '/assets/characters/male-01/body-sword.webp',
+  )
+  expect(getCharacterImage('male-01', 'body', 'bow')).toBe(
+    '/assets/characters/male-01/body-bow.webp',
+  )
+  expect(getCharacterImage('male-01', 'portrait', 'sword')).toBe(
+    '/assets/characters/male-01/portrait.webp',
+  )
   expect(getCharacterImage('missing', 'body')).toBeUndefined()
+  expect(getCharacterImage('missing', 'body', 'sword')).toBeUndefined()
 })
 
 it('resolves only registered location artwork, resource and enemy keys', () => {

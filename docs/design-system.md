@@ -12,7 +12,7 @@ Fontsource bundles the fonts locally. Shared primitives include Button, Input, T
 
 ## Character artwork
 
-Store transparent WebP assets under `apps/web/public/assets/characters/<modelId>/`. The `male-01` model pairs a 522 × 1152 px `body.webp` with a 400 × 400 px `portrait.webp`. The preview centers the body at the top, crops below the belt and fades the bottom 40 px into a panel with 20 px corners. The circular portrait appears at 128 px on the details screen and 64 px in the menu.
+Store transparent WebP assets under `apps/web/public/assets/characters/<modelId>/`. The `male-01` model pairs a 522 × 1152 px `body.webp` with a 400 × 400 px `portrait.webp`, and provides optional weapon-family full-body variants (`body-sword.webp` and `body-bow.webp`) used in the inventory when a sword or bow is equipped. The preview centers the body at the top, crops below the belt and fades the bottom 40 px into a panel with 20 px corners. The circular portrait appears at 128 px on the details screen and 64 px in the menu.
 
 ## Character controls
 
