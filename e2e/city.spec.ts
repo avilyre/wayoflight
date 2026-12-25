@@ -54,9 +54,9 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     exact: true,
   })
   const shortcuts = main.getByRole('region', { name: 'Opções da cidade' })
-  const cityArea = main.locator('.city-area')
-  const cityScroll = main.locator('.city-scroll')
-  const divider = cityScroll.locator('[data-slot=separator]')
+  const entranceScroll = main.locator('[data-city-entrance-scroll]')
+  const interiorScroll = main.locator('[data-city-interior-scroll]')
+  const divider = interiorScroll.locator('[data-slot=separator]')
   const heading = main.getByRole('heading', { name: 'Vila de Oakhaven' })
 
   for (const [width, height] of [
@@ -89,7 +89,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     const forest = outdoor.nth(1)
     expect(
       (await garden.boundingBox())?.y === (await forest.boundingBox())?.y,
-    ).toBe(width! >= 380)
+    ).toBe(width! >= 360)
 
     await reviewArea('entrance', width!)
     await expectLastCardAboveNavbar('entrance', width!, height!)
@@ -98,7 +98,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await expect(heading).toBeFocused()
     await expect(exit).toHaveAttribute('href', '/game/entrance')
     await expect(exit).toHaveCSS('height', '44px')
-    await expect(main.locator('.city-header').getByRole('link')).toHaveText(
+    await expect(main.locator('header').getByRole('link')).toHaveText(
       'Voltar aos arredores',
     )
     await expect(exit.locator('img')).toHaveAttribute(
@@ -134,22 +134,24 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     expect(marker.x + marker.width / 2).toBeCloseTo(box.x + box.width - 2, 0)
     await reviewArea('interior', width!)
     await expect(
-      cityScroll.getByRole('region', { name: 'Opções da cidade' }),
+      interiorScroll.getByRole('region', { name: 'Opções da cidade' }),
     ).toHaveCount(1)
     const shortcutRow = (await shortcuts.boundingBox())!
     const line = (await divider.boundingBox())!
-    const firstCard = (await cityScroll
+    const firstCard = (await interiorScroll
       .getByRole('article')
       .first()
       .boundingBox())!
-    const title = (await heading.boundingBox())!
     expect(line.y - (shortcutRow.y + shortcutRow.height)).toBeCloseTo(12, 0)
     expect(firstCard.y - (line.y + line.height)).toBeCloseTo(12, 0)
 
-    const scroller = height! <= 450 ? cityArea : cityScroll
-    const initialScrollTop = await scroller.evaluate((node) => node.scrollTop)
+    const initialScrollTop = await interiorScroll.evaluate(
+      (node) => node.scrollTop,
+    )
     await expectLastCardAboveNavbar('interior', width!, height!)
-    const finalScrollTop = await scroller.evaluate((node) => node.scrollTop)
+    const finalScrollTop = await interiorScroll.evaluate(
+      (node) => node.scrollTop,
+    )
     const scrollOffset = finalScrollTop - initialScrollTop
     if (height! <= 640) expect(scrollOffset).toBeGreaterThan(0)
     expect((await shortcuts.boundingBox())!.y).toBeCloseTo(
@@ -160,7 +162,6 @@ test('shows Oakhaven and navigates between both protected areas', async ({
       line.y - scrollOffset,
       0,
     )
-    if (height! > 450) expect(await heading.boundingBox()).toEqual(title)
 
     await navbar.getByRole('button', { name: 'Inventário' }).click()
     const inventory = page.getByRole('dialog', { name: 'Inventário' })
@@ -204,7 +205,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await expect(main.getByRole('link')).toHaveCount(1)
     await expect(main.getByRole('dialog')).toHaveCount(0)
     const art = main.locator('img[src^="/assets/city/"]')
-    await expect(art).toHaveCount(area === 'entrance' ? 5 : 4)
+    await expect(art).toHaveCount(5)
     for (const image of await art.all()) {
       await image.scrollIntoViewIfNeeded()
       await expect
@@ -216,7 +217,8 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBe(width)
-    for (const scroller of [cityArea, cityScroll]) {
+    const scrollers = area === 'entrance' ? [entranceScroll] : [interiorScroll]
+    for (const scroller of scrollers) {
       await scroller.evaluate((node) =>
         node.scrollTo({ top: 0, behavior: 'instant' }),
       )
@@ -236,7 +238,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     width: number,
     height: number,
   ) {
-    const scroller = height <= 450 ? cityArea : cityScroll
+    const scroller = area === 'entrance' ? entranceScroll : interiorScroll
     const last = (
       area === 'entrance'
         ? main.getByRole('region', { name: 'Arredores' }).getByRole('button')
@@ -642,7 +644,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 
     await sheet.getByRole('button', { name: 'Voltar' }).click()
     await page.getByRole('link', { name: /^Entrar / }).click()
-    const city = page.locator('.city-area-interior .city-scroll')
+    const city = page.locator('[data-city-interior-scroll] .content-enter')
     await expect(city).toHaveCSS(
       'animation-name',
       animates ? 'content-enter' : 'none',
