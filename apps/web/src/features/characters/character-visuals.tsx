@@ -1,3 +1,4 @@
+import { cn } from '@/shared/lib/cn'
 import { getCharacterImage } from '@/shared/lib/game-images'
 import type { Family } from '@/shared/lib/mastery'
 import { Button } from '@/shared/ui/button'
@@ -9,17 +10,128 @@ const bodyAlt: Record<Family, string> = {
   bow: 'Personagem masculino com arco',
 }
 
+export function CharacterPreviewRing({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        'pointer-events-none aspect-square rounded-full shadow-[var(--shadow-ornament)]',
+        className,
+      )}
+    >
+      <svg
+        viewBox="0 0 320 320"
+        fill="none"
+        className="size-full overflow-visible"
+      >
+        <circle
+          cx="160"
+          cy="160"
+          r="148"
+          stroke="var(--bronze-highlight)"
+          strokeOpacity="0.6"
+          strokeWidth="1.25"
+        />
+        <circle
+          cx="160"
+          cy="160"
+          r="142"
+          stroke="var(--gold-primary)"
+          strokeOpacity="0.35"
+          strokeWidth="0.75"
+        />
+        <circle
+          cx="160"
+          cy="160"
+          r="134"
+          stroke="var(--gold-primary)"
+          strokeOpacity="0.28"
+          strokeWidth="4"
+          strokeDasharray="1 5.5"
+        />
+        <circle
+          cx="160"
+          cy="160"
+          r="116"
+          stroke="var(--gold-dark)"
+          strokeOpacity="0.34"
+          strokeWidth="1"
+        />
+        <circle
+          cx="160"
+          cy="160"
+          r="92"
+          stroke="var(--bronze-highlight)"
+          strokeOpacity="0.18"
+          strokeWidth="0.75"
+        />
+        <polygon
+          points="160,3 164,14 160,25 156,14"
+          fill="var(--gold-light)"
+          fillOpacity="0.85"
+        />
+        <polygon
+          points="160,295 164,306 160,317 156,306"
+          fill="var(--gold-light)"
+          fillOpacity="0.85"
+        />
+        <polygon
+          points="3,160 14,156 25,160 14,164"
+          fill="var(--gold-primary)"
+          fillOpacity="0.7"
+        />
+        <polygon
+          points="262,160 270,157 278,160 270,163"
+          fill="var(--gold-primary)"
+          fillOpacity="0.45"
+        />
+        <circle
+          cx="266.5"
+          cy="57.2"
+          r="2.75"
+          fill="var(--gold-light)"
+          stroke="var(--bronze-deep)"
+          strokeWidth="1"
+        />
+        <circle
+          cx="299.9"
+          cy="111.8"
+          r="3.25"
+          fill="var(--gold-light)"
+          stroke="var(--bronze-deep)"
+          strokeWidth="1"
+        />
+        <circle
+          cx="299.9"
+          cy="208.2"
+          r="3.25"
+          fill="var(--gold-light)"
+          stroke="var(--bronze-deep)"
+          strokeWidth="1"
+        />
+      </svg>
+    </div>
+  )
+}
+
 export function CharacterBody({
   modelId,
   weaponFamily,
+  className,
 }: {
   modelId: string
   weaponFamily?: Family
+  className?: string
 }) {
   const body = getCharacterImage(modelId, 'body', weaponFamily)
   return (
     body && (
-      <div className="relative h-[min(51svh,28rem)] overflow-hidden [mask-image:linear-gradient(to_top,transparent,#000_2.5rem)]">
+      <div
+        className={cn(
+          'relative h-[min(51svh,28rem)] overflow-y-clip [mask-image:linear-gradient(to_top,transparent,#000_2.5rem)]',
+          className,
+        )}
+      >
         <img
           src={body}
           alt={weaponFamily ? bodyAlt[weaponFamily] : 'Personagem masculino'}

@@ -34,11 +34,14 @@ it('switches between base, sword, and bow previews and resets to base when retur
   const swordButton = screen.getByRole('button', { name: 'Espada' })
   const bowButton = screen.getByRole('button', { name: 'Arco' })
 
+  const activePill = () => document.querySelector('[data-preview-pill]')
+
   expect(baseButton.getAttribute('aria-pressed')).toBe('true')
   expect(baseButton.getAttribute('data-variant')).toBe('solid')
   expect(swordButton.getAttribute('aria-pressed')).toBe('false')
   expect(swordButton.getAttribute('data-variant')).toBe('outline')
   expect(bowButton.getAttribute('aria-pressed')).toBe('false')
+  expect(activePill()?.textContent).toBe('Padrão')
   expect(screen.getByText('Visual padrão (sem arma)')).toBeTruthy()
   expect(
     screen
@@ -51,6 +54,7 @@ it('switches between base, sword, and bow previews and resets to base when retur
   expect(swordButton.getAttribute('data-variant')).toBe('solid')
   expect(baseButton.getAttribute('aria-pressed')).toBe('false')
   expect(baseButton.getAttribute('data-variant')).toBe('outline')
+  expect(activePill()?.textContent).toBe('Espada')
   expect(screen.getByText('Visual ao equipar: Espada')).toBeTruthy()
   expect(
     screen
@@ -62,6 +66,7 @@ it('switches between base, sword, and bow previews and resets to base when retur
   expect(bowButton.getAttribute('aria-pressed')).toBe('true')
   expect(bowButton.getAttribute('data-variant')).toBe('solid')
   expect(swordButton.getAttribute('aria-pressed')).toBe('false')
+  expect(activePill()?.textContent).toBe('Arco')
   expect(screen.getByText('Visual ao equipar: Arco')).toBeTruthy()
   expect(
     screen
@@ -71,6 +76,7 @@ it('switches between base, sword, and bow previews and resets to base when retur
 
   fireEvent.click(baseButton)
   expect(baseButton.getAttribute('aria-pressed')).toBe('true')
+  expect(activePill()?.textContent).toBe('Padrão')
   expect(screen.getByText('Visual padrão (sem arma)')).toBeTruthy()
   expect(
     screen
@@ -85,6 +91,7 @@ it('switches between base, sword, and bow previews and resets to base when retur
   fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
   const restoredBase = await screen.findByRole('button', { name: 'Padrão' })
   expect(restoredBase.getAttribute('aria-pressed')).toBe('true')
+  expect(activePill()?.textContent).toBe('Padrão')
   expect(screen.getByText('Visual padrão (sem arma)')).toBeTruthy()
   expect(
     screen

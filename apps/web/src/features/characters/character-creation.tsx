@@ -1,4 +1,4 @@
-import { Dices } from 'lucide-react'
+import { BowArrow, Dices, Sword, User, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   useLoaderData,
@@ -8,12 +8,14 @@ import {
 } from 'react-router'
 import { toast } from 'sonner'
 import { PageLayout } from '@/shared/layouts/page-layout'
+import { cn } from '@/shared/lib/cn'
 import type { Family } from '@/shared/lib/mastery'
 import { Button } from '@/shared/ui/button'
 import { ConfirmationModal } from '@/shared/ui/confirmation-modal'
 import { Input } from '@/shared/ui/input'
 import { PageHeader } from '@/shared/ui/page-header'
 import { Panel } from '@/shared/ui/panel'
+import { Separator } from '@/shared/ui/separator'
 import { Text } from '@/shared/ui/text'
 import {
   CharacterError,
@@ -23,7 +25,7 @@ import {
   suggestName,
   type CreationConfig,
 } from './character-api'
-import { CharacterBody } from './character-visuals'
+import { CharacterBody, CharacterPreviewRing } from './character-visuals'
 import { CharacterPortrait } from '@/shared/ui/character-portrait'
 
 const firstStep = '/character-creation'
@@ -36,19 +38,31 @@ const previewOptions: ReadonlyArray<{
   id: PreviewAppearance
   label: string
   caption: string
+  icon: LucideIcon
+  arcOffset: string
   weaponFamily?: Family
 }> = [
-  { id: 'base', label: 'Padrão', caption: 'Visual padrão (sem arma)' },
+  {
+    id: 'base',
+    label: 'Padrão',
+    caption: 'Visual padrão (sem arma)',
+    icon: User,
+    arcOffset: '-translate-x-2 min-[375px]:-translate-x-3',
+  },
   {
     id: 'sword',
     label: 'Espada',
     caption: 'Visual ao equipar: Espada',
+    icon: Sword,
+    arcOffset: 'translate-x-0',
     weaponFamily: 'sword',
   },
   {
     id: 'bow',
     label: 'Arco',
     caption: 'Visual ao equipar: Arco',
+    icon: BowArrow,
+    arcOffset: '-translate-x-2 min-[375px]:-translate-x-3',
     weaponFamily: 'bow',
   },
 ]
@@ -67,40 +81,83 @@ function CharacterPreviewStep({
 
   return (
     <>
-      <div className="relative isolate">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-full max-w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[var(--bronze-highlight)]/40 shadow-[var(--shadow-ornament)]"
-        >
-          <div className="absolute inset-2 rounded-full border border-dashed border-[var(--gold-primary)]/30" />
-        </div>
-        <CharacterBody modelId={modelId} weaponFamily={current.weaponFamily} />
-      </div>
-      <div className="space-y-2">
-        <Text as="p" variant="body-sm" tone="secondary" className="text-center">
-          {current.caption}
-        </Text>
+      <div className="relative isolate py-2">
+        <CharacterPreviewRing className="absolute left-[44%] top-1/2 w-[min(94%,21.5rem)] -translate-x-1/2 -translate-y-1/2 min-[375px]:left-[45%]" />
+        <CharacterBody
+          modelId={modelId}
+          weaponFamily={current.weaponFamily}
+          className="-translate-x-[6%] min-[375px]:-translate-x-[5%]"
+        />
         <div
           role="group"
           aria-label="Prévia do visual por arma"
-          className="grid grid-cols-3 gap-2"
+          className="absolute right-0 top-1/2 z-10 flex -translate-y-1/2 flex-col items-end gap-3.5 min-[375px]:gap-4"
         >
           {previewOptions.map((option) => {
             const active = option.id === current.id
+            const Icon = option.icon
             return (
-              <Button
+              <div
                 key={option.id}
-                type="button"
-                size="sm"
-                variant={active ? 'solid' : 'outline'}
-                aria-pressed={active}
-                onClick={() => setSelected(option.id)}
+                className={cn(
+                  'relative isolate flex items-center justify-end',
+                  option.arcOffset,
+                )}
               >
-                {option.label}
-              </Button>
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    data-preview-pill
+                    className="pointer-events-none absolute right-[calc(100%-1rem)] z-0 flex h-8 items-center whitespace-nowrap rounded-l-full border border-r-0 border-[var(--gold-primary)]/80 bg-gradient-to-r from-[var(--button-background)] to-[var(--bronze-deep)] pl-3.5 pr-5 font-[family-name:var(--font-display)] text-xs font-semibold tracking-[0.08em] text-[var(--button-foreground)] uppercase shadow-[var(--shadow-soft)] min-[375px]:h-9 min-[375px]:pl-4 min-[375px]:pr-6"
+                  >
+                    {option.label}
+                  </span>
+                )}
+                <Button
+                  type="button"
+                  size="icon-lg"
+                  variant={active ? 'solid' : 'outline'}
+                  aria-pressed={active}
+                  onClick={() => setSelected(option.id)}
+                  className={cn(
+                    'z-10 cursor-pointer rounded-full p-0 transition-[transform,box-shadow,background-color,border-color] duration-200 motion-reduce:transition-none',
+                    active
+                      ? 'size-[3.75rem] border-[var(--gold-light)]/85 shadow-[var(--shadow-ornament)] ring-1 ring-[var(--gold-primary)]/40 min-[375px]:size-16'
+                      : 'size-14 flex-col gap-0.5 border-[var(--bronze-highlight)]/75 bg-[var(--panel-background)]/90 text-[var(--text-primary)] shadow-[var(--shadow-soft)] hover:border-[var(--gold-primary)] hover:bg-[var(--panel-background-alt)] min-[375px]:size-[3.75rem]',
+                  )}
+                >
+                  <Icon
+                    aria-hidden="true"
+                    className={
+                      active
+                        ? 'size-6 stroke-[1.75]'
+                        : 'size-4 shrink-0 stroke-[1.75]'
+                    }
+                  />
+                  {active ? (
+                    <span className="sr-only">{option.label}</span>
+                  ) : (
+                    <span className="text-[0.625rem] leading-none font-semibold tracking-[0.06em] uppercase">
+                      {option.label}
+                    </span>
+                  )}
+                </Button>
+              </div>
             )
           })}
         </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <Separator className="min-w-0 flex-1 bg-[var(--gold-dark)]/50" />
+        <Text
+          as="p"
+          variant="body-sm"
+          tone="secondary"
+          className="shrink-0 text-center"
+        >
+          {current.caption}
+        </Text>
+        <Separator className="min-w-0 flex-1 bg-[var(--gold-dark)]/50" />
       </div>
       <Button type="button" size="lg" className="w-full" onClick={onAdvance}>
         Avançar
