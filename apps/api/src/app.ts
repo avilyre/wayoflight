@@ -45,7 +45,6 @@ export function buildApp({
       '/game/entrance',
       '/game/city',
       '/character-creation',
-      '/character-creation/details',
     ])
       app.get(path, (_request, reply) => {
         return reply
