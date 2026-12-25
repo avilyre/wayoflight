@@ -8,11 +8,13 @@ import {
 } from 'react-router'
 import { toast } from 'sonner'
 import { PageLayout } from '@/shared/layouts/page-layout'
+import type { Family } from '@/shared/lib/mastery'
 import { Button } from '@/shared/ui/button'
 import { ConfirmationModal } from '@/shared/ui/confirmation-modal'
 import { Input } from '@/shared/ui/input'
 import { PageHeader } from '@/shared/ui/page-header'
 import { Panel } from '@/shared/ui/panel'
+import { Text } from '@/shared/ui/text'
 import {
   CharacterError,
   getCharacter,
@@ -27,6 +29,79 @@ import { CharacterPortrait } from '@/shared/ui/character-portrait'
 const firstStep = '/character-creation'
 const detailsStep = `${firstStep}/details`
 const menu = '/character-selection'
+
+type PreviewAppearance = 'base' | Family
+
+const previewOptions: ReadonlyArray<{
+  id: PreviewAppearance
+  label: string
+  caption: string
+  weaponFamily?: Family
+}> = [
+  { id: 'base', label: 'Base', caption: 'Visual padrão (sem arma)' },
+  {
+    id: 'sword',
+    label: 'Espada',
+    caption: 'Visual ao equipar: Espada',
+    weaponFamily: 'sword',
+  },
+  {
+    id: 'bow',
+    label: 'Arco',
+    caption: 'Visual ao equipar: Arco',
+    weaponFamily: 'bow',
+  },
+]
+
+function CharacterPreviewStep({
+  modelId,
+  onAdvance,
+}: {
+  modelId: string
+  onAdvance: () => void
+}) {
+  const [selected, setSelected] = useState<PreviewAppearance>('base')
+  const current =
+    previewOptions.find((option) => option.id === selected) ??
+    previewOptions[0]!
+
+  return (
+    <>
+      <Panel variant="subtle" className="rounded-[1.25rem]">
+        <CharacterBody modelId={modelId} weaponFamily={current.weaponFamily} />
+      </Panel>
+      <div className="space-y-2">
+        <Text as="p" variant="body-sm" tone="secondary" className="text-center">
+          {current.caption}
+        </Text>
+        <div
+          role="group"
+          aria-label="Prévia do visual por arma"
+          className="grid grid-cols-3 gap-2"
+        >
+          {previewOptions.map((option) => {
+            const active = option.id === current.id
+            return (
+              <Button
+                key={option.id}
+                type="button"
+                size="sm"
+                variant={active ? 'solid' : 'outline'}
+                aria-pressed={active}
+                onClick={() => setSelected(option.id)}
+              >
+                {option.label}
+              </Button>
+            )
+          })}
+        </div>
+      </div>
+      <Button type="button" size="lg" className="w-full" onClick={onAdvance}>
+        Avançar
+      </Button>
+    </>
+  )
+}
 
 function nameError(name: string) {
   if (name.length < 3 || name.length > 20)
@@ -251,22 +326,13 @@ export function CharacterCreation() {
           </Button>
         </form>
       ) : (
-        <>
-          <Panel variant="subtle" className="rounded-[1.25rem]">
-            <CharacterBody modelId={config.modelId} />
-          </Panel>
-          <Button
-            type="button"
-            size="lg"
-            className="w-full"
-            onClick={() => {
-              setAdvanced(true)
-              void navigate(detailsStep)
-            }}
-          >
-            Avançar
-          </Button>
-        </>
+        <CharacterPreviewStep
+          modelId={config.modelId}
+          onAdvance={() => {
+            setAdvanced(true)
+            void navigate(detailsStep)
+          }}
+        />
       )}
       <ConfirmationModal
         open={confirming}
