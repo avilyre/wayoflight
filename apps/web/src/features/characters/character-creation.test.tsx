@@ -42,6 +42,7 @@ it('switches between base, sword, and bow previews and resets to base when retur
   expect(swordButton.getAttribute('data-variant')).toBe('outline')
   expect(bowButton.getAttribute('aria-pressed')).toBe('false')
   expect(activePill()?.textContent).toBe('Padrão')
+  expect(activePill()?.className).toContain('character-pill-enter-initial')
   expect(screen.getByText('Visual padrão (sem arma)')).toBeTruthy()
   expect(
     screen
@@ -55,6 +56,7 @@ it('switches between base, sword, and bow previews and resets to base when retur
   expect(baseButton.getAttribute('aria-pressed')).toBe('false')
   expect(baseButton.getAttribute('data-variant')).toBe('outline')
   expect(activePill()?.textContent).toBe('Espada')
+  expect(activePill()?.className).not.toContain('character-pill-enter-initial')
   expect(screen.getByText('Visual ao equipar: Espada')).toBeTruthy()
   expect(
     screen

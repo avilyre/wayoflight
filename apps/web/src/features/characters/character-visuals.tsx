@@ -32,39 +32,46 @@ export function CharacterPreviewRing({ className }: { className?: string }) {
           strokeOpacity="0.6"
           strokeWidth="1.25"
         />
-        <circle
-          cx="160"
-          cy="160"
-          r="142"
-          stroke="var(--gold-primary)"
-          strokeOpacity="0.35"
-          strokeWidth="0.75"
-        />
-        <circle
-          cx="160"
-          cy="160"
-          r="134"
-          stroke="var(--gold-primary)"
-          strokeOpacity="0.28"
-          strokeWidth="4"
-          strokeDasharray="1 5.5"
-        />
-        <circle
-          cx="160"
-          cy="160"
-          r="116"
-          stroke="var(--gold-dark)"
-          strokeOpacity="0.34"
-          strokeWidth="1"
-        />
-        <circle
-          cx="160"
-          cy="160"
-          r="92"
-          stroke="var(--bronze-highlight)"
-          strokeOpacity="0.18"
-          strokeWidth="0.75"
-        />
+        <g className="character-ring-spin">
+          <circle
+            cx="160"
+            cy="160"
+            r="142"
+            stroke="var(--gold-primary)"
+            strokeOpacity="0.38"
+            strokeWidth="0.75"
+            strokeDasharray="36 14 6 14"
+          />
+          <circle
+            cx="160"
+            cy="160"
+            r="134"
+            stroke="var(--gold-primary)"
+            strokeOpacity="0.3"
+            strokeWidth="4"
+            strokeDasharray="1 5.5"
+          />
+        </g>
+        <g className="character-ring-counter-spin">
+          <circle
+            cx="160"
+            cy="160"
+            r="116"
+            stroke="var(--gold-dark)"
+            strokeOpacity="0.38"
+            strokeWidth="1"
+            strokeDasharray="24 10 4 10"
+          />
+          <circle
+            cx="160"
+            cy="160"
+            r="92"
+            stroke="var(--bronze-highlight)"
+            strokeOpacity="0.2"
+            strokeWidth="0.75"
+            strokeDasharray="14 8"
+          />
+        </g>
         <polygon
           points="160,3 164,14 160,25 156,14"
           fill="var(--gold-light)"
