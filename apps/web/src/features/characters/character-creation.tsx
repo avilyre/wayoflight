@@ -5,13 +5,8 @@ import {
   Sword,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import {
-  useLoaderData,
-  useLocation,
-  useNavigate,
-  useRevalidator,
-} from 'react-router'
+import { useRef, useState, type FormEvent } from 'react'
+import { useLoaderData, useNavigate, useRevalidator } from 'react-router'
 import { toast } from 'sonner'
 import { PageLayout } from '@/shared/layouts/page-layout'
 import { cn } from '@/shared/lib/cn'
@@ -20,7 +15,6 @@ import { Button } from '@/shared/ui/button'
 import { ConfirmationModal } from '@/shared/ui/confirmation-modal'
 import { Input } from '@/shared/ui/input'
 import { PageHeader } from '@/shared/ui/page-header'
-import { Panel } from '@/shared/ui/panel'
 import { Separator } from '@/shared/ui/separator'
 import { Text } from '@/shared/ui/text'
 import {
@@ -32,10 +26,7 @@ import {
   type CreationConfig,
 } from './character-api'
 import { CharacterBody, CharacterPreviewRing } from './character-visuals'
-import { CharacterPortrait } from '@/shared/ui/character-portrait'
 
-const firstStep = '/character-creation'
-const detailsStep = `${firstStep}/details`
 const menu = '/character-selection'
 
 type PreviewAppearance = 'base' | Family
@@ -73,13 +64,7 @@ const previewOptions: ReadonlyArray<{
   },
 ]
 
-function CharacterPreviewStep({
-  modelId,
-  onAdvance,
-}: {
-  modelId: string
-  onAdvance: () => void
-}) {
+function CharacterPreview({ modelId }: { modelId: string }) {
   const [selected, setSelected] = useState<PreviewAppearance>('base')
   const [hasInteracted, setHasInteracted] = useState(false)
   const current =
@@ -162,9 +147,6 @@ function CharacterPreviewStep({
         </Text>
         <Separator className="min-w-0 flex-1 bg-[var(--gold-dark)]/50" />
       </div>
-      <Button type="button" size="lg" className="w-full" onClick={onAdvance}>
-        Avançar
-      </Button>
     </>
   )
 }
@@ -178,10 +160,8 @@ function nameError(name: string) {
 
 export function CharacterCreation() {
   const config = useLoaderData() as CreationConfig
-  const location = useLocation()
   const navigate = useNavigate()
   const { revalidate } = useRevalidator()
-  const [advanced, setAdvanced] = useState(false)
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -194,12 +174,6 @@ export function CharacterCreation() {
   const activeSuggestion = useRef(false)
   const editVersion = useRef(0)
   const lastSuggestion = useRef('')
-  const details = location.pathname === detailsStep && advanced
-
-  useEffect(() => {
-    if (!advanced && location.pathname === detailsStep)
-      void navigate(firstStep, { replace: true })
-  }, [advanced, location.pathname, navigate])
 
   function updateName(value: string) {
     editVersion.current++
@@ -303,103 +277,72 @@ export function CharacterCreation() {
 
   return (
     <PageLayout
-      title={details ? 'Nome e atributos' : 'Novo personagem'}
+      title="Novo personagem"
       header={
         <PageHeader
           disabled={saving}
           onBack={() => {
             editVersion.current++
-            void navigate(details ? firstStep : menu)
+            void navigate(menu)
           }}
         />
       }
       compact
-      visuallyHideTitle={details}
     >
-      {details ? (
-        <form className="space-y-4" noValidate onSubmit={submit}>
-          <CharacterPortrait
-            modelId={config.modelId}
-            className="mx-auto size-32"
-          />
-          <div className="space-y-1">
-            <div className="flex items-center gap-3">
-              <Input
-                id="character-name"
-                ref={input}
-                aria-label="Nome do personagem"
-                placeholder="Nome do personagem"
-                className="min-w-0 rounded-full aria-invalid:border-[#e39083]"
-                value={name}
-                onChange={(event) => updateName(event.target.value)}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? 'character-name-error' : undefined}
-                disabled={saving || recovering}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-lg"
-                className="size-11"
-                aria-label="Gerar nome aleatório"
-                loading={suggesting}
-                loadingLabel="Gerando nome"
-                onClick={() => void roll()}
-                disabled={saving || recovering}
-              >
-                <Dices aria-hidden="true" />
-              </Button>
-            </div>
-            {error && (
-              <p
-                id="character-name-error"
-                role="alert"
-                className="text-sm text-red-300"
-              >
-                {error}
-              </p>
-            )}
+      <CharacterPreview modelId={config.modelId} />
+      <form className="space-y-3" noValidate onSubmit={submit}>
+        <div className="space-y-1">
+          <div className="flex items-center gap-3">
+            <Input
+              id="character-name"
+              ref={input}
+              aria-label="Nome do personagem"
+              placeholder="Nome do personagem"
+              className="min-w-0 rounded-full aria-invalid:border-[#e39083]"
+              value={name}
+              onChange={(event) => updateName(event.target.value)}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'character-name-error' : undefined}
+              disabled={saving || recovering}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-lg"
+              className="size-11"
+              aria-label="Gerar nome aleatório"
+              loading={suggesting}
+              loadingLabel="Gerando nome"
+              onClick={() => void roll()}
+              disabled={saving || recovering}
+            >
+              <Dices aria-hidden="true" />
+            </Button>
           </div>
-          <Panel variant="subtle">
-            <h2 className="mb-2 font-semibold">Atributos iniciais</h2>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-              {(
-                [
-                  ['Força', config.initialAttributes.strength],
-                  ['Defesa', config.initialAttributes.defense],
-                  ['Velocidade', config.initialAttributes.speed],
-                ] as const
-              ).map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-2">
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </Panel>
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full"
-            disabled={suggesting}
-            loading={saving && !confirming}
-            loadingLabel="Criando personagem"
-          >
-            {recovering ? 'Atualizar personagem' : 'Criar personagem'}
-          </Button>
-        </form>
-      ) : (
-        <CharacterPreviewStep
-          modelId={config.modelId}
-          onAdvance={() => {
-            setAdvanced(true)
-            void navigate(detailsStep)
-          }}
-        />
-      )}
+          {error && (
+            <p
+              id="character-name-error"
+              role="alert"
+              className="text-sm text-red-300"
+            >
+              {error}
+            </p>
+          )}
+        </div>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={suggesting}
+          loading={saving && !confirming}
+          loadingLabel="Criando personagem"
+        >
+          Criar personagem
+        </Button>
+      </form>
       <ConfirmationModal
         open={confirming}
         title="Substituir personagem?"

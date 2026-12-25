@@ -30,7 +30,6 @@ test('creates, restores, cancels, and replaces a character', async ({
     page.getByRole('button', { name: 'Criar Personagem' }).click()
   const openCreation = () =>
     page.getByRole('button', { name: 'Novo personagem' }).click()
-  const advance = () => page.getByRole('button', { name: 'Avançar' }).click()
   const create = () =>
     page.getByRole('button', { name: 'Criar personagem' }).click()
   const name = page.getByRole('textbox', { name: 'Nome do personagem' })
@@ -70,16 +69,8 @@ test('creates, restores, cancels, and replaces a character', async ({
     }
   }
   await page.setViewportSize(viewport)
-  await advance()
-  const heading = page.getByRole('heading', { name: 'Nome e atributos' })
-  await expect(heading).toHaveCSS('position', 'absolute')
   await expect(name).toHaveAttribute('placeholder', 'Nome do personagem')
   await expect(page.locator('label[for="character-name"]')).toHaveCount(0)
-  if (reviewDir) {
-    await page.screenshot({
-      path: resolve(reviewDir, 'character-creation-details.png'),
-    })
-  }
   await name.fill('João')
   await create()
   await expect(page.getByRole('alert')).toHaveText(
@@ -88,9 +79,6 @@ test('creates, restores, cancels, and replaces a character', async ({
   await page.getByRole('button', { name: 'Gerar nome aleatório' }).click()
   await expect(name).toHaveValue(/^[A-Za-z]{3,20}$/)
   const chosen = await name.inputValue()
-  await page.getByRole('button', { name: 'Voltar' }).click()
-  await advance()
-  await expect(name).toHaveValue(chosen)
   await create()
   await expect(page).toHaveURL(/game\/entrance$/)
   await expect(page.getByRole('banner')).toContainText(chosen)
@@ -116,7 +104,6 @@ test('creates, restores, cancels, and replaces a character', async ({
   }
 
   await openCreation()
-  await advance()
   const suffix = username
     .slice(5, 9)
     .replace(/[0-9]/g, (digit) => String.fromCharCode(65 + Number(digit)))

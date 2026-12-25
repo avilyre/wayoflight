@@ -1,15 +1,45 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import * as characterApi from './character-api'
 import { CharacterCreation } from './character-creation'
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}))
+
+beforeEach(() => {
+  vi.restoreAllMocks()
+  const prototype = HTMLDialogElement.prototype
+  Object.defineProperty(prototype, 'showModal', {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true
+    },
+  })
+  Object.defineProperty(prototype, 'close', {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = false
+    },
+  })
+})
 
 afterEach(cleanup)
 
-function renderCreation() {
+function renderCreation(currentCharacterId: string | null = null) {
   const loader = () => ({
     modelId: 'male-01',
-    initialAttributes: { strength: 30, defense: 30, speed: 30 },
-    currentCharacterId: null,
+    currentCharacterId,
   })
   const router = createMemoryRouter(
     [
@@ -17,9 +47,9 @@ function renderCreation() {
         path: '/character-creation',
         loader,
         element: <CharacterCreation />,
-        children: [{ path: 'details', element: null }],
       },
       { path: '/character-selection', element: <div>Seleção</div> },
+      { path: '/game/entrance', element: <div>Entrada</div> },
     ],
     { initialEntries: ['/character-creation'] },
   )
@@ -27,7 +57,7 @@ function renderCreation() {
   return router
 }
 
-it('switches between base, sword, and bow previews and resets to base when returning from details', async () => {
+it('switches between base, sword, and bow previews alongside the name form', async () => {
   renderCreation()
 
   const baseButton = await screen.findByRole('button', { name: 'Padrão' })
@@ -49,6 +79,10 @@ it('switches between base, sword, and bow previews and resets to base when retur
       .getByRole('img', { name: 'Personagem masculino' })
       .getAttribute('src'),
   ).toBe('/assets/characters/male-01/body.webp')
+  expect(
+    screen.getByRole('textbox', { name: 'Nome do personagem' }),
+  ).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Criar personagem' })).toBeTruthy()
 
   fireEvent.click(swordButton)
   expect(swordButton.getAttribute('aria-pressed')).toBe('true')
@@ -85,19 +119,109 @@ it('switches between base, sword, and bow previews and resets to base when retur
       .getByRole('img', { name: 'Personagem masculino' })
       .getAttribute('src'),
   ).toBe('/assets/characters/male-01/body.webp')
+})
 
-  fireEvent.click(swordButton)
-  fireEvent.click(screen.getByRole('button', { name: 'Avançar' }))
-  await screen.findByRole('textbox', { name: 'Nome do personagem' })
+it('validates the name inline, suggests a random name, and creates a new character', async () => {
+  const suggestSpy = vi
+    .spyOn(characterApi, 'suggestName')
+    .mockResolvedValue({ name: 'Eldrin' })
+  const saveSpy = vi
+    .spyOn(characterApi, 'saveCharacter')
+    .mockResolvedValue({ character: {} as characterApi.Character })
 
-  fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
-  const restoredBase = await screen.findByRole('button', { name: 'Padrão' })
-  expect(restoredBase.getAttribute('aria-pressed')).toBe('true')
-  expect(activePill()?.textContent).toBe('Padrão')
-  expect(screen.getByText('Visual padrão (sem arma)')).toBeTruthy()
+  const router = renderCreation()
+  const input = await screen.findByRole('textbox', {
+    name: 'Nome do personagem',
+  })
+  const submitButton = screen.getByRole('button', { name: 'Criar personagem' })
+
+  fireEvent.click(submitButton)
+  expect(screen.getByRole('alert').textContent).toBe(
+    'O nome deve ter entre 3 e 20 letras.',
+  )
+  expect(saveSpy).not.toHaveBeenCalled()
+
+  fireEvent.change(input, { target: { value: 'João' } })
+  fireEvent.click(submitButton)
+  expect(screen.getByRole('alert').textContent).toBe(
+    'Use apenas letras sem acentos ou espaços.',
+  )
+  expect(saveSpy).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Gerar nome aleatório' }))
+  await waitFor(() => expect((input as HTMLInputElement).value).toBe('Eldrin'))
+  expect(suggestSpy).toHaveBeenCalledWith('João')
+
+  fireEvent.click(submitButton)
+  await waitFor(() =>
+    expect(saveSpy).toHaveBeenCalledWith('Eldrin', 'male-01', null),
+  )
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/game/entrance'),
+  )
+})
+
+it('confirms replacement when a character already exists', async () => {
+  const saveSpy = vi
+    .spyOn(characterApi, 'saveCharacter')
+    .mockResolvedValue({ character: {} as characterApi.Character })
+
+  const router = renderCreation('char-1')
+  const input = await screen.findByRole('textbox', {
+    name: 'Nome do personagem',
+  })
+
+  fireEvent.change(input, { target: { value: 'Kaelor' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Criar personagem' }))
+
   expect(
-    screen
-      .getByRole('img', { name: 'Personagem masculino' })
-      .getAttribute('src'),
-  ).toBe('/assets/characters/male-01/body.webp')
+    await screen.findByRole('heading', { name: 'Substituir personagem?' }),
+  ).toBeTruthy()
+  expect(saveSpy).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Substituir' }))
+  await waitFor(() =>
+    expect(saveSpy).toHaveBeenCalledWith('Kaelor', 'male-01', 'char-1'),
+  )
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/game/entrance'),
+  )
+})
+
+it('shows inline error on CHAR-02 and recovers via Criar personagem after a failed refresh', async () => {
+  const saveSpy = vi
+    .spyOn(characterApi, 'saveCharacter')
+    .mockRejectedValueOnce(new characterApi.CharacterError('CHAR-02'))
+    .mockRejectedValueOnce(new characterApi.CharacterError('CHAR-04'))
+  const getSpy = vi
+    .spyOn(characterApi, 'getCharacter')
+    .mockRejectedValueOnce(new characterApi.CharacterError('CHAR-05'))
+    .mockResolvedValueOnce({ character: null })
+
+  renderCreation()
+  const input = (await screen.findByRole('textbox', {
+    name: 'Nome do personagem',
+  })) as HTMLInputElement
+  const diceButton = screen.getByRole('button', {
+    name: 'Gerar nome aleatório',
+  }) as HTMLButtonElement
+  const submitButton = screen.getByRole('button', { name: 'Criar personagem' })
+
+  fireEvent.change(input, { target: { value: 'Tarin' } })
+  fireEvent.click(submitButton)
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Este nome já está em uso.',
+  )
+
+  fireEvent.change(input, { target: { value: 'Alven' } })
+  fireEvent.click(submitButton)
+  await waitFor(() => expect(input.disabled).toBe(true))
+  expect(diceButton.disabled).toBe(true)
+  expect(submitButton.textContent).toBe('Criar personagem')
+
+  fireEvent.click(submitButton)
+  await waitFor(() => expect(getSpy).toHaveBeenCalledTimes(2))
+  await waitFor(() => expect(input.disabled).toBe(false))
+  expect(diceButton.disabled).toBe(false)
+  expect(saveSpy).toHaveBeenCalledTimes(2)
 })

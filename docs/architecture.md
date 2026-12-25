@@ -14,11 +14,11 @@ PostgreSQL stores normalized users and hashes of opaque session tokens. The API 
 
 ## Character creation
 
-The protected routes `/character-creation` and `/character-creation/details` preview the single `male-01` model and collect a draft name in memory. Going back to the preview preserves the draft. Returning to the menu or reloading discards it. Opening the details URL directly starts at the preview. The frontend maps the model ID to [body and portrait assets](design-system.md#character-artwork).
+The protected route `/character-creation` previews the single `male-01` model and collects the character name in memory on the same screen. Returning to the menu or reloading discards the draft. The frontend maps the model ID to [body and portrait assets](design-system.md#character-artwork).
 
 ### Starting state
 
-The API sets level 1, experience 0, gold 0, 100 current HP, and 100 maximum HP. Strength, defense, and speed each start at 30. The creation screen reads these three values from `initialAttributes`. Only the name, model ID, and expected character ID come from the form.
+The API sets level 1, experience 0, gold 0, 100 current HP, and 100 maximum HP. Strength, defense, and speed each start at 30. Only the name, model ID, and expected character ID come from the form.
 
 PostgreSQL stores one character per account, including the case-preserving name, model ID, level, experience, strength, defense, speed, current and maximum HP, gold, and creation time.
 
@@ -29,7 +29,7 @@ All character endpoints require a session and send `Cache-Control: no-store`.
 | Operation                         | Contract                                                                                 |
 | --------------------------------- | ---------------------------------------------------------------------------------------- |
 | `GET /api/characters/me`          | Returns `{ character }` or `{ character: null }`                                         |
-| `GET /api/characters/creation`    | Returns `modelId`, `initialAttributes`, and `currentCharacterId`                         |
+| `GET /api/characters/creation`    | Returns `modelId` and `currentCharacterId`                                               |
 | `GET /api/characters/random-name` | Returns `{ name }`. Accepts `exclude` and allows 60 requests per ten minutes per account |
 | `POST /api/characters`            | Accepts `name`, `modelId`, and `replaceCharacterId`. Returns 201 with `{ character }`    |
 

@@ -56,7 +56,6 @@ for (const path of [
   '/game/entrance',
   '/game/city',
   '/character-creation',
-  '/character-creation/details',
 ]) {
   const response = await fetch(new URL(path, base), {
     signal: AbortSignal.timeout(5000),

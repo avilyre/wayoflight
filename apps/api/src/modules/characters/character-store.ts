@@ -19,7 +19,6 @@ import type { Pool, PoolClient } from 'pg'
 
 export const modelId = 'male-01'
 const { maxHp: initialMaxHp, ...initialAttributes } = baseStatsForLevel(1)
-export { initialAttributes }
 export function isCharacterName(value: unknown): value is string {
   return (
     typeof value === 'string' &&

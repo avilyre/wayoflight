@@ -13,7 +13,6 @@ import {
   isCharacterName,
   createCharacter,
   currentCharacter,
-  initialAttributes,
   modelId,
 } from './character-store.js'
 
@@ -108,7 +107,6 @@ export const characterRoutes: FastifyPluginAsync<CharacterOptions> = async (
     const current = await currentCharacter(pool, user.id)
     return {
       modelId,
-      initialAttributes,
       currentCharacterId: current?.id ?? null,
     }
   })
