@@ -196,7 +196,6 @@ export const routes: RouteObject[] = [
         loader: protectedCharacterLoader(getCreationConfig),
         element: <CharacterCreation />,
         errorElement: <SessionError report={showCharacterError} />,
-        children: [{ path: 'details' }],
       },
     ],
   },
