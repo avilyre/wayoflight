@@ -56,13 +56,15 @@ Use the existing Cinzel, JetBrains Mono and Nunito Sans styles for the city titl
 
 Use native links for travel between these two views and static articles for informational cards. Animate the scrolling content on entry and honor reduced motion.
 
-Outdoor cards show location artwork without an overlay icon and open the same expanded Bottom Sheet used by inventory. The location label and a crop of that artwork appear in the header. One or two tabs fill the available width. With three or more tabs, the horizontal scroll area shows two full tabs and part of the next one. Focusing a tab with the keyboard brings it into view. Resource and enemy rows share the pill-shaped `ListEntry` with a circular icon container and descriptions that wrap on narrow screens.
+Outdoor cards open an illustrated scene. Center the forward arrow below the heading, the search button in the image and the return arrow near the bottom. Return exits at the entry area. Both tabs use the same translucent gold-bordered search control and at least 44 px touch targets.
+
+In Recursos, one free search reveals the area's resources in order at 200 ms intervals, immediately with reduced motion. Each pill-shaped `ListEntry` opens the quantity dialog. Further searches scroll to the results. Keep them through tab changes and collection until the player leaves the area.
 
 Active tab content uses the same 360 ms entrance animation as the city interior. The content fades in while moving up and scaling to its final size on first display and each tab change. The tab bar stays in place. The animation respects the user's reduced-motion preference.
 
 ## Combat and rewards
 
-The invasion rows open the shared feedback dialog with the location artwork and three staggered loading diamonds. Combat uses a scrolling full-screen layout with the existing floating player bar. The enemy portrait, health, initiative, attributes and skill/action controls sit above the floating player bar. Action and damage animations follow confirmed responses and respect reduced motion.
+Caçada lists possible enemies. Searching starts a random encounter and opens the shared feedback dialog with the location artwork and three staggered loading diamonds. Combat uses a scrolling full-screen layout with the existing floating player bar. The enemy portrait, health, initiative, attributes and skill/action controls sit above the floating player bar. Action and damage animations follow confirmed responses and respect reduced motion.
 
 Offensive impacts and floating damage numbers anchor to the enemy portrait in `--text-primary` and move outside the defeated sprite wrapper on terminal victory so they remain visible while the enemy fades. Incoming player damage centers in the viewport with a `--combat-damage-received` ripple, a `32–48 px` damage number, and the red edge vignette, while preparation skills flash briefly on the player's initiative portrait using `--combat-defense` or `--combat-counterattack`. Damage amounts are announced to screen readers in Brazilian Portuguese through a `status` live region. Under `prefers-reduced-motion: reduce`, impacts switch to a fade that preserves strike angles, and terminal victory or defeat settles with `0 ms` delay.
 

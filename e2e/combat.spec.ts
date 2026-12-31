@@ -86,7 +86,7 @@ async function selectGarden(page: Page, enemy: string) {
     await location
       .getByRole('button', { name: 'Avançar para Jardim Profundo' })
       .click()
-  await location.getByRole('tab', { name: 'Invasão' }).click()
+  await location.getByRole('tab', { name: 'Caçada' }).click()
   await location.getByRole('button', { name: 'Buscar inimigo' }).click()
 }
 
@@ -277,7 +277,7 @@ test('claims a boss drop after clearing space without closing rewards', async ({
     .getByRole('button', { name: 'Continuar' })
     .click()
   const garden = page.getByRole('region', { name: 'Jardim', exact: true })
-  await expect(garden.getByRole('tab', { name: 'Invasão' })).toHaveAttribute(
+  await expect(garden.getByRole('tab', { name: 'Caçada' })).toHaveAttribute(
     'aria-selected',
     'true',
   )
@@ -1254,6 +1254,7 @@ test('shows skill and creature impacts at their targets and honors reduced motio
 
   await attack.click()
   const defended = received.and(page.locator('[data-impact="ripple"]'))
+  await expect(page.locator('[data-effect="damage"]')).toHaveCount(1)
   await expect(defended).toHaveText('−2')
   await expect(navbar.locator('[data-impact]')).toHaveCount(0)
   await expect(defended).toHaveCSS('position', 'fixed')
@@ -1276,7 +1277,6 @@ test('shows skill and creature impacts at their targets and honors reduced motio
     'background-image',
     'radial-gradient(rgb(248, 113, 113), rgba(0, 0, 0, 0) 65%)',
   )
-  await expect(page.locator('[data-effect="damage"]')).toHaveCount(1)
   await holdEffect(defended.locator('.combat-impact-ring'), 200)
   await holdEffect(damageNumber, 140)
   await capture(page, 'combat-centered-player-damage', true)
@@ -1391,6 +1391,12 @@ test('shows terminal victory and defeat impacts and settles immediately under re
   })
   await expect(backButton).toBeVisible()
   await backButton.click()
+
+  // The mocked loss leaves the server position in the garden. Wait for
+  // exploration to restore it before starting the second encounter.
+  await expect(
+    page.getByRole('region', { name: 'Jardim', exact: true }),
+  ).toBeVisible()
 
   await page.unroute('**/combat/action')
   await page.route('**/combat/action', async (route) => {
