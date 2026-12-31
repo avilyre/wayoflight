@@ -1,6 +1,5 @@
 import { cn } from '@/shared/lib/cn'
 import { getGameImage } from '@/shared/lib/game-images'
-import '@/shared/redesign/redesign-tokens.css'
 
 export function MainMenuRingRedesign({ className }: { className?: string }) {
   return (
@@ -17,7 +16,7 @@ export function MainMenuRingRedesign({ className }: { className?: string }) {
           alt=""
           className="size-full scale-105 object-cover object-[center_42%]"
         />
-        <span className="rd-menu-medallion-vignette absolute inset-0" />
+        <span className="menu-medallion-vignette absolute inset-0" />
       </div>
 
       <svg
@@ -33,7 +32,7 @@ export function MainMenuRingRedesign({ className }: { className?: string }) {
           strokeOpacity="0.6"
           strokeWidth="1.25"
         />
-        <g className="rd-menu-ring-spin">
+        <g className="character-ring-spin">
           <circle
             cx="160"
             cy="160"
@@ -53,7 +52,7 @@ export function MainMenuRingRedesign({ className }: { className?: string }) {
             strokeDasharray="1 5.5"
           />
         </g>
-        <g className="rd-menu-ring-counter-spin">
+        <g className="character-ring-counter-spin">
           <circle
             cx="160"
             cy="160"

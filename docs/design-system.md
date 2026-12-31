@@ -1,6 +1,6 @@
 # Design system
 
-The foundations live under `apps/web/src/styles`. Tokens carry the Onmaway dark surfaces, bronze and gold accents, text and semantic colors, resource and upgrade colors, gradients, borders, shadows, radii, spacing, and type scale. Application defaults are layered on top of Tailwind.
+The foundations live under `apps/web/src/styles`. Tokens carry the dark espresso canvas (`#1a120d` and `--canvas-glow`), high-opacity espresso panel surfaces for sheets and modals alongside translucent `--surface` / `--shortcut-bg` / `--card-footer` tokens for cards and interactive controls, warm antique-gold translucent borders (`--border`, `--border-strong`, `--divider`), gold and bronze accents (`--gold-primary: #d6a256`, `--ring: #d6a256`), parchment text tones (`--text-heading`, `--text-primary`, `--text-secondary`, `--text-tertiary`), semantic/resource/upgrade colors, gradients, shadows, larger rounded radii (`--rounded: 0.75rem`, `--rounded-lg` / `--location-radius: 1rem`, `--rounded-xl` / `--card-radius: 1.125rem`, `--rounded-2xl: 24px`), spacing, and type scale. Application defaults are layered on top of Tailwind.
 
 | Font           | Role                       |
 | -------------- | -------------------------- |
@@ -8,7 +8,7 @@ The foundations live under `apps/web/src/styles`. Tokens carry the Onmaway dark 
 | Nunito Sans    | Body and controls          |
 | JetBrains Mono | Version labels and values  |
 
-Fontsource bundles the fonts locally. Shared primitives include Button, Input, Text, Panel, Separator, OrnamentDivider, and ActivityDots. Use the shared `cn` utility to merge Tailwind classes. Prefer semantic variants and keep feature decisions in the feature. `BrandScreen` provides the shared centered title, ornamental divider, safe-area padding, and transparent panel shell for both the main menu and `LoadingScreen`. `LoadingScreen` pairs a `label-mono` status label with the three staggered `ActivityDots` diamonds reused by temporary activity overlays, omitting the version label and menu actions. The dot animation honors `prefers-reduced-motion`. The ornamental divider is hidden from assistive technology.
+Fontsource bundles the fonts locally. Shared primitives include `Button` (`solid`, `outline` with translucent `--surface`, and `ghost`, all with hover/active transitions and `xs`–`xl` + `icon-*` sizes), `SectionLabel` (uppercase tracked label with a fading gold rule), `Input`, `Text`, `Panel`, `Separator`, `OrnamentDivider`, and `ActivityDots`. Use the shared `cn` utility to merge Tailwind classes. Prefer semantic variants and keep feature decisions in the feature. `BrandScreen` provides the shared centered title, ornamental divider, safe-area padding, and transparent panel shell for `LoadingScreen`. `LoadingScreen` pairs a `label-mono` status label with the three staggered `ActivityDots` diamonds reused by temporary activity overlays, omitting the version label and menu actions. The dot animation honors `prefers-reduced-motion`. The ornamental divider is hidden from assistive technology.
 
 ## Character artwork
 

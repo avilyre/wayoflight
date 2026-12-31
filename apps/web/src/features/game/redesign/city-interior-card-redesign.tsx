@@ -1,7 +1,6 @@
 import { cn } from '@/shared/lib/cn'
 import { resolveGameImage } from '@/shared/lib/game-images'
 import type { LocationArtwork } from '../city-content'
-import '@/shared/redesign/redesign-tokens.css'
 
 export function CityInteriorCardRedesign({
   image,
@@ -17,7 +16,7 @@ export function CityInteriorCardRedesign({
   onClick?: () => void
 }) {
   const frame = cn(
-    'relative isolate flex min-w-0 items-end overflow-hidden rounded-[var(--rd-location-radius)] border border-[var(--rd-border)] bg-[var(--rd-canvas-solid)] shadow-[var(--rd-card-shadow)] transition-colors',
+    'relative isolate flex min-w-0 items-end overflow-hidden rounded-[var(--location-radius)] border border-[var(--border)] bg-[var(--background)] shadow-[var(--shadow-card)] transition-colors',
     className,
   )
 
@@ -33,7 +32,7 @@ export function CityInteriorCardRedesign({
       />
       <span
         aria-hidden="true"
-        className="rd-interior-card-scrim pointer-events-none absolute inset-0 -z-10"
+        className="interior-card-scrim pointer-events-none absolute inset-0 -z-10"
       />
       <div
         className={cn(
@@ -44,7 +43,7 @@ export function CityInteriorCardRedesign({
         {icon && (
           <span
             aria-hidden="true"
-            className="grid size-12 shrink-0 place-items-center rounded-[var(--rd-shortcut-radius)] border border-[var(--rd-border)] bg-[var(--rd-icon-badge-bg)] shadow-[var(--shadow-soft)]"
+            className="grid size-12 shrink-0 place-items-center rounded-[var(--shortcut-radius)] border border-[var(--border)] bg-[var(--icon-badge-bg)] shadow-[var(--shadow-soft)]"
           >
             <img
               src={resolveGameImage(icon)}
@@ -54,10 +53,10 @@ export function CityInteriorCardRedesign({
           </span>
         )}
         <div className="min-w-0">
-          <HeadingTag className="block font-[family-name:var(--font-display)] text-[1.1875rem] leading-tight font-bold tracking-[0.02em] text-[var(--rd-text-heading)] uppercase">
+          <HeadingTag className="block font-[family-name:var(--font-display)] text-[1.1875rem] leading-tight font-bold tracking-[0.02em] text-[var(--text-heading)] uppercase">
             {title}
           </HeadingTag>{' '}
-          <span className="mt-1 block text-[0.84375rem] leading-[1.35] text-balance text-[var(--rd-text-primary)]">
+          <span className="mt-1 block text-[0.84375rem] leading-[1.35] text-balance text-[var(--text-primary)]">
             {description}
           </span>
         </div>
@@ -71,7 +70,7 @@ export function CityInteriorCardRedesign({
       onClick={onClick}
       className={cn(
         frame,
-        'group cursor-pointer text-left outline-none hover:border-[var(--rd-border-strong)] focus-visible:ring-2 focus-visible:ring-[var(--rd-ring)]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--rd-canvas-solid)]',
+        'group cursor-pointer text-left outline-none hover:border-[var(--border-strong)] focus-visible:ring-2 focus-visible:ring-[var(--ring)]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]',
       )}
     >
       {content}

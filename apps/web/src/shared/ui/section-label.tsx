@@ -1,7 +1,6 @@
 import { cn } from '@/shared/lib/cn'
-import './redesign-tokens.css'
 
-export function RedesignSectionLabel({
+export function SectionLabel({
   as: Tag = 'p',
   id,
   children,
@@ -16,11 +15,11 @@ export function RedesignSectionLabel({
     <div className={cn('flex items-center gap-3', className)}>
       <Tag
         id={id}
-        className="shrink-0 font-[family-name:var(--font-body)] text-[0.8125rem] leading-none font-medium tracking-[0.16em] text-[var(--rd-text-label)] uppercase"
+        className="shrink-0 font-[family-name:var(--font-body)] text-[0.8125rem] leading-none font-medium tracking-[0.16em] text-[var(--text-tertiary)] uppercase"
       >
         {children}
       </Tag>
-      <span aria-hidden="true" className="rd-section-line block h-px flex-1" />
+      <span aria-hidden="true" className="section-line block h-px flex-1" />
     </div>
   )
 }

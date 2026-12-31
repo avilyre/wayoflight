@@ -53,7 +53,7 @@ export function ConfirmationModal({
       ref={dialog}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-[var(--rounded-xl)] border border-[var(--border)] bg-[var(--panel-background)] text-[var(--text-primary)] shadow-[var(--shadow-elevated)] backdrop:bg-black/70"
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-[var(--rounded-xl)] border border-[var(--border)] bg-[var(--panel-background)] text-[var(--text-primary)] shadow-[var(--shadow-elevated)] backdrop:bg-[var(--bottom-sheet-overlay)]"
       onCancel={(event) => {
         event.preventDefault()
         if (!loading) onCancel()
@@ -68,7 +68,10 @@ export function ConfirmationModal({
       }}
     >
       <div className="space-y-4 p-5">
-        <h2 id={titleId} className="text-lg font-semibold">
+        <h2
+          id={titleId}
+          className="text-lg font-semibold text-[var(--text-heading)]"
+        >
           {title}
         </h2>
         <div id={descriptionId}>{children}</div>
@@ -90,7 +93,7 @@ export function ConfirmationModal({
                 danger
                   ? confirmVariant === 'outline'
                     ? 'border-[var(--danger)]'
-                    : '[--button-background:var(--danger)] [--button-foreground:var(--text-primary)]'
+                    : '[--button-background:var(--danger)] [--button-background-hover:var(--danger)] [--button-background-active:var(--danger)] [--button-foreground:var(--text-primary)]'
                   : undefined
               }
               onClick={onConfirm}

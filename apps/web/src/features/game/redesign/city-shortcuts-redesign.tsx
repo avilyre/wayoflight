@@ -4,7 +4,6 @@ import { toast } from 'sonner'
 import { cn } from '@/shared/lib/cn'
 import { getGameImage, type gameImages } from '@/shared/lib/game-images'
 import { useCityShortcutScroll } from '../use-city-shortcut-scroll'
-import '@/shared/redesign/redesign-tokens.css'
 
 type ShortcutItem = {
   hasNotification?: boolean
@@ -58,7 +57,7 @@ export function CityShortcutsRedesign({
         tabIndex={hasOverflow ? 0 : undefined}
         data-scroll-back={canScrollBack || undefined}
         data-scroll-forward={canScrollForward || undefined}
-        className="min-w-0 flex-1 overflow-x-auto pt-1.5 pr-1 pb-0.5 [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-[var(--rd-ring)] [&::-webkit-scrollbar]:hidden"
+        className="min-w-0 flex-1 overflow-x-auto pt-1.5 pr-1 pb-0.5 [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-[var(--ring)] [&::-webkit-scrollbar]:hidden"
         onFocus={revealFocusedShortcut}
         onKeyDown={scrollFromKeyboard}
       >
@@ -76,7 +75,7 @@ export function CityShortcutsRedesign({
                   : () =>
                       toast(shortcut.name, { style: { pointerEvents: 'none' } })
               }
-              className="relative flex h-[4.25rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--rd-shortcut-radius)] border border-[var(--rd-border)] bg-[var(--rd-shortcut-bg)] px-0.5 py-1.5 text-[0.6875rem] font-medium text-[var(--rd-text-primary)] outline-none transition-colors hover:border-[var(--rd-border-strong)] hover:bg-[var(--rd-shortcut-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--rd-ring)]/70 min-[420px]:text-xs"
+              className="relative flex h-[4.25rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--shortcut-radius)] border border-[var(--border)] bg-[var(--shortcut-bg)] px-0.5 py-1.5 text-[0.6875rem] font-medium text-[var(--text-primary)] outline-none transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--shortcut-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--ring)]/70 min-[420px]:text-xs"
             >
               <img
                 src={getGameImage('interface', shortcut.image)}
@@ -132,7 +131,7 @@ function ShortcutScrollArrow({
       aria-controls={controls}
       onClick={onClick}
       className={cn(
-        'mt-1 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-[var(--rd-border)] bg-[var(--rd-shortcut-bg)] text-[var(--rd-text-heading)] outline-none transition-colors hover:border-[var(--rd-border-strong)] hover:bg-[var(--rd-shortcut-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--rd-ring)]/70',
+        'mt-1 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-[var(--border)] bg-[var(--shortcut-bg)] text-[var(--text-heading)] outline-none transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--shortcut-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--ring)]/70',
       )}
     >
       <Icon aria-hidden="true" className="size-4.5" strokeWidth={2} />
