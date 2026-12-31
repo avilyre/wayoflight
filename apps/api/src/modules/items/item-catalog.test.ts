@@ -14,3 +14,17 @@ it('uses a short description for Poção G', () => {
     'Recupera até 110 HP.',
   )
 })
+
+it.each([
+  'weapon_reinforced_sword',
+  'weapon_iron_sword',
+  'weapon_steel_sword',
+  'weapon_compound_bow',
+  'armor_reinforced',
+  'cloak_explorer',
+  'armor_steel',
+])('provides a descriptive summary for %s', (id) => {
+  const item = itemDefinition(id)
+  expect(item.description).not.toBe(`${item.name}.`)
+  expect(item.description.length).toBeGreaterThan(item.name.length)
+})

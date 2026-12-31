@@ -1,17 +1,17 @@
 import { useContext, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { getGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { city, indoorLocations } from './city-content'
 import { CityInteriorCard } from './city-interior-card'
 import { CityShortcuts } from './city-shortcuts'
 import { CityView } from './city-view'
-import { CraftingSheet } from './crafting/crafting-sheet'
 import { GamePlayerContext } from './game-player'
 
 export function CityInterior() {
   const game = useContext(GamePlayerContext)
-  const [openLocation, setOpenLocation] = useState<'market' | 'blacksmith'>()
+  const navigate = useNavigate()
+  const [openLocation, setOpenLocation] = useState<'blacksmith'>()
   const closeLocation = () => setOpenLocation(undefined)
 
   return (
@@ -35,25 +35,16 @@ export function CityInterior() {
       }
       title={city.name}
       overlay={
-        <>
-          {openLocation === 'market' && game && (
-            <CraftingSheet
-              game={game}
-              location={indoorLocations.market}
-              onClose={closeLocation}
-            />
-          )}
-          {openLocation === 'blacksmith' && (
-            <BottomSheet
-              open
-              size="expanded"
-              title={indoorLocations.blacksmith.title}
-              onClose={closeLocation}
-            >
-              {null}
-            </BottomSheet>
-          )}
-        </>
+        openLocation === 'blacksmith' ? (
+          <BottomSheet
+            open
+            size="expanded"
+            title={indoorLocations.blacksmith.title}
+            onClose={closeLocation}
+          >
+            {null}
+          </BottomSheet>
+        ) : undefined
       }
     >
       <CityShortcuts onAchievements={game?.openAchievements} />
@@ -72,7 +63,7 @@ export function CityInterior() {
         />
         <CityInteriorCard
           {...indoorLocations.market}
-          onClick={game ? () => setOpenLocation('market') : undefined}
+          onClick={game ? () => void navigate('/game/city/market') : undefined}
           className="min-h-[13.5rem]"
         />
         <CityInteriorCard

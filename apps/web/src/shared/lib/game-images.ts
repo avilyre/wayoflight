@@ -114,6 +114,7 @@ export const gameImages = {
     'mine_deep',
     'chat',
     'market',
+    'market_stall',
     'missions',
     'blacksmith',
   ],

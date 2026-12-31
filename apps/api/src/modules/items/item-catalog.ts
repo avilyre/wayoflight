@@ -112,11 +112,12 @@ export function itemDefinition(id: string) {
 }
 
 const combatGear: ReadonlyArray<
-  readonly [string, string, string, Slot, Partial<Attributes>, Family?]
+  readonly [string, string, string, string, Slot, Partial<Attributes>, Family?]
 > = [
   [
     'weapon_reinforced_sword',
     'Espada Reforçada',
+    'Uma lâmina robusta com empunhadura reforçada para combates mais intensos.',
     'adventure_sword',
     'weapon',
     { strength: 5 },
@@ -125,6 +126,7 @@ const combatGear: ReadonlyArray<
   [
     'weapon_iron_sword',
     'Espada de Ferro',
+    'Uma espada forjada em ferro maciço, equilibrada e confiável em batalha.',
     'long_sword',
     'weapon',
     { strength: 7 },
@@ -133,6 +135,7 @@ const combatGear: ReadonlyArray<
   [
     'weapon_steel_sword',
     'Espada de Aço',
+    'Uma lâmina de aço temperado com fio superior, digna de guerreiros experientes.',
     'steel_sword',
     'weapon',
     { strength: 9 },
@@ -141,6 +144,7 @@ const combatGear: ReadonlyArray<
   [
     'weapon_compound_bow',
     'Arco Composto',
+    'Um arco de curvatura precisa que combina força de impacto e disparos velozes.',
     'compound_bow',
     'weapon',
     { strength: 4, speed: 5 },
@@ -149,6 +153,7 @@ const combatGear: ReadonlyArray<
   [
     'armor_reinforced',
     'Armadura Reforçada',
+    'Couro espesso com reforços costurados que absorvem golpes sem pesar nos passos.',
     'leather_armor',
     'armor',
     { defense: 5 },
@@ -156,6 +161,7 @@ const combatGear: ReadonlyArray<
   [
     'cloak_explorer',
     'Capa do Explorador',
+    'Uma capa resistente de tecido e pele, feita para viagens longas e movimentos ágeis.',
     'adventure_cloak',
     'armor',
     { defense: 1.5, speed: 5 },
@@ -163,16 +169,25 @@ const combatGear: ReadonlyArray<
   [
     'armor_steel',
     'Armadura de Aço',
+    'Placas de aço polido de alta resistência, oferecendo defesa sólida ao custo de mobilidade.',
     'steel_armor',
     'armor',
     { defense: 12, speed: -4 },
   ],
 ]
 
-for (const [id, name, image, type, modifiers, masteryFamily] of combatGear)
+for (const [
+  id,
+  name,
+  description,
+  image,
+  type,
+  modifiers,
+  masteryFamily,
+] of combatGear)
   catalog.set(id, {
     name,
-    description: name + '.',
+    description,
     image: 'equipments/' + image,
     type,
     stackable: false,

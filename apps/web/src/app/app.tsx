@@ -24,6 +24,7 @@ import {
 } from '@/features/game/locations/location-api'
 import { CityEntrance } from '@/features/game/city-entrance'
 import { CityInterior } from '@/features/game/city-interior'
+import { MarketScreen } from '@/features/game/crafting/market-screen'
 import { GameScreen } from '@/features/game/game-screen'
 import { toast } from 'sonner'
 import { useFullscreen } from './use-fullscreen'
@@ -96,6 +97,17 @@ async function loadLocations({ request }: LoaderFunctionArgs) {
       getExploration(request.signal),
     ])
     return { ...catalog, position }
+  } catch (error) {
+    if (error instanceof LocationError && error.code === 'AUTH-06')
+      return redirect('/login')
+    throw error
+  }
+}
+
+async function loadCityAccess({ request }: LoaderFunctionArgs) {
+  try {
+    const position = await getExploration(request.signal)
+    return position.locationId ? redirect('/game/entrance') : null
   } catch (error) {
     if (error instanceof LocationError && error.code === 'AUTH-06')
       return redirect('/login')
@@ -197,17 +209,14 @@ export const routes: RouteObject[] = [
           },
           {
             path: 'city',
-            loader: async ({ request }) => {
-              try {
-                const position = await getExploration(request.signal)
-                return position.locationId ? redirect('/game/entrance') : null
-              } catch (error) {
-                if (error instanceof LocationError && error.code === 'AUTH-06')
-                  return redirect('/login')
-                throw error
-              }
-            },
+            loader: loadCityAccess,
             element: <CityInterior />,
+            errorElement: <SessionError report={reportLocationError} />,
+          },
+          {
+            path: 'city/market',
+            loader: loadCityAccess,
+            element: <MarketScreen />,
             errorElement: <SessionError report={reportLocationError} />,
           },
         ],
