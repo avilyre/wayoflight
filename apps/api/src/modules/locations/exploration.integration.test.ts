@@ -16,6 +16,12 @@ it('persists only adjacent movements and reconciles abandoned gathering', async 
       payload,
     })
   }
+  const malformed = await command('exploration/enter', {
+    ...start,
+    extra: true,
+  })
+  expect(malformed.statusCode).toBe(400)
+  expect(malformed.json().error.code).toBe('EXP-01')
   const entry = await command('exploration/enter', start)
   expect(entry.json()).toEqual({
     locationId,

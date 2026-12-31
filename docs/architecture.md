@@ -135,6 +135,7 @@ Send `gatheringId` to `POST /api/characters/me/gathering/stop` to close the batc
 | GAT-07 | 409    | Sequence skips an unconfirmed unit                |
 | GAT-08 | 500    | Gathering command failed                          |
 | GAT-09 | Client | Network failure                                   |
+| GAT-10 | 409    | Exploration position changed or batch is active   |
 
 The API also uses `AUTH-06` for expired sessions, `INV-01` for invalid quantities, `INV-03` for character or revision changes, and `INV-08` for a full backpack. Error toasts include the code. One item feedback overlay summarizes the confirmed gains when a batch ends, including partial gains. The game feedback queue accepts confirmed item grants from each operation and displays them alongside level-up feedback in arrival order.
 
@@ -245,10 +246,10 @@ Gathering start takes the area and exploration revision. Its resource must be pr
 
 Combat start takes the area and exploration revision and selects an eligible enemy uniformly. Replaying the start returns the same encounter. Gathering, combat, and travel exclude one another. A second page retains the current exploration position when it abandons the previous page's encounter. Defeat clears the stored position in the same transaction as health recovery.
 
-| Code   | HTTP | Meaning                                |
-| ------ | ---- | -------------------------------------- |
-| EXP-01 | 400  | Malformed exploration command          |
-| EXP-02 | 409  | Expected character or position changed |
-| EXP-03 | 403  | Location or connection unavailable     |
-| EXP-04 | 409  | Gathering or combat is active          |
-| EXP-05 | 500  | Exploration request failed             |
+| Code   | HTTP          | Meaning                                |
+| ------ | ------------- | -------------------------------------- |
+| EXP-01 | 400, 413, 415 | Malformed exploration command          |
+| EXP-02 | 409           | Expected character or position changed |
+| EXP-03 | 403           | Location or connection unavailable     |
+| EXP-04 | 409           | Gathering or combat is active          |
+| EXP-05 | 500           | Exploration request failed             |

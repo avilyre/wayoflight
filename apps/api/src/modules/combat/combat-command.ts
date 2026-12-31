@@ -180,6 +180,7 @@ async function startBattle(
     throw new CombatError('COM-05')
   const location = outdoorLocations.find(({ id }) => id === command.locationId)
   const area = location?.areas.find(({ id }) => id === command.areaId)
+  if (!location || !area?.enemyIds.length) throw new CombatError('COM-02')
   const position = await readPosition(client, row.id)
   if (
     position.locationId !== command.locationId ||
@@ -187,7 +188,6 @@ async function startBattle(
     position.revision !== command.explorationRevision
   )
     throw new CombatError('COM-05')
-  if (!location || !area?.enemyIds.length) throw new CombatError('COM-02')
   if (row.level < location.requiredLevel) throw new CombatError('COM-07')
   if (await activeGathering(client, row.id)) throw new CombatError('COM-05')
   const enemyId = area.enemyIds[randomInt(area.enemyIds.length)]!
@@ -197,7 +197,6 @@ async function startBattle(
     id: command.battleId,
     revision: 0,
     locationId: location.id,
-    areaId: area.id,
     enemyId,
     hp: enemy.stats.hp,
     searchUntil,

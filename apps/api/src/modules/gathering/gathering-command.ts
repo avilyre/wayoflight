@@ -98,9 +98,7 @@ export async function executeGathering(
         )
           throw new GatheringError('GAT-10')
         const area = location.areas.find(({ id }) => id === position.areaId)
-        const itemId = area?.resourcePoints.find(
-          ({ resourceId }) => resourceId === command.resourceId,
-        )?.resourceId
+        const itemId = area?.resourceIds.find((id) => id === command.resourceId)
         if (!itemId) throw new GatheringError('GAT-03')
         if (character.level < location.requiredLevel)
           throw new GatheringError('GAT-04')
@@ -112,12 +110,11 @@ export async function executeGathering(
         const {
           rows: [batch],
         } = await client.query<{ ready_at: Date }>(
-          `INSERT INTO character_gathering (character_id, id, item_id, target, revision, duration_ms, ready_at, location_id, area_id)
-           VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp() + $6::integer * interval '1 millisecond', $7, $8)
+          `INSERT INTO character_gathering (character_id, id, item_id, target, revision, duration_ms, ready_at)
+           VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp() + $6::integer * interval '1 millisecond')
            ON CONFLICT (character_id) DO UPDATE SET id = EXCLUDED.id, item_id = EXCLUDED.item_id,
              target = EXCLUDED.target, collected = 0, revision = EXCLUDED.revision,
-             duration_ms = EXCLUDED.duration_ms, ready_at = EXCLUDED.ready_at, stopped = false,
-             location_id = EXCLUDED.location_id, area_id = EXCLUDED.area_id
+             duration_ms = EXCLUDED.duration_ms, ready_at = EXCLUDED.ready_at, stopped = false
            RETURNING ready_at`,
           [
             character.id,
@@ -126,8 +123,6 @@ export async function executeGathering(
             command.quantity,
             command.revision,
             durationMs,
-            location.id,
-            command.areaId,
           ],
         )
         return {

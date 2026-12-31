@@ -44,8 +44,8 @@ it('validates the location, blocks early actions, and invalidates the old page',
     ...start,
     areaId: 'mine_deep',
   })
-  expect(wrong.statusCode).toBe(409)
-  expect(wrong.json().error.code).toBe('COM-05')
+  expect(wrong.statusCode).toBe(404)
+  expect(wrong.json().error.code).toBe('COM-02')
   expect((await post('combat/start', start)).json().battle.phase).toBe(
     'searching',
   )
@@ -278,9 +278,9 @@ it('blocks combat until gathering closes and preserves confirmed units', async (
   expect(
     (await post('gathering/collect', { gatheringId, sequence: 1 })).statusCode,
   ).toBe(200)
-  expect(
-    (await post('combat/start', { ...start, revision: 1 })).statusCode,
-  ).toBe(409)
+  const blocked = await post('combat/start', { ...start, revision: 1 })
+  expect(blocked.statusCode).toBe(409)
+  expect(blocked.json().error.code).toBe('COM-05')
   const stopped = await post('gathering/stop', { gatheringId })
   expect(stopped.statusCode).toBe(200)
   expect(stopped.json().collected).toBe(1)

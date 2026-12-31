@@ -6,5 +6,4 @@ CREATE TABLE character_exploration (
   CHECK ((location_id IS NULL) = (area_id IS NULL))
 );
 
-ALTER TABLE character_gathering ADD COLUMN location_id text, ADD COLUMN area_id text;
 UPDATE character_gathering SET stopped = true WHERE NOT stopped;

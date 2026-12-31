@@ -198,10 +198,17 @@ export const routes: RouteObject[] = [
           {
             path: 'city',
             loader: async ({ request }) => {
-              const position = await getExploration(request.signal)
-              return position.locationId ? redirect('/game/entrance') : null
+              try {
+                const position = await getExploration(request.signal)
+                return position.locationId ? redirect('/game/entrance') : null
+              } catch (error) {
+                if (error instanceof LocationError && error.code === 'AUTH-06')
+                  return redirect('/login')
+                throw error
+              }
             },
             element: <CityInterior />,
+            errorElement: <SessionError report={reportLocationError} />,
           },
         ],
         errorElement: <SessionError report={showCharacterError} />,

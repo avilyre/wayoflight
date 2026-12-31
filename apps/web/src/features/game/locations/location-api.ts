@@ -42,20 +42,13 @@ export interface Connection {
   id: string
   targetAreaId: string
   direction: 'forward' | 'back'
-  x: number
-  y: number
 }
 
 export interface ExplorationArea {
   id: string
   name: string
   image: string
-  resourcePoints: readonly {
-    id: string
-    resourceId: string
-    x: number
-    y: number
-  }[]
+  resourceIds: readonly string[]
   enemyIds: readonly string[]
   connections: readonly Connection[]
 }
@@ -73,7 +66,10 @@ async function explorationRequest(
   url: string,
   init: RequestInit,
 ): Promise<ExplorationPosition> {
-  const response = await fetch(url, init)
+  const response = await fetch(url, init).catch((error: unknown) => {
+    if (init.signal?.aborted) throw error
+    throw new LocationError('EXP-05')
+  })
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     throw new LocationError(body?.error?.code ?? 'EXP-05')

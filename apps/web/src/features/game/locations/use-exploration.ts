@@ -7,9 +7,19 @@ import {
   type ExplorationPosition,
 } from './location-api'
 
+const messages: Record<string, string> = {
+  'AUTH-06': 'Sua sessão expirou. Entre novamente.',
+  'EXP-01': 'Não foi possível validar o deslocamento.',
+  'EXP-02': 'Sua posição mudou. Atualizando o local.',
+  'EXP-03': 'Este caminho não está disponível no momento.',
+  'EXP-04': 'Conclua a atividade atual antes de mudar de área.',
+  'EXP-05': 'Não foi possível mudar de área.',
+}
+
 export function useExploration(
   initial: ExplorationPosition,
   characterId?: string,
+  onSessionExpired?: () => void,
 ) {
   const [local, setLocal] = useState<{
     initial: ExplorationPosition
@@ -46,7 +56,11 @@ export function useExploration(
       return true
     } catch (error) {
       const code = error instanceof LocationError ? error.code : 'EXP-05'
-      toast.error('Não foi possível mudar de área.', { description: code })
+      toast.error(messages[code] ?? messages['EXP-05'], { description: code })
+      if (code === 'AUTH-06') {
+        onSessionExpired?.()
+        return false
+      }
       await refresh().catch(() => undefined)
       return false
     } finally {

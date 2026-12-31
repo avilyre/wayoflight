@@ -62,11 +62,7 @@ export const outdoorLocations: readonly OutdoorLocationDefinition[] =
     ...location,
     entryAreaId: location.areas[0]!.id,
     resourceIds: [
-      ...new Set(
-        location.areas.flatMap((area) =>
-          area.resourcePoints.map((point) => point.resourceId),
-        ),
-      ),
+      ...new Set(location.areas.flatMap((area) => area.resourceIds)),
     ],
     enemyIds: [...new Set(location.areas.flatMap((area) => area.enemyIds))],
   }))

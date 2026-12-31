@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { useContext } from 'react'
-import { Link, useLoaderData } from 'react-router'
+import { Link, useLoaderData, useNavigate } from 'react-router'
 import { getGameImage } from '@/shared/lib/game-images'
 import { SectionLabel } from '@/shared/ui/section-label'
 import { city } from './city-content'
@@ -19,8 +19,11 @@ export function CityEntrance() {
     locations: readonly OutdoorLocation[]
     position: ExplorationPosition
   }
+  const navigate = useNavigate()
   const game = useContext(GamePlayerContext)
-  const exploration = useExploration(position, game?.player.id)
+  const exploration = useExploration(position, game?.player.id, () => {
+    void navigate('/login', { replace: true })
+  })
   const location = locations.find(
     ({ id }) => id === exploration.position.locationId,
   )
