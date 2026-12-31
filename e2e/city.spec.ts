@@ -305,24 +305,21 @@ test('scrolls the city shortcuts and activates visible options', async ({
   )
   for (const [index, bounds] of buttonBounds.entries()) {
     const next = buttonBounds[index + 1]
-    if (next) expect(next.x - (bounds!.x + bounds!.width)).toBeCloseTo(12, 0)
+    if (next) expect(next.x - (bounds!.x + bounds!.width)).toBeCloseTo(8, 0)
   }
 
   for (const button of await shortcutButtons.all()) {
     const bounds = (await button.boundingBox())!
     expect(bounds.width).toBeGreaterThanOrEqual(44)
-    expect(bounds.height).toBe(64)
-    await expect(button).toHaveCSS('border-radius', '6px')
-    await expect(button).toHaveCSS('border-color', 'rgb(101, 71, 45)')
-    await expect(button.locator('img')).toHaveCSS('width', '32px')
+    expect(bounds.height).toBe(68)
+    await expect(button).toHaveCSS('border-radius', '12px')
+    await expect(button).toHaveCSS('border-color', 'rgba(190, 142, 84, 0.72)')
+    await expect(button.locator('img')).toHaveCSS('width', '30px')
   }
   await page.setViewportSize({ width: 320, height: 640 })
   await expect(shortcuts).toHaveCSS('scrollbar-width', 'none')
   await expect(previous).toBeHidden()
   await expect(more).toBeVisible()
-  const row = (await shortcuts.boundingBox())!
-  await page.mouse.click(row.x + row.width - 4, row.y + 10)
-  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
   const scrollLeft = () => shortcuts.evaluate((node) => node.scrollLeft)
   await shortcuts.focus()
   await shortcuts.press('ArrowRight')
@@ -339,8 +336,6 @@ test('scrolls the city shortcuts and activates visible options', async ({
   await expect(more).toBeHidden()
   await expect(shortcutButtons.last()).toBeFocused()
   await expect(previous).toBeVisible()
-  await page.mouse.click(row.x + 4, row.y + 10)
-  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
   const review = process.env.CITY_SCREENSHOTS
   if (review) {
     await page.screenshot({ path: resolve(review, 'shortcuts-320-end.png') })

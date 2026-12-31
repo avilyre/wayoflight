@@ -52,7 +52,7 @@ test('creates, restores, cancels, and replaces a character', async ({
   ]) {
     await page.setViewportSize({ width, height })
     const frame = body.locator('..')
-    await expect(frame).toHaveCSS('overflow', 'hidden')
+    await expect(frame).toHaveCSS('overflow-y', 'clip')
     const window = (await frame.boundingBox())!
     const image = (await body.boundingBox())!
     expect(window.height).toBeCloseTo(Math.min(height * 0.51, 448), 0)

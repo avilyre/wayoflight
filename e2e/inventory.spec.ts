@@ -146,7 +146,7 @@ test('renders the inventory fixture and persists equipment across reloads', asyn
     const bounds = (await placeholder.boundingBox())!
     expect(bounds.width / (slotBounds.width - 2)).toBeCloseTo(0.6, 2)
     expect(bounds.height).toBeCloseTo(bounds.width, 1)
-    await expect(placeholder).toHaveCSS('color', 'rgb(150, 121, 95)')
+    await expect(placeholder).toHaveCSS('color', 'rgb(184, 155, 123)')
   }
   await capture(page, '01-inventario-inicial-320')
 
@@ -170,15 +170,15 @@ test('renders the inventory fixture and persists equipment across reloads', asyn
   const comparison = raised.locator('..')
   await expect(comparison.getByText('30', { exact: true })).toHaveCSS(
     'color',
-    'rgb(150, 121, 95)',
+    'rgb(184, 155, 123)',
   )
   await expect(comparison.locator('svg')).toHaveCSS(
     'color',
-    'rgb(150, 121, 95)',
+    'rgb(184, 155, 123)',
   )
   await expect(sword.getByText('30 (0)', { exact: true }).first()).toHaveCSS(
     'color',
-    'rgb(150, 121, 95)',
+    'rgb(184, 155, 123)',
   )
   await expect(
     sword.getByRole('heading', { name: /Bônus|Ao equipar|Ao desequipar/ }),
@@ -213,7 +213,7 @@ test('renders the inventory fixture and persists equipment across reloads', asyn
   await expect(neutral).toHaveCount(1)
   await expect(sword.getByText('30 (-3)', { exact: true })).toBeVisible()
   for (const attribute of await neutral.all()) {
-    await expect(attribute).toHaveCSS('color', 'rgb(150, 121, 95)')
+    await expect(attribute).toHaveCSS('color', 'rgb(184, 155, 123)')
   }
   await expect(sword.getByRole('button', { name: 'Descartar' })).toHaveCount(0)
   await capture(page, '05-espada-equipada-320')
