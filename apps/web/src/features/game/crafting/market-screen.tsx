@@ -10,7 +10,7 @@ import { indoorLocations } from '../city-content'
 import { ActivityOverlay } from '../feedback/activity-overlay'
 import { GamePlayerContext, type GamePlayer } from '../game-player'
 import { CraftItemDetail } from './craft-item-detail'
-import { categories, type CraftRecipe } from './crafting-api'
+import { categories } from './crafting-api'
 import { MarketSceneStage } from './market-scene-stage'
 import { useCrafting } from './use-crafting'
 
@@ -47,7 +47,6 @@ function MarketContent({ game }: { game: GamePlayer }) {
   const { catalog, fresh, loadError, reload, constructing, craft } =
     useCrafting(game)
   const [tab, setTab] = useState<CategoryId>('equipment')
-  const [selectedRecipeId, setSelectedRecipeId] = useState<string>()
   const [detailSelection, setDetailSelection] = useState<{
     recipeId: string
     trigger: HTMLButtonElement
@@ -55,24 +54,10 @@ function MarketContent({ game }: { game: GamePlayer }) {
   const [failedImage, setFailedImage] = useState(false)
   const [imageAttempt, retryImage] = useState(0)
 
-  const tabRecipes =
-    catalog?.recipes.filter((entry) => entry.category === tab) ?? []
-  const selectedRecipe = tabRecipes.find(({ id }) => id === selectedRecipeId)
   const detailRecipe = catalog?.recipes.find(
     ({ id }) => id === detailSelection?.recipeId,
   )
   const blocked = Boolean(constructing || detailSelection)
-
-  function handleTabChange(nextTab: string) {
-    setTab(nextTab as CategoryId)
-    setSelectedRecipeId(undefined)
-  }
-
-  function handleShelfSelect(recipe: CraftRecipe) {
-    setSelectedRecipeId((current) =>
-      current === recipe.id ? undefined : recipe.id,
-    )
-  }
 
   function closeDetail() {
     const trigger = detailSelection?.trigger
@@ -88,19 +73,15 @@ function MarketContent({ game }: { game: GamePlayer }) {
       <Tabs.Root
         className="exploration-layout flex h-dvh flex-col overflow-clip pb-[calc(var(--player-navbar-height)+var(--player-navbar-bottom)+0.5rem)]"
         value={tab}
-        onValueChange={handleTabChange}
+        onValueChange={(nextTab) => setTab(nextTab as CategoryId)}
       >
         <MarketSceneStage
           title={location.title}
           sceneImage={location.sceneImage}
           imageAttempt={imageAttempt}
-          tab={tab}
-          recipes={tabRecipes}
-          selectedRecipeId={selectedRecipe?.id}
           blocked={blocked}
           onImageError={() => setFailedImage(true)}
           onBack={() => void navigate('/game/city')}
-          onSelectRecipe={handleShelfSelect}
         />
 
         <div className="relative mx-3 flex min-h-0 min-w-0 flex-1 flex-col gap-2">
@@ -129,14 +110,15 @@ function MarketContent({ game }: { game: GamePlayer }) {
           </Tabs.List>
 
           {categories.map(([id]) => {
-            const isActive = id === tab
-            const hasResult = isActive && Boolean(selectedRecipe)
+            const categoryRecipes =
+              catalog?.recipes.filter((entry) => entry.category === id) ?? []
+            const hasItems = Boolean(catalog && categoryRecipes.length > 0)
             return (
               <Tabs.Content
                 key={id}
                 value={id}
                 className={
-                  hasResult
+                  hasItems
                     ? 'exploration-results'
                     : 'min-h-0 flex-1 content-center'
                 }
@@ -154,32 +136,30 @@ function MarketContent({ game }: { game: GamePlayer }) {
                   <div role="status" aria-label="Carregando receitas">
                     <ActivityDots />
                   </div>
-                ) : selectedRecipe && isActive ? (
+                ) : categoryRecipes.length > 0 ? (
                   <>
                     <ActivityHint>Toque para construir</ActivityHint>
                     <ul
                       role="list"
-                      aria-live="polite"
                       className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain"
                     >
-                      <li
-                        key={selectedRecipe.id}
-                        className="exploration-resource"
-                      >
-                        <ListEntry
-                          icon={itemArtwork(selectedRecipe.item.image)}
-                          title={selectedRecipe.item.name}
-                          description={selectedRecipe.item.description}
-                          opensDialog
-                          buttonProps={{ disabled: blocked }}
-                          onClick={(event) =>
-                            setDetailSelection({
-                              recipeId: selectedRecipe.id,
-                              trigger: event.currentTarget,
-                            })
-                          }
-                        />
-                      </li>
+                      {categoryRecipes.map((recipe) => (
+                        <li key={recipe.id} className="exploration-resource">
+                          <ListEntry
+                            icon={itemArtwork(recipe.item.image)}
+                            title={recipe.item.name}
+                            description={recipe.item.description}
+                            opensDialog
+                            buttonProps={{ disabled: blocked }}
+                            onClick={(event) =>
+                              setDetailSelection({
+                                recipeId: recipe.id,
+                                trigger: event.currentTarget,
+                              })
+                            }
+                          />
+                        </li>
+                      ))}
                     </ul>
                   </>
                 ) : (
@@ -189,9 +169,7 @@ function MarketContent({ game }: { game: GamePlayer }) {
                     tone="secondary"
                     className="px-4 py-5 text-center text-balance"
                   >
-                    {tabRecipes.length
-                      ? 'Toque em um item na bancada para ver os detalhes.'
-                      : 'Nenhuma receita disponível nesta categoria.'}
+                    Nenhuma receita disponível nesta categoria.
                   </Text>
                 )}
               </Tabs.Content>

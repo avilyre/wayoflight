@@ -81,42 +81,21 @@ test('builds equipment and a batch through the city blacksmith', async ({
     'Consumíveis',
   ])
 
-  const shelf = catalog.getByRole('region', { name: 'Itens na bancada' })
+  const list = catalog.getByRole('list')
+  await expect(catalog.getByText('Toque para construir')).toBeVisible()
   await expect(
-    catalog.getByText('Toque em um item na bancada para ver os detalhes.'),
-  ).toBeVisible()
-  await expect(
-    shelf.getByRole('button', { name: 'Espada Simples' }),
+    list.getByRole('button', { name: /Espada Simples/ }),
   ).toBeVisible()
   await capture('01-mercado')
 
-  // Paginate to Armadura Simples (page 3, index 8 in equipment)
-  const nextPage = catalog.getByRole('button', {
-    name: 'Próxima página da bancada',
-  })
-  await nextPage.click()
-  await nextPage.click()
-  await shelf.getByRole('button', { name: 'Armadura Simples' }).click()
-  await catalog
-    .getByRole('list')
-    .getByRole('button', { name: /Armadura Simples/ })
-    .click()
+  await list.getByRole('button', { name: /Armadura Simples/ }).click()
   const armor = page.getByRole('dialog', { name: 'Armadura Simples' })
   await expect(armor.getByText('0/2', { exact: true })).toBeVisible()
   await expect(armor.getByText('Materiais insuficientes.')).toHaveCount(0)
   await expect(armor.getByRole('button', { name: 'Construir' })).toBeDisabled()
   await armor.getByRole('button', { name: 'Voltar' }).click()
 
-  // Return to page 1 and craft Espada Simples
-  const prevPage = catalog.getByRole('button', {
-    name: 'Página anterior da bancada',
-  })
-  await prevPage.click()
-  await prevPage.click()
-  await shelf.getByRole('button', { name: 'Espada Simples' }).click()
-  const swordRow = catalog
-    .getByRole('list')
-    .getByRole('button', { name: /Espada Simples/ })
+  const swordRow = list.getByRole('button', { name: /Espada Simples/ })
   await expect(swordRow).toBeVisible()
   await swordRow.click()
   const sword = page.getByRole('dialog', { name: 'Espada Simples' })
@@ -189,7 +168,6 @@ test('builds equipment and a batch through the city blacksmith', async ({
   await expect(swordRow).toBeFocused()
 
   await catalog.getByRole('tab', { name: 'Materiais' }).click()
-  await shelf.getByRole('button', { name: 'Fibra' }).click()
   await catalog.getByRole('list').getByRole('button', { name: /Fibra/ }).click()
   const fiber = page.getByRole('dialog', { name: 'Fibra' })
   await fiber.getByRole('slider').press('End')

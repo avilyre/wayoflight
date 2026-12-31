@@ -182,7 +182,7 @@ function renderMarket(applyCharacter = vi.fn()) {
 }
 
 describe('MarketScreen', () => {
-  it('shows loading dots, renders empty initial selection, selects shelf items, paginates, and navigates back', async () => {
+  it('shows loading dots, renders all recipes per category tab, and navigates back', async () => {
     let resolveFetch!: (value: Response) => void
     vi.stubGlobal(
       'fetch',
@@ -211,88 +211,35 @@ describe('MarketScreen', () => {
       }),
     )
 
+    expect(await screen.findByText('Toque para construir')).toBeTruthy()
+    const equipmentList = screen.getByRole('list')
+    expect(within(equipmentList).getAllByRole('listitem')).toHaveLength(4)
+    expect(within(equipmentList).getByText('Espada Simples')).toBeTruthy()
     expect(
-      await screen.findByText(
-        'Toque em um item na bancada para ver os detalhes.',
-      ),
-    ).toBeTruthy()
-
-    const shelf = screen.getByRole('region', { name: 'Itens na bancada' })
-    const pages = shelf.querySelectorAll('[data-slot="market-shelf-page"]')
-    expect(pages).toHaveLength(2)
-    expect(
-      container.querySelectorAll('[data-slot="market-carousel-bullet"]'),
-    ).toHaveLength(2)
-
-    const prevButton = screen.getByRole('button', {
-      name: 'Página anterior da bancada',
-    })
-    const nextButton = screen.getByRole('button', {
-      name: 'Próxima página da bancada',
-    })
-    expect((prevButton as HTMLButtonElement).disabled).toBe(true)
-    expect((nextButton as HTMLButtonElement).disabled).toBe(false)
-
-    // Select an item on page 1
-    const swordShelfButton = within(shelf).getByRole('button', {
-      name: 'Espada Simples',
-    })
-    fireEvent.click(swordShelfButton)
-
-    expect(swordShelfButton.getAttribute('aria-pressed')).toBe('true')
-    expect(
-      swordShelfButton.querySelector('[data-slot="market-shelf-tooltip"]')
-        ?.textContent,
-    ).toBe('Espada Simples')
-    expect(screen.getByText('Toque para construir')).toBeTruthy()
-    const list = screen.getByRole('list')
-    expect(within(list).getByText('Espada Simples')).toBeTruthy()
-    expect(
-      within(list).getByText(
+      within(equipmentList).getByText(
         'Uma lâmina modesta, comum entre aventureiros iniciantes.',
       ),
     ).toBeTruthy()
+    expect(within(equipmentList).getByText('Armadura Simples')).toBeTruthy()
 
-    // Paginating keeps the selected item below the tabs
-    fireEvent.click(nextButton)
-    expect((prevButton as HTMLButtonElement).disabled).toBe(false)
-    expect((nextButton as HTMLButtonElement).disabled).toBe(true)
-    expect(
-      within(screen.getByRole('list')).getByText('Espada Simples'),
-    ).toBeTruthy()
-
-    // Clicking the selected item again deselects it
-    fireEvent.click(swordShelfButton)
-    expect(
-      screen.getByText('Toque em um item na bancada para ver os detalhes.'),
-    ).toBeTruthy()
-
-    // Switching tab to Materials (2 items -> 1 page, 1 bullet, disabled arrows)
-    fireEvent.click(swordShelfButton)
+    // Switch to Materials tab
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Materiais' }), {
       button: 0,
       ctrlKey: false,
     })
-    expect(
-      screen.getByText('Toque em um item na bancada para ver os detalhes.'),
-    ).toBeTruthy()
-    expect(
-      container.querySelectorAll('[data-slot="market-carousel-bullet"]'),
-    ).toHaveLength(1)
-    expect(
-      (
-        screen.getByRole('button', {
-          name: 'Página anterior da bancada',
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true)
-    expect(
-      (
-        screen.getByRole('button', {
-          name: 'Próxima página da bancada',
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true)
+    const materialsList = screen.getByRole('list')
+    expect(within(materialsList).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(materialsList).getByText('Fibra')).toBeTruthy()
+    expect(within(materialsList).getByText('Tecido')).toBeTruthy()
+
+    // Switch to Consumables tab
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Consumíveis' }), {
+      button: 0,
+      ctrlKey: false,
+    })
+    const consumablesList = screen.getByRole('list')
+    expect(within(consumablesList).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(consumablesList).getByText('Poção P')).toBeTruthy()
 
     // Back button returns to /game/city
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
@@ -300,7 +247,7 @@ describe('MarketScreen', () => {
     expect(router.state.location.pathname).toBe('/game/city')
   })
 
-  it('opens CraftItemDetail from the selected ListEntry and recovers from catalog load errors', async () => {
+  it('opens CraftItemDetail directly from the list and recovers from catalog load errors', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -325,15 +272,9 @@ describe('MarketScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
 
     await waitFor(() =>
-      expect(
-        screen.getByText('Toque em um item na bancada para ver os detalhes.'),
-      ).toBeTruthy(),
+      expect(screen.getByText('Toque para construir')).toBeTruthy(),
     )
 
-    const shelf = screen.getByRole('region', { name: 'Itens na bancada' })
-    fireEvent.click(
-      within(shelf).getByRole('button', { name: 'Espada Simples' }),
-    )
     fireEvent.click(
       within(screen.getByRole('list')).getByRole('button', {
         name: /Espada Simples/,

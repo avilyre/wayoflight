@@ -1,43 +1,33 @@
 import { resolveGameImage } from '@/shared/lib/game-images'
 import { BackButton } from '@/shared/ui/back-button'
 import { Text } from '@/shared/ui/text'
-import type { CraftRecipe } from './crafting-api'
-import { MarketShelfCarousel } from './market-shelf-carousel'
 
 export function MarketSceneStage({
   title,
   sceneImage,
   imageAttempt,
-  tab,
-  recipes,
-  selectedRecipeId,
   blocked,
   onImageError,
   onBack,
-  onSelectRecipe,
 }: {
   title: string
   sceneImage: string
   imageAttempt: number
-  tab: string
-  recipes: readonly CraftRecipe[]
-  selectedRecipeId?: string
   blocked: boolean
   onImageError: () => void
   onBack: () => void
-  onSelectRecipe: (recipe: CraftRecipe) => void
 }) {
   return (
-    <div className="exploration-scene market-stage relative isolate flex aspect-[4/5] max-h-[51dvh] shrink-0 flex-col bg-[var(--background)]">
+    <div className="exploration-scene relative isolate flex h-[34dvh] min-h-[13rem] max-h-[19rem] shrink-0 flex-col bg-[var(--background)]">
       <img
         key={imageAttempt}
         src={resolveGameImage(sceneImage)}
         alt=""
         onError={onImageError}
-        className="absolute inset-0 -z-20 size-full object-cover object-bottom"
+        className="absolute inset-0 -z-20 size-full object-cover object-top"
       />
       <div className="exploration-scrim pointer-events-none absolute inset-0 -z-10" />
-      <header className="relative px-14 pt-[max(2rem,env(safe-area-inset-top)+0.75rem)] text-center">
+      <header className="relative px-14 pt-[max(1.25rem,env(safe-area-inset-top)+0.5rem)] text-center">
         <div className="absolute left-3">
           <BackButton className="size-11" disabled={blocked} onBack={onBack} />
         </div>
@@ -45,13 +35,6 @@ export function MarketSceneStage({
           {title}
         </Text>
       </header>
-      <MarketShelfCarousel
-        key={tab}
-        recipes={recipes}
-        selectedRecipeId={selectedRecipeId}
-        disabled={blocked}
-        onSelect={onSelectRecipe}
-      />
     </div>
   )
 }
