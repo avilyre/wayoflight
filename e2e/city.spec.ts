@@ -427,6 +427,8 @@ test('explores every outdoor scene and restores position after refresh', async (
           .getByRole('button', { name: 'Avançar para ' + area })
           .click()
       await expect(scene.getByText(area, { exact: true })).toBeVisible()
+      const hint = scene.getByText('Toque em um indicador para ver o recurso.')
+      await expect(hint).toBeVisible()
       const points = scene.locator('button[aria-pressed]')
       await expect(points).toHaveCount(counts[index]!)
       const art = scene.locator('img').first()
@@ -450,13 +452,17 @@ test('explores every outdoor scene and restores position after refresh', async (
           }
         }
         await page.setViewportSize({ width: 375, height: 812 })
+        const back = scene.getByRole('button', { name: 'Voltar', exact: true })
+        expect((await back.boundingBox())!.y).toBeGreaterThanOrEqual(32)
         await points.first().click()
+        await expect(hint).toBeHidden()
         await expect(
-          scene.getByRole('button', { name: /Coletar/ }),
+          scene.getByRole('button', { name: 'Coletar', exact: true }),
         ).toBeVisible()
         await page.screenshot({ path: info.outputPath('resource.png') })
       }
       await scene.getByRole('tab', { name: 'Invasão' }).click()
+      await expect(hint).toBeHidden()
       await expect(points).toHaveCount(0)
       await expect(
         scene.getByRole('button', { name: 'Buscar inimigo' }),
@@ -540,7 +546,8 @@ test('collects manual resources, shows one result per batch and preserves gains 
       .click()
     await location
       .getByRole('button', {
-        name: 'Coletar ' + material.toLocaleLowerCase('pt-BR'),
+        name: 'Coletar',
+        exact: true,
       })
       .click()
     await expect(page.getByRole('dialog', { name: material })).toBeVisible()
@@ -551,7 +558,7 @@ test('collects manual resources, shows one result per batch and preserves gains 
   await outdoors.getByRole('button', { name: /^Jardim/ }).click()
   const garden = page.getByRole('region', { name: 'Jardim', exact: true })
   await garden.getByRole('button', { name: 'Folhas', exact: true }).click()
-  await garden.getByRole('button', { name: 'Coletar folhas' }).click()
+  await garden.getByRole('button', { name: 'Coletar', exact: true }).click()
   const modal = page.getByRole('dialog', { name: 'Folhas' })
   const review = process.env.CITY_SCREENSHOTS
   if (review) {
@@ -589,7 +596,7 @@ test('collects manual resources, shows one result per batch and preserves gains 
     await page.setViewportSize({ width: 375, height: 812 })
   }
   await page.keyboard.press('Escape')
-  const resource = garden.getByRole('button', { name: 'Coletar folhas' })
+  const resource = garden.getByRole('button', { name: 'Coletar', exact: true })
   await expect(resource).toBeFocused()
 
   await resource.click()
@@ -625,7 +632,7 @@ test('recovers a committed gathering unit after losing confirmation responses', 
   await page.getByRole('button', { name: /^Jardim / }).click()
   const garden = page.getByRole('region', { name: 'Jardim', exact: true })
   await garden.getByRole('button', { name: 'Folhas', exact: true }).click()
-  await garden.getByRole('button', { name: 'Coletar folhas' }).click()
+  await garden.getByRole('button', { name: 'Coletar', exact: true }).click()
   const modal = page.getByRole('dialog', { name: 'Folhas', exact: true })
   await modal.getByRole('slider').press('ArrowRight')
   let confirmations = 0

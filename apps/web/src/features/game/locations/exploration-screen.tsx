@@ -106,11 +106,9 @@ export function ExplorationScreen({
   }
 
   return (
-    <section
-      aria-label={location.name}
-      className="mx-auto min-h-svh max-w-lg pb-32"
-    >
+    <section aria-label={location.name} className="mx-auto max-w-lg">
       <Tabs.Root
+        className="flex min-h-svh flex-col pb-[calc(var(--player-navbar-height)+var(--player-navbar-bottom)+1rem)]"
         value={tab}
         onValueChange={(value) => {
           setTab(value)
@@ -119,7 +117,7 @@ export function ExplorationScreen({
       >
         <div
           key={area.id}
-          className="exploration-scene relative isolate aspect-[4/5] bg-[var(--background)]"
+          className="exploration-scene relative isolate aspect-[4/5] shrink-0 bg-[var(--background)]"
         >
           <img
             key={imageAttempt}
@@ -129,8 +127,8 @@ export function ExplorationScreen({
             className="absolute inset-0 -z-20 size-full object-cover"
           />
           <div className="exploration-scrim pointer-events-none absolute inset-0 -z-10" />
-          <header className="relative px-14 pt-7 text-center">
-            <div className="absolute left-3 top-3 [&_button]:size-11">
+          <header className="relative px-14 pt-[max(2rem,env(safe-area-inset-top)+0.75rem)] text-center">
+            <div className="absolute left-3 [&_button]:size-11">
               <BackButton
                 disabled={blocked}
                 onBack={() => void navigate(back?.id)}
@@ -258,7 +256,7 @@ export function ExplorationScreen({
             </Button>
           )}
         </div>
-        <div className="relative mx-3 space-y-4">
+        <div className="relative mx-3 flex flex-1 flex-col gap-4">
           <Tabs.List aria-label="Atividades do local">
             <Tabs.Trigger disabled={blocked} value="resources">
               Recursos
@@ -277,8 +275,11 @@ export function ExplorationScreen({
               Encerrar coleta anterior
             </Button>
           )}
-          <Tabs.Content value="resources">
-            {resource && (
+          <Tabs.Content
+            value="resources"
+            className={resource ? undefined : 'flex-1 content-center'}
+          >
+            {resource ? (
               <div className="space-y-4">
                 <ListEntry
                   icon={artwork(resource.image)}
@@ -290,9 +291,18 @@ export function ExplorationScreen({
                   disabled={blocked}
                   onClick={(event) => setTrigger(event.currentTarget)}
                 >
-                  Coletar {resource.name.toLocaleLowerCase('pt-BR')}
+                  Coletar
                 </Button>
               </div>
+            ) : (
+              <Text
+                as="p"
+                variant="body-sm"
+                tone="secondary"
+                className="px-4 py-5 text-center text-balance"
+              >
+                Toque em um indicador para ver o recurso.
+              </Text>
             )}
           </Tabs.Content>
           <Tabs.Content value="invasion">
