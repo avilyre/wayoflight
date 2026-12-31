@@ -61,15 +61,15 @@ export function MarketShelfCarousel({
   }
 
   return (
-    <div className="relative flex w-full flex-col items-center px-1.5 pb-2.5">
-      <div className="relative flex w-full items-center gap-0.5">
+    <div className="market-shelf-carousel">
+      <div className="market-shelf-row">
         <Button
           variant="ghost"
           size="icon"
           disabled={disabled || activePage <= 0}
           aria-label="Página anterior da bancada"
           onClick={() => goToPage(activePage - 1)}
-          className="z-10 size-8 shrink-0 rounded-full border border-[var(--border)]/45 bg-[var(--background)]/55 text-[var(--text-heading)] hover:border-[var(--gold-primary)] hover:bg-[var(--background)]/80 disabled:opacity-30"
+          className="market-shelf-arrow z-10 size-8 shrink-0 rounded-full border border-[var(--border)]/45 bg-[var(--background)]/55 text-[var(--text-heading)] hover:border-[var(--gold-primary)] hover:bg-[var(--background)]/80 disabled:opacity-30"
         >
           <ChevronLeft aria-hidden className="size-4" />
         </Button>
@@ -87,7 +87,7 @@ export function MarketShelfCarousel({
                 key={group.map((entry) => entry.id).join(',')}
                 data-slot="market-shelf-page"
                 data-page={pageIndex}
-                className="grid w-full shrink-0 snap-start grid-cols-3 items-end gap-2 px-1"
+                className="grid w-full shrink-0 snap-start grid-cols-3 items-end gap-1 px-0.5"
               >
                 {group.map((recipe, columnIndex) => {
                   const isSelected = recipe.id === selectedRecipeId
@@ -100,7 +100,7 @@ export function MarketShelfCarousel({
                       aria-label={recipe.item.name}
                       onClick={() => onSelect(recipe)}
                       className={cn(
-                        'group relative flex h-24 cursor-pointer flex-col items-center justify-end rounded-[var(--rounded)] px-1 pb-1 outline-none transition-transform focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60',
+                        'market-shelf-item group relative flex cursor-pointer flex-col items-center justify-end rounded-[var(--rounded)] px-0.5 pb-0.5 outline-none transition-transform focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60',
                         isSelected && 'z-10',
                       )}
                     >
@@ -121,18 +121,10 @@ export function MarketShelfCarousel({
                         src={getItemImage(recipe.item.image)}
                         alt=""
                         className={cn(
-                          'size-20 object-contain drop-shadow-[0_6px_8px_rgba(8,5,3,0.72)] motion-safe:transition-transform motion-safe:duration-200',
+                          'market-shelf-sprite motion-safe:transition-transform motion-safe:duration-200',
                           isSelected
-                            ? 'scale-108 brightness-110'
+                            ? 'market-shelf-sprite-selected'
                             : 'group-hover:scale-105',
-                        )}
-                      />
-                      <span
-                        aria-hidden="true"
-                        data-slot="market-shelf-ring"
-                        className={cn(
-                          'market-shelf-ring',
-                          isSelected && 'market-shelf-ring-selected',
                         )}
                       />
                     </button>
@@ -141,7 +133,10 @@ export function MarketShelfCarousel({
               </div>
             ))
           ) : (
-            <div className="h-24 w-full shrink-0" aria-hidden="true" />
+            <div
+              className="market-shelf-item w-full shrink-0"
+              aria-hidden="true"
+            />
           )}
         </div>
 
@@ -151,7 +146,7 @@ export function MarketShelfCarousel({
           disabled={disabled || activePage >= pageCount - 1}
           aria-label="Próxima página da bancada"
           onClick={() => goToPage(activePage + 1)}
-          className="z-10 size-8 shrink-0 rounded-full border border-[var(--border)]/45 bg-[var(--background)]/55 text-[var(--text-heading)] hover:border-[var(--gold-primary)] hover:bg-[var(--background)]/80 disabled:opacity-30"
+          className="market-shelf-arrow z-10 size-8 shrink-0 rounded-full border border-[var(--border)]/45 bg-[var(--background)]/55 text-[var(--text-heading)] hover:border-[var(--gold-primary)] hover:bg-[var(--background)]/80 disabled:opacity-30"
         >
           <ChevronRight aria-hidden className="size-4" />
         </Button>
@@ -160,7 +155,7 @@ export function MarketShelfCarousel({
       <div
         aria-hidden="true"
         data-slot="market-carousel-bullets"
-        className="mt-1 flex items-center justify-center gap-1.5"
+        className="market-shelf-bullets"
       >
         {Array.from({ length: pageCount }, (_, index) => (
           <span
