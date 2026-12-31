@@ -8,3 +8,28 @@
   padding-bottom: var(--city-scroll-end);
   scroll-padding-bottom: var(--city-scroll-end);
 }
+
+.exploration-scrim {
+  background: linear-gradient(
+    to bottom,
+    var(--background),
+    transparent 30%,
+    transparent 76%,
+    var(--background)
+  );
+}
+
+@keyframes exploration-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .exploration-scene {
+    animation: exploration-fade-in 300ms ease-out both;
+  }
+}

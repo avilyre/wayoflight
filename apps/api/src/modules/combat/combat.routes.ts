@@ -28,7 +28,8 @@ function parseCombat(kind: CombatCommand['kind'], body: Body): CombatCommand {
     characterId,
     revision,
     locationId,
-    enemyId,
+    areaId,
+    explorationRevision,
     action,
     entryId,
     quantity,
@@ -48,8 +49,9 @@ function parseCombat(kind: CombatCommand['kind'], body: Body): CombatCommand {
         id(characterId) &&
         integer(revision) &&
         key(locationId) &&
-        key(enemyId) &&
-        Object.keys(body).length === 6
+        key(areaId) &&
+        integer(explorationRevision) &&
+        Object.keys(body).length === 7
       )
         return {
           kind,
@@ -58,7 +60,8 @@ function parseCombat(kind: CombatCommand['kind'], body: Body): CombatCommand {
           characterId,
           revision,
           locationId,
-          enemyId,
+          areaId,
+          explorationRevision,
         }
       if (kind === 'action' && integer(revision)) {
         if (

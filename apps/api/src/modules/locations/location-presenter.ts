@@ -8,6 +8,8 @@ export function presentLocation({
   description,
   image,
   icon,
+  entryAreaId,
+  areas,
   resourceIds,
   enemyIds,
 }: OutdoorLocationDefinition) {
@@ -17,6 +19,8 @@ export function presentLocation({
     description,
     image,
     icon,
+    entryAreaId,
+    areas,
     resources: resourceIds.map((id) => {
       const { name, description, image } = materials[id]
       return { id, name, description, image }

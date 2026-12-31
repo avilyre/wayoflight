@@ -15,6 +15,7 @@ export interface SkillState {
 export interface Battle {
   id: string
   locationId: string
+  areaId?: string
   enemyId: keyof typeof enemies
   hp: number
   revision: number

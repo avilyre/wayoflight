@@ -17,6 +17,7 @@ const messages: Record<string, string> = {
   'GAT-06': 'O tempo de coleta ainda não terminou.',
   'GAT-07': 'O progresso da coleta foi alterado. Tente novamente.',
   'GAT-08': 'Não foi possível concluir a coleta.',
+  'GAT-10': 'O local mudou ou já existe uma coleta em andamento.',
   'GAT-09': 'Não foi possível conectar ao servidor.',
 }
 

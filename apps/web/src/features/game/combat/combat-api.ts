@@ -98,7 +98,8 @@ export type StartCommand = BattleCommand & {
   characterId: string
   revision: number
   locationId: string
-  enemyId: string
+  areaId: string
+  explorationRevision: number
 }
 
 export type OpenChestCommand = {

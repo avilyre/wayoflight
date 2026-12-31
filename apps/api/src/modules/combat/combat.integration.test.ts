@@ -9,7 +9,7 @@ vi.mock('node:crypto', async (importOriginal) => {
 
 const context = integrationContext()
 
-async function setup() {
+async function setup(areaId = 'garden_meadow') {
   const cookie = await context.signIn('fighter')
   const { character } = (await context.create(cookie, 'Fighter')).json()
   const pageId = randomUUID()
@@ -22,13 +22,18 @@ async function setup() {
       payload,
     })
   }
+  await context.pool.query(
+    'INSERT INTO character_exploration (character_id, location_id, area_id, revision) VALUES ($1, $2, $3, 1)',
+    [character.id, 'loc_oakhaven_garden', areaId],
+  )
   const start = {
     pageId,
     battleId,
     characterId: character.id,
     revision: character.inventoryRevision,
     locationId: 'loc_oakhaven_garden',
-    enemyId: 'enemy_slime',
+    areaId,
+    explorationRevision: 1,
   }
   return { post, start, cookie, token: { pageId, battleId }, character }
 }
@@ -37,10 +42,10 @@ it('validates the location, blocks early actions, and invalidates the old page',
   const { post, start, token } = await setup()
   const wrong = await post('combat/start', {
     ...start,
-    enemyId: 'enemy_king_goblin',
+    areaId: 'mine_deep',
   })
-  expect(wrong.statusCode).toBe(404)
-  expect(wrong.json().error.code).toBe('COM-02')
+  expect(wrong.statusCode).toBe(409)
+  expect(wrong.json().error.code).toBe('COM-05')
   expect((await post('combat/start', start)).json().battle.phase).toBe(
     'searching',
   )
@@ -58,8 +63,8 @@ it('validates the location, blocks early actions, and invalidates the old page',
 })
 
 it('commits a victory once, retains drops across page entry, and allows one claim per line', async () => {
-  const { post, start, token, character, cookie } = await setup()
-  await post('combat/start', { ...start, enemyId: 'enemy_king_slime' })
+  const { post, start, token, character, cookie } = await setup('garden_inner')
+  await post('combat/start', start)
   await context.pool.query(
     `UPDATE character_combat SET state = state || '{"hp": 1, "searchUntil": 0, "initiative": {"actor":"player","readyAt":0}}'::jsonb WHERE character_id = $1`,
     [character.id],
@@ -253,13 +258,15 @@ it('rejects synchronization when the battle has expired', async () => {
   expect(response.json().error.code).toBe('COM-03')
 })
 
-it('stops gathering when combat starts and preserves confirmed units', async () => {
+it('blocks combat until gathering closes and preserves confirmed units', async () => {
   const { post, start, character, cookie } = await setup()
   const created = await post('gathering/start', {
     characterId: character.id,
     revision: 0,
     locationId: start.locationId,
-    resourceId: 'mat_water',
+    areaId: start.areaId,
+    explorationRevision: start.explorationRevision,
+    resourceId: 'mat_leaves',
     quantity: 2,
   })
   expect(created.statusCode).toBe(200)
@@ -273,13 +280,16 @@ it('stops gathering when combat starts and preserves confirmed units', async () 
   ).toBe(200)
   expect(
     (await post('combat/start', { ...start, revision: 1 })).statusCode,
-  ).toBe(200)
+  ).toBe(409)
   const stopped = await post('gathering/stop', { gatheringId })
   expect(stopped.statusCode).toBe(200)
   expect(stopped.json().collected).toBe(1)
+  expect(
+    (await post('combat/start', { ...start, revision: 1 })).statusCode,
+  ).toBe(200)
   const read = await context.read(cookie)
   expect(read.json().character.inventory).toMatchObject([
-    { itemId: 'mat_water', quantity: 1 },
+    { itemId: 'mat_leaves', quantity: 1 },
   ])
 })
 

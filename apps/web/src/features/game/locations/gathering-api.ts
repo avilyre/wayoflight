@@ -37,6 +37,8 @@ export const gatheringApi = {
     characterId: string
     revision: number
     locationId: string
+    areaId: string
+    explorationRevision: number
     resourceId: string
     quantity: number
   }) =>
