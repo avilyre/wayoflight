@@ -427,10 +427,12 @@ test('explores every outdoor scene and restores position after refresh', async (
           .getByRole('button', { name: 'Avançar para ' + area })
           .click()
       await expect(scene.getByText(area, { exact: true })).toBeVisible()
-      const hint = scene.getByText('Toque em um indicador para ver o recurso.')
+      const hint = scene.getByText('Toque na lupa para buscar recursos.')
       await expect(hint).toBeVisible()
-      const points = scene.locator('button[aria-pressed]')
-      await expect(points).toHaveCount(counts[index]!)
+      const search = scene.getByRole('button', { name: 'Buscar recursos' })
+      const rows = scene.getByRole('tabpanel').getByRole('button')
+      await expect(rows).toHaveCount(0)
+      await expect(search).toBeVisible()
       const art = scene.locator('img').first()
       await expect
         .poll(() =>
@@ -442,8 +444,24 @@ test('explores every outdoor scene and restores position after refresh', async (
         for (const width of [320, 375, 390, 430, 1440]) {
           await page.setViewportSize({ width, height: 812 })
           const boxes = await Promise.all(
-            (await points.all()).map((point) => point.boundingBox()),
+            (await scene.locator('.exploration-scene button').all()).map(
+              (point) => point.boundingBox(),
+            ),
           )
+          const up = await scene
+            .getByRole('button', { name: 'Avançar para Clareira' })
+            .boundingBox()
+          const down = await scene
+            .getByRole('button', { name: 'Voltar aos arredores' })
+            .boundingBox()
+          const lens = await search.boundingBox()
+          expect(lens!.y + lens!.height / 2).toBeCloseTo(
+            (up!.y + up!.height + down!.y) / 2,
+            0,
+          )
+          for (const box of [up, down, lens]) {
+            expect(box!.x + box!.width / 2).toBeCloseTo(width / 2, 0)
+          }
           for (const box of boxes) {
             expect(box!.width).toBeGreaterThanOrEqual(44)
             expect(box!.height).toBeGreaterThanOrEqual(44)
@@ -452,35 +470,162 @@ test('explores every outdoor scene and restores position after refresh', async (
           }
         }
         await page.setViewportSize({ width: 375, height: 812 })
-        const back = scene.getByRole('button', { name: 'Voltar', exact: true })
-        expect((await back.boundingBox())!.y).toBeGreaterThanOrEqual(32)
-        await points.first().click()
-        await expect(hint).toBeHidden()
-        await expect(
-          scene.getByRole('button', { name: 'Coletar', exact: true }),
-        ).toBeVisible()
-        await page.screenshot({ path: info.outputPath('resource.png') })
       }
-      await scene.getByRole('tab', { name: 'Invasão' }).click()
+      await search.click()
       await expect(hint).toBeHidden()
-      await expect(points).toHaveCount(0)
+      await expect(rows).toHaveCount(counts[index]!)
+      if (area === 'Entrada da Floresta') {
+        await expect(scene.getByRole('listitem').first()).toHaveCSS(
+          'animation-name',
+          'none',
+        )
+        await expect(rows.last()).toBeInViewport({ ratio: 1 })
+        const lastRow = await rows.last().boundingBox()
+        const hud = await page
+          .getByRole('banner', { name: 'Painel do jogador' })
+          .boundingBox()
+        expect(lastRow!.y + lastRow!.height).toBeLessThanOrEqual(hud!.y)
+        await page.screenshot({ path: info.outputPath('resource.png') })
+        await search.click()
+        await expect(rows).toHaveCount(counts[index]!)
+      }
+      await scene.getByRole('tab', { name: 'Caçada' }).click()
+      await expect(hint).toBeHidden()
+      await expect(search).toBeHidden()
+      await expect(
+        scene.getByRole('tabpanel').getByRole('listitem').first(),
+      ).toBeVisible()
       await expect(
         scene.getByRole('button', { name: 'Buscar inimigo' }),
       ).toBeVisible()
       if (area === 'Entrada da Floresta')
-        await page.screenshot({ path: info.outputPath('invasion.png') })
+        await page.screenshot({
+          path: info.outputPath('hunting.png'),
+          animations: 'disabled',
+        })
       await scene.getByRole('tab', { name: 'Recursos' }).click()
+      await expect(rows).toHaveCount(counts[index]!)
     }
     await page.reload()
     await expect(scene.getByText(areas.at(-1)!, { exact: true })).toBeVisible()
     for (let index = areas.length - 1; index >= 0; index--) {
-      await scene.getByRole('button', { name: 'Voltar', exact: true }).click()
+      await scene
+        .getByRole('button', {
+          name: index
+            ? 'Retornar para ' + areas[index - 1]
+            : 'Voltar aos arredores',
+        })
+        .click()
       if (index)
         await expect(
           scene.getByText(areas[index - 1]!, { exact: true }),
         ).toBeVisible()
     }
     await expect(page.getByRole('region', { name: 'Arredores' })).toBeVisible()
+  }
+})
+
+test('reveals resources progressively even without artwork and travels while hunting', async ({
+  page,
+}) => {
+  await prepareCityPage(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await createCityPlayer(page)
+  await page.route('**/forest_entrance.webp', (route) => route.abort(), {
+    times: 1,
+  })
+  await page.goto('/game/entrance')
+  await page.getByRole('button', { name: /^Floresta / }).click()
+  const forest = page.getByRole('region', { name: 'Floresta', exact: true })
+  const retry = forest.getByRole('button', { name: 'Recarregar cenário' })
+  await expect(retry).toBeVisible()
+  const rows = forest.getByRole('tabpanel').getByRole('button')
+  const now = Date.now()
+  await page.clock.install({ time: now })
+  await page.clock.pauseAt(now + 10000)
+  const search = forest.getByRole('button', { name: 'Buscar recursos' })
+  await search.click()
+  await expect(search).toBeDisabled()
+  await expect(search).toHaveCSS('animation-name', 'pulse')
+  const loading = forest.getByRole('status', { name: 'Procurando recursos' })
+  await expect(loading).toBeVisible()
+  await expect(loading.locator('.activity-dot')).toHaveCount(3)
+  const hint = forest.getByText('Toque para coletar', { exact: true })
+  await expect(hint).toBeHidden()
+  await page.clock.runFor(999)
+  await expect(rows).toHaveCount(0)
+  await page.clock.runFor(1)
+  await expect(rows).toHaveCount(1)
+  await expect(loading).toBeHidden()
+  await expect(hint).toBeVisible()
+  const items = forest.getByRole('listitem')
+  await expect(items.first()).toHaveCSS('animation-name', 'exploration-fade-in')
+  await page.clock.runFor(1000)
+  await expect(rows).toHaveCount(2)
+  await expect(items.last()).toHaveCSS('animation-name', 'exploration-fade-in')
+  await expect(search).toBeDisabled()
+  await page.clock.runFor(1000)
+  await expect(rows).toHaveCount(3)
+  await expect(search).toBeEnabled()
+  await expect(search).toHaveCSS('animation-name', 'none')
+  await page.clock.resume()
+  await retry.click()
+  await expect(retry).toBeHidden()
+  await forest.getByRole('tab', { name: 'Caçada' }).click()
+  await expect(
+    forest.getByText('Toque na lupa para procurar', { exact: true }),
+  ).toBeVisible()
+  await forest.getByRole('button', { name: 'Avançar para Clareira' }).click()
+  await expect(
+    forest.getByRole('button', { name: 'Buscar inimigo' }),
+  ).toBeVisible()
+  const headerBack = forest.getByRole('button', { name: 'Voltar', exact: true })
+  await headerBack.click()
+  await expect(
+    forest.getByText('Entrada da Floresta', { exact: true }),
+  ).toBeVisible()
+  await forest.getByRole('tab', { name: 'Recursos' }).click()
+  await expect(rows).toHaveCount(0)
+  await search.click()
+  await expect(search).toBeDisabled()
+  await headerBack.click()
+  await expect(page.getByRole('region', { name: 'Arredores' })).toBeVisible()
+})
+
+test('scrolls only the outdoor lists on a short phone', async ({ page }) => {
+  await prepareCityPage(page)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await createCityPlayer(page)
+  await page.goto('/game/entrance')
+  await page.getByRole('button', { name: /^Floresta / }).click()
+  await page.getByRole('button', { name: 'Avançar para Clareira' }).click()
+  const forest = page.getByRole('region', { name: 'Floresta', exact: true })
+  const search = forest.getByRole('button', { name: 'Buscar recursos' })
+  await search.click()
+  const list = forest.getByRole('tabpanel').getByRole('list')
+  const tabs = forest.getByRole('tablist')
+  const header = forest.getByRole('heading')
+  for (const tab of ['Recursos', 'Caçada']) {
+    await forest.getByRole('tab', { name: tab }).click()
+    const initialTabs = await tabs.boundingBox()
+    const initialHeader = await header.boundingBox()
+    await list.hover()
+    await page.mouse.wheel(0, 600)
+    await expect
+      .poll(() => list.evaluate((node) => node.scrollTop))
+      .toBeGreaterThan(0)
+    await expect(list.getByRole('listitem').last()).toBeInViewport({
+      ratio: 0.95,
+    })
+    expect(await tabs.boundingBox()).toEqual(initialTabs)
+    expect(await header.boundingBox()).toEqual(initialHeader)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    ).toBe(568)
+    if (tab === 'Recursos') {
+      await search.click()
+      await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBe(0)
+    }
   }
 })
 
@@ -541,24 +686,21 @@ test('collects manual resources, shows one result per batch and preserves gains 
       .getByRole('button', { name: new RegExp('^' + place) })
       .click()
     const location = page.getByRole('region', { name: place, exact: true })
+    await location.getByRole('button', { name: 'Buscar recursos' }).click()
     await location
       .getByRole('button', { name: new RegExp('^' + material) })
       .click()
-    await location
-      .getByRole('button', {
-        name: 'Coletar',
-        exact: true,
-      })
-      .click()
     await expect(page.getByRole('dialog', { name: material })).toBeVisible()
     await page.keyboard.press('Escape')
-    await location.getByRole('button', { name: 'Voltar', exact: true }).click()
+    await location
+      .getByRole('button', { name: 'Voltar aos arredores', exact: true })
+      .click()
   }
 
   await outdoors.getByRole('button', { name: /^Jardim/ }).click()
   const garden = page.getByRole('region', { name: 'Jardim', exact: true })
-  await garden.getByRole('button', { name: 'Folhas', exact: true }).click()
-  await garden.getByRole('button', { name: 'Coletar', exact: true }).click()
+  await garden.getByRole('button', { name: 'Buscar recursos' }).click()
+  await garden.getByRole('button', { name: /^Folhas/ }).click()
   const modal = page.getByRole('dialog', { name: 'Folhas' })
   const review = process.env.CITY_SCREENSHOTS
   if (review) {
@@ -596,7 +738,7 @@ test('collects manual resources, shows one result per batch and preserves gains 
     await page.setViewportSize({ width: 375, height: 812 })
   }
   await page.keyboard.press('Escape')
-  const resource = garden.getByRole('button', { name: 'Coletar', exact: true })
+  const resource = garden.getByRole('button', { name: /^Folhas/ })
   await expect(resource).toBeFocused()
 
   await resource.click()
@@ -616,7 +758,9 @@ test('collects manual resources, shows one result per batch and preserves gains 
   await expect(partial).toHaveCount(0)
   const response = await page.request.get('/api/characters/me')
   const { character } = await response.json()
-  await garden.getByRole('button', { name: 'Voltar', exact: true }).click()
+  await garden
+    .getByRole('button', { name: 'Voltar aos arredores', exact: true })
+    .click()
   expect(character.experience).toBe(0)
   expect(character.inventory).toEqual([
     expect.objectContaining({ itemId: 'mat_leaves', quantity: 7 }),
@@ -631,8 +775,8 @@ test('recovers a committed gathering unit after losing confirmation responses', 
   await page.goto('/game/entrance')
   await page.getByRole('button', { name: /^Jardim / }).click()
   const garden = page.getByRole('region', { name: 'Jardim', exact: true })
-  await garden.getByRole('button', { name: 'Folhas', exact: true }).click()
-  await garden.getByRole('button', { name: 'Coletar', exact: true }).click()
+  await garden.getByRole('button', { name: 'Buscar recursos' }).click()
+  await garden.getByRole('button', { name: /^Folhas/ }).click()
   const modal = page.getByRole('dialog', { name: 'Folhas', exact: true })
   await modal.getByRole('slider').press('ArrowRight')
   let confirmations = 0
