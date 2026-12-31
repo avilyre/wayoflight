@@ -54,9 +54,9 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     exact: true,
   })
   const shortcuts = main.getByRole('region', { name: 'Opções da cidade' })
-  const cityArea = main.locator('.city-area')
-  const cityScroll = main.locator('.city-scroll')
-  const divider = cityScroll.locator('[data-slot=separator]')
+  const entranceScroll = main.locator('[data-city-entrance-scroll]')
+  const interiorScroll = main.locator('[data-city-interior-scroll]')
+  const divider = interiorScroll.locator('[data-slot=separator]')
   const heading = main.getByRole('heading', { name: 'Vila de Oakhaven' })
 
   for (const [width, height] of [
@@ -89,7 +89,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     const forest = outdoor.nth(1)
     expect(
       (await garden.boundingBox())?.y === (await forest.boundingBox())?.y,
-    ).toBe(width! >= 380)
+    ).toBe(width! >= 360)
 
     await reviewArea('entrance', width!)
     await expectLastCardAboveNavbar('entrance', width!, height!)
@@ -98,7 +98,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await expect(heading).toBeFocused()
     await expect(exit).toHaveAttribute('href', '/game/entrance')
     await expect(exit).toHaveCSS('height', '44px')
-    await expect(main.locator('.city-header').getByRole('link')).toHaveText(
+    await expect(main.locator('header').getByRole('link')).toHaveText(
       'Voltar aos arredores',
     )
     await expect(exit.locator('img')).toHaveAttribute(
@@ -134,22 +134,24 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     expect(marker.x + marker.width / 2).toBeCloseTo(box.x + box.width - 2, 0)
     await reviewArea('interior', width!)
     await expect(
-      cityScroll.getByRole('region', { name: 'Opções da cidade' }),
+      interiorScroll.getByRole('region', { name: 'Opções da cidade' }),
     ).toHaveCount(1)
     const shortcutRow = (await shortcuts.boundingBox())!
     const line = (await divider.boundingBox())!
-    const firstCard = (await cityScroll
+    const firstCard = (await interiorScroll
       .getByRole('article')
       .first()
       .boundingBox())!
-    const title = (await heading.boundingBox())!
     expect(line.y - (shortcutRow.y + shortcutRow.height)).toBeCloseTo(12, 0)
     expect(firstCard.y - (line.y + line.height)).toBeCloseTo(12, 0)
 
-    const scroller = height! <= 450 ? cityArea : cityScroll
-    const initialScrollTop = await scroller.evaluate((node) => node.scrollTop)
+    const initialScrollTop = await interiorScroll.evaluate(
+      (node) => node.scrollTop,
+    )
     await expectLastCardAboveNavbar('interior', width!, height!)
-    const finalScrollTop = await scroller.evaluate((node) => node.scrollTop)
+    const finalScrollTop = await interiorScroll.evaluate(
+      (node) => node.scrollTop,
+    )
     const scrollOffset = finalScrollTop - initialScrollTop
     if (height! <= 640) expect(scrollOffset).toBeGreaterThan(0)
     expect((await shortcuts.boundingBox())!.y).toBeCloseTo(
@@ -160,7 +162,6 @@ test('shows Oakhaven and navigates between both protected areas', async ({
       line.y - scrollOffset,
       0,
     )
-    if (height! > 450) expect(await heading.boundingBox()).toEqual(title)
 
     await navbar.getByRole('button', { name: 'Inventário' }).click()
     const inventory = page.getByRole('dialog', { name: 'Inventário' })
@@ -204,7 +205,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await expect(main.getByRole('link')).toHaveCount(1)
     await expect(main.getByRole('dialog')).toHaveCount(0)
     const art = main.locator('img[src^="/assets/city/"]')
-    await expect(art).toHaveCount(area === 'entrance' ? 5 : 4)
+    await expect(art).toHaveCount(5)
     for (const image of await art.all()) {
       await image.scrollIntoViewIfNeeded()
       await expect
@@ -216,7 +217,8 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBe(width)
-    for (const scroller of [cityArea, cityScroll]) {
+    const scrollers = area === 'entrance' ? [entranceScroll] : [interiorScroll]
+    for (const scroller of scrollers) {
       await scroller.evaluate((node) =>
         node.scrollTo({ top: 0, behavior: 'instant' }),
       )
@@ -236,7 +238,7 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     width: number,
     height: number,
   ) {
-    const scroller = height <= 450 ? cityArea : cityScroll
+    const scroller = area === 'entrance' ? entranceScroll : interiorScroll
     const last = (
       area === 'entrance'
         ? main.getByRole('region', { name: 'Arredores' }).getByRole('button')
@@ -303,24 +305,21 @@ test('scrolls the city shortcuts and activates visible options', async ({
   )
   for (const [index, bounds] of buttonBounds.entries()) {
     const next = buttonBounds[index + 1]
-    if (next) expect(next.x - (bounds!.x + bounds!.width)).toBeCloseTo(12, 0)
+    if (next) expect(next.x - (bounds!.x + bounds!.width)).toBeCloseTo(8, 0)
   }
 
   for (const button of await shortcutButtons.all()) {
     const bounds = (await button.boundingBox())!
     expect(bounds.width).toBeGreaterThanOrEqual(44)
-    expect(bounds.height).toBe(64)
-    await expect(button).toHaveCSS('border-radius', '6px')
-    await expect(button).toHaveCSS('border-color', 'rgb(101, 71, 45)')
-    await expect(button.locator('img')).toHaveCSS('width', '32px')
+    expect(bounds.height).toBe(68)
+    await expect(button).toHaveCSS('border-radius', '12px')
+    await expect(button).toHaveCSS('border-color', 'rgba(190, 142, 84, 0.72)')
+    await expect(button.locator('img')).toHaveCSS('width', '30px')
   }
   await page.setViewportSize({ width: 320, height: 640 })
   await expect(shortcuts).toHaveCSS('scrollbar-width', 'none')
   await expect(previous).toBeHidden()
   await expect(more).toBeVisible()
-  const row = (await shortcuts.boundingBox())!
-  await page.mouse.click(row.x + row.width - 4, row.y + 10)
-  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
   const scrollLeft = () => shortcuts.evaluate((node) => node.scrollLeft)
   await shortcuts.focus()
   await shortcuts.press('ArrowRight')
@@ -337,8 +336,6 @@ test('scrolls the city shortcuts and activates visible options', async ({
   await expect(more).toBeHidden()
   await expect(shortcutButtons.last()).toBeFocused()
   await expect(previous).toBeVisible()
-  await page.mouse.click(row.x + 4, row.y + 10)
-  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
   const review = process.env.CITY_SCREENSHOTS
   if (review) {
     await page.screenshot({ path: resolve(review, 'shortcuts-320-end.png') })
@@ -642,7 +639,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 
     await sheet.getByRole('button', { name: 'Voltar' }).click()
     await page.getByRole('link', { name: /^Entrar / }).click()
-    const city = page.locator('.city-area-interior .city-scroll')
+    const city = page.locator('[data-city-interior-scroll] .content-enter')
     await expect(city).toHaveCSS(
       'animation-name',
       animates ? 'content-enter' : 'none',

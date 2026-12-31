@@ -9,7 +9,6 @@ describe('character creation', () => {
     expect((await read(cookie)).json()).toEqual({ character: null })
     expect((await read(cookie, 'creation')).json()).toEqual({
       modelId: 'male-01',
-      initialAttributes: { strength: 30, defense: 30, speed: 30 },
       currentCharacterId: null,
     })
     const response = await create(cookie, 'Eldrin')

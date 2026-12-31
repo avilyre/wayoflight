@@ -10,7 +10,6 @@ export type { Character } from '@/shared/lib/character'
 
 export interface CreationConfig {
   modelId: string
-  initialAttributes: { strength: number; defense: number; speed: number }
   currentCharacterId: string | null
 }
 

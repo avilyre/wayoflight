@@ -75,18 +75,20 @@ test('registers, logs in, restores a session and logs out on mobile', async ({
     name: 'Continuar',
     exact: true,
   })
+  const createCard = page.getByRole('button', {
+    name: 'Criar Personagem',
+    exact: true,
+  })
   const newCharacter = page.getByRole('button', {
     name: 'Novo personagem',
     exact: true,
   })
   const logoutButton = page.getByRole('button', { name: 'Sair', exact: true })
   await expect(continueButton).toHaveCount(0)
-  await expect(newCharacter).toBeEnabled()
+  await expect(createCard).toBeEnabled()
+  await expect(newCharacter).toHaveCount(0)
   await expect(logoutButton).toBeEnabled()
-  await expect(newCharacter).toHaveCSS('height', '48px')
-  await expect(newCharacter).toHaveAttribute('data-variant', 'solid')
-  await expect(logoutButton).toHaveAttribute('data-variant', 'outline')
-  await expect(logoutButton).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(logoutButton).toHaveCSS('height', '56px')
   await capture(page, 'character-selection-mobile')
   await page.setViewportSize({ width: 1440, height: 900 })
   await capture(page, 'character-selection-desktop')

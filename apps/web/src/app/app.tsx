@@ -66,13 +66,13 @@ function CharacterMenu() {
   const { character } = useLoaderData() as { character: Character | null }
   return (
     <CharacterSelection
-      summary={
-        character && (
-          <CharacterSummary
-            character={character}
-            onPlay={() => void navigate('/game/entrance')}
-          />
-        )
+      hasCharacter={Boolean(character)}
+      card={
+        <CharacterSummary
+          character={character}
+          onPlay={() => void navigate('/game/entrance')}
+          onCreate={() => void navigate('/character-creation')}
+        />
       }
     />
   )
@@ -196,7 +196,6 @@ export const routes: RouteObject[] = [
         loader: protectedCharacterLoader(getCreationConfig),
         element: <CharacterCreation />,
         errorElement: <SessionError report={showCharacterError} />,
-        children: [{ path: 'details' }],
       },
     ],
   },

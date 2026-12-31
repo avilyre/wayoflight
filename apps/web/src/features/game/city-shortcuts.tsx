@@ -1,12 +1,17 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useId, type Ref } from 'react'
-import { cn } from '@/shared/lib/cn'
 import { toast } from 'sonner'
+import { getGameImage, type gameImages } from '@/shared/lib/game-images'
 import { Button } from '@/shared/ui/button'
-import { CityShortcutButton, type CityShortcut } from './city-shortcut-button'
 import { useCityShortcutScroll } from './use-city-shortcut-scroll'
 
-const shortcuts: CityShortcut[] = [
+type ShortcutItem = {
+  hasNotification?: boolean
+  name: string
+  image: (typeof gameImages.interface)[number]
+}
+
+const shortcuts: readonly ShortcutItem[] = [
   { name: 'Ranking', image: 'trophy' },
   { name: 'Eventos', image: 'event-calendar' },
   { name: 'Correio', image: 'mail', hasNotification: true },
@@ -34,7 +39,16 @@ export function CityShortcuts({
   const hasOverflow = canScrollBack || canScrollForward
 
   return (
-    <div className="relative -mt-1 min-w-0 has-[>:focus-visible]:outline-2 has-[>:focus-visible]:outline-[var(--ring)]">
+    <div className="flex min-w-0 items-center gap-2">
+      {canScrollBack && (
+        <ShortcutScrollArrow
+          ref={previousRef}
+          direction="back"
+          controls={scrollId}
+          onClick={() => scrollPage(-1)}
+        />
+      )}
+
       <div
         id={scrollId}
         ref={viewportRef}
@@ -43,41 +57,47 @@ export function CityShortcuts({
         tabIndex={hasOverflow ? 0 : undefined}
         data-scroll-back={canScrollBack || undefined}
         data-scroll-forward={canScrollForward || undefined}
-        className={cn(
-          'city-shortcuts-viewport overflow-x-auto pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-          hasOverflow && 'scroll-px-12',
-        )}
+        className="min-w-0 flex-1 overflow-x-auto pt-1.5 pr-1 pb-0.5 [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-[var(--ring)] [&::-webkit-scrollbar]:hidden"
         onFocus={revealFocusedShortcut}
         onKeyDown={scrollFromKeyboard}
       >
-        <div
-          ref={buttonsRef}
-          className="grid min-w-[22.5rem] grid-cols-5 gap-3"
-        >
+        <div ref={buttonsRef} className="grid min-w-[22rem] grid-cols-5 gap-2">
           {shortcuts.map((shortcut) => (
-            <CityShortcutButton
+            <button
               key={shortcut.image}
-              {...shortcut}
+              type="button"
+              aria-description={
+                shortcut.hasNotification ? 'Nova notificação' : undefined
+              }
               onClick={
                 shortcut.image === 'star'
                   ? onAchievements
                   : () =>
                       toast(shortcut.name, { style: { pointerEvents: 'none' } })
               }
-            />
+              className="relative flex h-[4.25rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--shortcut-radius)] border border-[var(--border)] bg-[var(--shortcut-bg)] px-0.5 py-1.5 text-[0.6875rem] font-medium text-[var(--text-primary)] outline-none transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--shortcut-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--ring)]/70 min-[420px]:text-xs"
+            >
+              <img
+                src={getGameImage('interface', shortcut.image)}
+                alt=""
+                className="size-7.5 shrink-0 object-contain"
+              />
+              <span className="max-w-full truncate leading-tight">
+                {shortcut.name}
+              </span>
+              {shortcut.hasNotification && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-1 -right-1 size-2.5 rounded-full bg-[var(--notification)]"
+                />
+              )}
+            </button>
           ))}
         </div>
       </div>
-      {canScrollBack && (
-        <CityShortcutScrollButton
-          ref={previousRef}
-          direction="back"
-          controls={scrollId}
-          onClick={() => scrollPage(-1)}
-        />
-      )}
+
       {canScrollForward && (
-        <CityShortcutScrollButton
+        <ShortcutScrollArrow
           ref={moreRef}
           direction="forward"
           controls={scrollId}
@@ -88,7 +108,7 @@ export function CityShortcuts({
   )
 }
 
-function CityShortcutScrollButton({
+function ShortcutScrollArrow({
   ref,
   direction,
   controls,
@@ -102,25 +122,19 @@ function CityShortcutScrollButton({
   const back = direction === 'back'
   const Icon = back ? ChevronLeft : ChevronRight
   return (
-    <div
-      className={cn(
-        'pointer-events-none absolute bottom-0 flex h-16 w-14 items-center',
-        back ? 'start-0' : 'end-0 justify-end',
-      )}
+    <Button
+      ref={ref}
+      type="button"
+      variant="outline"
+      size="icon"
+      aria-label={
+        back ? 'Ver opções anteriores da cidade' : 'Ver mais opções da cidade'
+      }
+      aria-controls={controls}
+      onClick={onClick}
+      className="mt-1 bg-[var(--shortcut-bg)] text-[var(--text-heading)] hover:bg-[var(--shortcut-bg-hover)]"
     >
-      <Button
-        ref={ref}
-        variant="outline"
-        size="icon"
-        className="pointer-events-auto"
-        aria-label={
-          back ? 'Ver opções anteriores da cidade' : 'Ver mais opções da cidade'
-        }
-        aria-controls={controls}
-        onClick={onClick}
-      >
-        <Icon aria-hidden="true" className="size-5" />
-      </Button>
-    </div>
+      <Icon aria-hidden="true" className="size-4.5" strokeWidth={2} />
+    </Button>
   )
 }

@@ -871,7 +871,7 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
   ).toBeVisible()
   for (const label of ['Nv. 5', 'Nv. 7']) {
     const level = lockedDetail.getByText(label, { exact: true })
-    await expect(level).toHaveCSS('color', 'rgb(198, 169, 137)')
+    await expect(level).toHaveCSS('color', 'rgb(203, 177, 147)')
     await expect(level).toHaveCSS('font-weight', '700')
   }
   await expect(
@@ -885,7 +885,7 @@ test('reviews masteries, uses a skill, and unlocks a second skill on victory', a
   ).toBeVisible()
   await expect(
     lockedDetail.getByText('Nv. 7: A redução sobe para 85%.', { exact: true }),
-  ).toHaveCSS('color', 'rgb(150, 121, 95)')
+  ).toHaveCSS('color', 'rgb(184, 155, 123)')
   const benefit = lockedDetail.getByText('75%', { exact: true })
   await expect(benefit).toHaveCSS('color', 'rgb(117, 154, 40)')
   await capture(page, 'mastery-skill-320')
@@ -1220,7 +1220,7 @@ test('shows skill and creature impacts at their targets and honors reduced motio
   const navbar = page.getByRole('banner', { name: 'Painel do jogador' })
   const received = battle.locator('[data-target="player"]')
 
-  const enemyDamageColor = 'rgb(231, 205, 180)'
+  const enemyDamageColor = 'rgb(235, 214, 188)'
   const playerDamageColor = 'rgb(248, 113, 113)'
   await attack.click()
   await expect(scene.locator('.combat-impact-number')).toHaveCSS(
