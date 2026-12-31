@@ -71,7 +71,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .exploration-scene {
+  .exploration-scene,
+  .exploration-resource {
     animation: exploration-fade-in 300ms ease-out both;
   }
 }

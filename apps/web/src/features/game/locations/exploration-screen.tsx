@@ -335,7 +335,7 @@ function OutdoorScene({
                 className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain"
               >
                 {resources.slice(0, visibleCount).map((resource) => (
-                  <li key={resource.id}>
+                  <li key={resource.id} className="exploration-resource">
                     <ListEntry
                       icon={artwork(resource.image)}
                       title={resource.name}

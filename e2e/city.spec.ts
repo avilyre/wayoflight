@@ -461,6 +461,10 @@ test('explores every outdoor scene and restores position after refresh', async (
       await expect(hint).toBeHidden()
       await expect(rows).toHaveCount(counts[index]!)
       if (area === 'Entrada da Floresta') {
+        await expect(scene.getByRole('listitem').first()).toHaveCSS(
+          'animation-name',
+          'none',
+        )
         const lastRow = await rows.last().boundingBox()
         const hud = await page
           .getByRole('banner', { name: 'Painel do jogador' })
@@ -533,8 +537,11 @@ test('reveals resources progressively even without artwork and travels while hun
   await expect(rows).toHaveCount(0)
   await page.clock.runFor(1)
   await expect(rows).toHaveCount(1)
+  const items = forest.getByRole('listitem')
+  await expect(items.first()).toHaveCSS('animation-name', 'exploration-fade-in')
   await page.clock.runFor(1000)
   await expect(rows).toHaveCount(2)
+  await expect(items.last()).toHaveCSS('animation-name', 'exploration-fade-in')
   await expect(search).toBeDisabled()
   await page.clock.runFor(1000)
   await expect(rows).toHaveCount(3)

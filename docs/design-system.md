@@ -60,7 +60,7 @@ Outdoor cards open an illustrated scene. Center the forward arrow below the head
 
 Keep the scene, tabs, instructions and player bar stationary. Only the resource and enemy lists scroll vertically.
 
-In Recursos, one free search reveals the area's resources in order at one-second intervals, including the first item. The magnifier is disabled and pulses until the last result appears. Reduced motion shows all results immediately without a pulse. Each pill-shaped `ListEntry` opens the quantity dialog. Further searches scroll to the results. Keep them through tab changes and collection until the player leaves the area.
+In Recursos, one free search reveals the area's resources in order at one-second intervals, including the first item. Each new resource fades in over 300 ms. The magnifier is disabled and pulses until the last result appears. Reduced motion shows all results immediately without a pulse. Each pill-shaped `ListEntry` opens the quantity dialog. Further searches scroll to the results. Keep them through tab changes and collection until the player leaves the area.
 
 Active tab content uses the same 360 ms entrance animation as the city interior. The content fades in while moving up and scaling to its final size on first display and each tab change. The tab bar stays in place. The animation respects the user's reduced-motion preference.
 
