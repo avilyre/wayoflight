@@ -13,11 +13,15 @@ const circumference = 2 * Math.PI * radius
 
 export function ResourceCollectionModal({
   locationId,
+  areaId,
+  explorationRevision,
   resource,
   trigger,
   onClose,
 }: {
   locationId: string
+  areaId: string
+  explorationRevision: number
   resource: LocationResource
   trigger: HTMLButtonElement
   onClose: () => void
@@ -36,6 +40,8 @@ export function ResourceCollectionModal({
 
   const collection = useResourceCollection(
     locationId,
+    areaId,
+    explorationRevision,
     resource.id,
     close,
     trigger,

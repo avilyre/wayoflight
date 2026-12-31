@@ -1,3 +1,4 @@
+import { outdoorAreas, type ExplorationArea } from './exploration-catalog.js'
 import type { enemies } from '../enemies/enemy-catalog.js'
 import type { materials } from '../items/material-catalog.js'
 
@@ -9,11 +10,13 @@ export interface OutdoorLocationDefinition {
   image: string
   icon?: string
   requiredLevel: number
+  areas: readonly ExplorationArea[]
   resourceIds: readonly (keyof typeof materials)[]
+  entryAreaId: string
   enemyIds: readonly (keyof typeof enemies)[]
 }
 
-export const outdoorLocations: readonly OutdoorLocationDefinition[] = [
+const locations = [
   {
     id: 'loc_oakhaven_garden',
     cityId: 'city_oakhaven',
@@ -22,15 +25,7 @@ export const outdoorLocations: readonly OutdoorLocationDefinition[] = [
     image: 'city/garden',
     icon: 'interface/search_grass',
     requiredLevel: 1,
-    resourceIds: [
-      'mat_leaves',
-      'mat_water',
-      'mat_wood',
-      'mat_stone',
-      'mat_flax',
-      'mat_flower',
-    ],
-    enemyIds: ['enemy_slime', 'enemy_wolf', 'enemy_king_slime'],
+    areas: outdoorAreas.garden,
   },
   {
     id: 'loc_oakhaven_forest',
@@ -40,8 +35,7 @@ export const outdoorLocations: readonly OutdoorLocationDefinition[] = [
     image: 'city/forest',
     icon: 'interface/forest',
     requiredLevel: 1,
-    resourceIds: ['mat_wood_trunk', 'mat_stone', 'mat_flax'],
-    enemyIds: ['enemy_wild_wolf', 'enemy_bee', 'enemy_king_wolf'],
+    areas: outdoorAreas.forest,
   },
   {
     id: 'loc_dunmore_mine',
@@ -50,8 +44,7 @@ export const outdoorLocations: readonly OutdoorLocationDefinition[] = [
     description: 'Um lugar escuro e perigoso.',
     image: 'city/mine',
     requiredLevel: 1,
-    resourceIds: ['mat_iron_ore', 'mat_gold_ore', 'mat_stone'],
-    enemyIds: ['enemy_goblin', 'enemy_king_goblin'],
+    areas: outdoorAreas.mine,
   },
   {
     id: 'loc_dunmore_ruins',
@@ -60,7 +53,16 @@ export const outdoorLocations: readonly OutdoorLocationDefinition[] = [
     description: 'Um lugar cheio de perigos',
     image: 'city/ruins',
     requiredLevel: 1,
-    resourceIds: ['mat_bone', 'mat_stone'],
-    enemyIds: ['enemy_skeleton', 'enemy_bandit', 'enemy_king_skull'],
+    areas: outdoorAreas.ruins,
   },
 ]
+
+export const outdoorLocations: readonly OutdoorLocationDefinition[] =
+  locations.map((location) => ({
+    ...location,
+    entryAreaId: location.areas[0]!.id,
+    resourceIds: [
+      ...new Set(location.areas.flatMap((area) => area.resourceIds)),
+    ],
+    enemyIds: [...new Set(location.areas.flatMap((area) => area.enemyIds))],
+  }))

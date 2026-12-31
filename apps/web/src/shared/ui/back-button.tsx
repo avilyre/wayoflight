@@ -5,10 +5,12 @@ import { Button } from './button'
 export function BackButton({
   onBack,
   disabled,
+  className,
   ref,
 }: {
   onBack: () => void
   disabled?: boolean
+  className?: string
   ref?: Ref<HTMLButtonElement>
 }) {
   return (
@@ -16,6 +18,7 @@ export function BackButton({
       ref={ref}
       variant="outline"
       size="icon-lg"
+      className={className}
       aria-label="Voltar"
       disabled={disabled}
       onClick={onBack}

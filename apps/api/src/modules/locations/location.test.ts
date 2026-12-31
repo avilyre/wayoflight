@@ -91,3 +91,20 @@ it.each([200, 401, 500])(
     }
   },
 )
+
+it('provides eleven reachable scenes and thirty area resource entries', () => {
+  const areas = outdoorLocations.flatMap((location) => location.areas)
+  expect(areas).toHaveLength(11)
+  expect(areas.flatMap((area) => area.resourceIds)).toHaveLength(30)
+  expect(new Set(areas.map((area) => area.image)).size).toBe(11)
+  for (const location of outdoorLocations) {
+    expect(location.entryAreaId).toBe(location.areas[0]?.id)
+    for (const [index, area] of location.areas.entries()) {
+      expect(area.connections.map(({ targetAreaId }) => targetAreaId)).toEqual(
+        [location.areas[index - 1]?.id, location.areas[index + 1]?.id].filter(
+          Boolean,
+        ),
+      )
+    }
+  }
+})

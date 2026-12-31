@@ -2,7 +2,8 @@ import { createContext } from 'react'
 
 export type Encounter = {
   locationId: string
-  enemyId: string
+  areaId: string
+  explorationRevision: number
   sceneImage: string
   sceneName: string
   trigger: HTMLElement

@@ -19,6 +19,8 @@ function wait(ms: number, signal: AbortSignal) {
 
 export function useResourceCollection(
   locationId: string,
+  areaId: string,
+  explorationRevision: number,
   resourceId: string,
   onClose: () => void,
   trigger: HTMLElement,
@@ -72,6 +74,8 @@ export function useResourceCollection(
         characterId: game.player.id,
         revision: game.player.inventoryRevision,
         locationId,
+        areaId,
+        explorationRevision,
         resourceId,
         quantity,
       })

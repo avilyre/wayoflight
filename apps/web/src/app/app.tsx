@@ -10,6 +10,7 @@ import {
   Outlet,
   useLoaderData,
   useNavigate,
+  useRevalidator,
   redirect,
   type LoaderFunctionArgs,
   RouterProvider,
@@ -18,6 +19,7 @@ import {
 import { useLogout } from '@/features/auth/use-logout'
 import {
   getLocations,
+  getExploration,
   LocationError,
 } from '@/features/game/locations/location-api'
 import { CityEntrance } from '@/features/game/city-entrance'
@@ -89,7 +91,11 @@ const loadGame = protectedCharacterLoader(async (signal) => {
 
 async function loadLocations({ request }: LoaderFunctionArgs) {
   try {
-    return await getLocations(request.signal)
+    const [catalog, position] = await Promise.all([
+      getLocations(request.signal),
+      getExploration(request.signal),
+    ])
+    return { ...catalog, position }
   } catch (error) {
     if (error instanceof LocationError && error.code === 'AUTH-06')
       return redirect('/login')
@@ -108,6 +114,7 @@ function GameRoute() {
     achievements: AchievementState
   }
   const navigate = useNavigate()
+  const revalidator = useRevalidator()
   const { busy, error, logout } = useLogout({ inlineError: true })
   return (
     <GameScreen
@@ -145,6 +152,7 @@ function GameRoute() {
       onCombatExit={() => {
         if (window.location.pathname !== '/game/entrance')
           void navigate('/game/entrance', { replace: true })
+        else void revalidator.revalidate()
       }}
       onSessionExpired={() => void navigate('/login', { replace: true })}
       onMenu={() => void navigate('/character-selection')}
@@ -187,7 +195,21 @@ export const routes: RouteObject[] = [
             element: <CityEntrance />,
             errorElement: <SessionError report={reportLocationError} />,
           },
-          { path: 'city', element: <CityInterior /> },
+          {
+            path: 'city',
+            loader: async ({ request }) => {
+              try {
+                const position = await getExploration(request.signal)
+                return position.locationId ? redirect('/game/entrance') : null
+              } catch (error) {
+                if (error instanceof LocationError && error.code === 'AUTH-06')
+                  return redirect('/login')
+                throw error
+              }
+            },
+            element: <CityInterior />,
+            errorElement: <SessionError report={reportLocationError} />,
+          },
         ],
         errorElement: <SessionError report={showCharacterError} />,
       },

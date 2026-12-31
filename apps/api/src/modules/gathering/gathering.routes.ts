@@ -17,9 +17,21 @@ function parseCommand(action: 'start' | 'collect' | 'stop', input: unknown) {
   const body = input as Record<string, unknown>
   const size = Object.keys(body).length
   if (action === 'start') {
-    const { characterId, revision, locationId, resourceId, quantity } = body
+    const {
+      characterId,
+      revision,
+      locationId,
+      areaId,
+      explorationRevision,
+      resourceId,
+      quantity,
+    } = body
     if (
-      size !== 5 ||
+      size !== 7 ||
+      typeof areaId !== 'string' ||
+      typeof explorationRevision !== 'number' ||
+      !Number.isSafeInteger(explorationRevision) ||
+      explorationRevision < 0 ||
       typeof characterId !== 'string' ||
       !uuidPattern.test(characterId) ||
       typeof revision !== 'number' ||
@@ -30,7 +42,16 @@ function parseCommand(action: 'start' | 'collect' | 'stop', input: unknown) {
     )
       return null
     if (!validUnit(quantity)) throw new InventoryError('INV-01')
-    return { action, characterId, revision, locationId, resourceId, quantity }
+    return {
+      action,
+      characterId,
+      revision,
+      locationId,
+      areaId,
+      explorationRevision,
+      resourceId,
+      quantity,
+    }
   }
   const { gatheringId, sequence } = body
   if (typeof gatheringId !== 'string' || !uuidPattern.test(gatheringId))

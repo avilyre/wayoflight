@@ -24,10 +24,16 @@ it('validates gathering commands and grants each elapsed unit at most once', asy
     expect(result.json().error.code).toBe(code)
     return result.json()
   }
+  await pool.query(
+    'INSERT INTO character_exploration (character_id, location_id, area_id, revision) VALUES ($1, $2, $3, 1)',
+    [character.id, 'loc_oakhaven_garden', 'garden_pond'],
+  )
   const start = {
     characterId: character.id,
     revision: 0,
     locationId: 'loc_oakhaven_garden',
+    areaId: 'garden_pond',
+    explorationRevision: 1,
     resourceId: 'mat_water',
     quantity: 3,
   }
@@ -114,10 +120,16 @@ it('allows gathering into an existing stack with a full backpack and rolls back 
       payload,
     })
   }
+  await pool.query(
+    'INSERT INTO character_exploration (character_id, location_id, area_id, revision) VALUES ($1, $2, $3, 1)',
+    [character.id, 'loc_dunmore_ruins', 'ruins_courtyard'],
+  )
   const request = {
     characterId: character.id,
     revision: 0,
     locationId: 'loc_dunmore_ruins',
+    areaId: 'ruins_courtyard',
+    explorationRevision: 1,
     quantity: 1,
   }
   const full = await command('start', { ...request, resourceId: 'mat_bone' })

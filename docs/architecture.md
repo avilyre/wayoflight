@@ -87,7 +87,7 @@ Use the Button loading state for pending requests. It displays a centered spinne
 
 ## Database readiness
 
-`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, `characters` (including `inventory_revision` and `achievements_revision`), `character_items`, `character_gathering`, `character_combat`, `character_rewards`, `character_achievements`, `character_achievement_slots`, and `character_masteries`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
+`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, `characters` (including `inventory_revision` and `achievements_revision`), `character_items`, `character_gathering`, `character_combat`, `character_rewards`, `character_achievements`, `character_achievement_slots`, `character_masteries`, and `character_exploration`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
 
 ## Inventory
 
@@ -118,11 +118,11 @@ Each star grants 1 XP. The authoritative character rules require 20 × the curre
 
 ## Resource gathering
 
-Use `POST /api/characters/me/gathering/start` with `characterId`, `revision`, `locationId`, `resourceId` and integer `quantity` from 1 to 10. The API returns `gatheringId` `durationMs` and `readyAt`. Every listed resource can be collected manually at one second per point of effort.
+Use `POST /api/characters/me/gathering/start` with `characterId`, `revision`, `locationId`, `areaId`, `explorationRevision`, `resourceId` and integer `quantity` from 1 to 10. The API returns `gatheringId` `durationMs` and `readyAt`. Every listed resource can be collected manually at one second per point of effort.
 
 Send `gatheringId` and the one-based `sequence` to `POST /api/characters/me/gathering/collect`. A success returns `character`, `acquired`, `collected` and `nextInMs`, which is null when the batch is complete. The API checks elapsed time against PostgreSQL and atomically grants one unit using the locked inventory transaction. Repeating an accepted sequence returns its acquisition and the current character snapshot with no additional grant. The UI reads the cumulative count so repeated responses cannot inflate the feedback quantity. An early confirmation includes `remainingMs` so the UI can wait and try again.
 
-Send `gatheringId` to `POST /api/characters/me/gathering/stop` to close the batch and receive the current character snapshot, cumulative `collected` count, and cumulative `acquired` item. The item is null when no units were granted. Starting a new batch replaces the previous batch. The server grants items only when it accepts a unit confirmation. Gathering leaves experience unchanged.
+Send `gatheringId` to `POST /api/characters/me/gathering/stop` to close the batch and receive the current character snapshot, cumulative `collected` count, and cumulative `acquired` item. The item is null when no units were granted. Starting a batch requires the previous batch to be closed, completed, or expired. The server grants items only when it accepts a unit confirmation. Gathering leaves experience unchanged.
 
 | Code   | HTTP   | Meaning                                           |
 | ------ | ------ | ------------------------------------------------- |
@@ -135,14 +135,15 @@ Send `gatheringId` to `POST /api/characters/me/gathering/stop` to close the batc
 | GAT-07 | 409    | Sequence skips an unconfirmed unit                |
 | GAT-08 | 500    | Gathering command failed                          |
 | GAT-09 | Client | Network failure                                   |
+| GAT-10 | 409    | Exploration position changed or batch is active   |
 
 The API also uses `AUTH-06` for expired sessions, `INV-01` for invalid quantities, `INV-03` for character or revision changes, and `INV-08` for a full backpack. Error toasts include the code. One item feedback overlay summarizes the confirmed gains when a batch ends, including partial gains. The game feedback queue accepts confirmed item grants from each operation and displays them alongside level-up feedback in arrival order.
 
 ## Outdoor combat and rewards
 
-The location catalog provides the available encounters. Under the same account lock as inventory and gathering, combat validates membership, character revision and required level. Starting a fight stops gathering while preserving confirmed units. The API owns fractional HP, initiative, attack timing and all rolls. The client interpolates the initiative markers from server timestamps. Cosmetic animations never affect combat. Turn snapshots carry the enemy ID and an optional event with the actual damage, individual skill hits, and optional defense, upgrade, or strengthening flags. A defeat response carries the fatal damage before health recovery. The client deduplicates effects by battle and revision or terminal result.
+The location catalog provides the available encounters. Under the same account lock as inventory and gathering, combat validates membership, character revision and required level. Starting a fight requires any active gathering batch to end first. The API owns fractional HP, initiative, attack timing and all rolls. The client interpolates the initiative markers from server timestamps. Cosmetic animations never affect combat. Turn snapshots carry the enemy ID and an optional event with the actual damage, individual skill hits, and optional defense, upgrade, or strengthening flags. A defeat response carries the fatal damage before health recovery. The client deduplicates effects by battle and revision or terminal result.
 
-Combat commands live under `/api/characters/me/combat`. Send a page UUID with each battle command and a battle UUID for `start`, `sync`, `action` and `abort`. Starting requires the location, enemy, character ID and character revision. Actions require the current battle revision and an intent of `attack`, `flee`, `use` or `skill`. Consumption also requires an inventory entry ID and quantity and uses the normal healing and XP rules. An accepted turn increments the battle revision. A terminal result removes the battle in the same transaction as its effects on the character.
+Combat commands live under `/api/characters/me/combat`. Send a page UUID with each battle command and a battle UUID for `start`, `sync`, `action` and `abort`. Starting requires the location, area, character ID, character revision, and exploration revision. Actions require the current battle revision and an intent of `attack`, `flee`, `use` or `skill`. Consumption also requires an inventory entry ID and quantity and uses the normal healing and XP rules. An accepted turn increments the battle revision. A terminal result removes the battle in the same transaction as its effects on the character.
 
 The application calls `enter` with a fresh page UUID when entering the game. It invalidates an encounter from another page. The API treats a battle as expired after 45 seconds without an accepted command. The client synchronizes at action deadlines and every ten seconds while waiting for input. It attempts to abort on page exit. On the same page, a connection interruption triggers a fresh sync and pauses commands until the server responds. A new page never loads a previous fight. HP and consumables committed before interruption are retained. An interrupted fight grants no defeat recovery or rewards.
 
@@ -236,3 +237,19 @@ Commands use the existing account lock and return the updated state. Equipping r
 | ACH-02 | 409    | Missing or changed character, or stale achievement revision |
 | ACH-03 | 404    | Achievement unavailable to this character                   |
 | ACH-04 | 500    | Achievement operation failed                                |
+
+## Outdoor exploration
+
+The location catalog publishes an entry area and a connected path of scenes for each outdoor location. The exploration endpoints under `/api/characters/me/exploration` read, enter, move, and exit. Commands carry the expected character and exploration revision. Movement also carries the current area and a connection ID. The server serializes changes using the character account lock. Existing characters start outside, and exploration has its own revision.
+
+Gathering start takes the area and exploration revision. Its resource must be present in the scene. The position response exposes the ID and deadline of a pending gathering batch, which the player can stop on return. A batch accepts new unit confirmations until 60 seconds after the next scheduled unit becomes ready. Completed and previously confirmed units retain their normal inventory behavior. `GAT-10` (409) indicates an outdated scene or an active batch.
+
+Combat start takes the area and exploration revision and selects an eligible enemy uniformly. Replaying the start returns the same encounter. Gathering, combat, and travel exclude one another. A second page retains the current exploration position when it abandons the previous page's encounter. Defeat clears the stored position in the same transaction as health recovery.
+
+| Code   | HTTP          | Meaning                                |
+| ------ | ------------- | -------------------------------------- |
+| EXP-01 | 400, 413, 415 | Malformed exploration command          |
+| EXP-02 | 409           | Expected character or position changed |
+| EXP-03 | 403           | Location or connection unavailable     |
+| EXP-04 | 409           | Gathering or combat is active          |
+| EXP-05 | 500           | Exploration request failed             |

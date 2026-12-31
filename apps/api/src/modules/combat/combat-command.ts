@@ -1,4 +1,9 @@
 import {
+  activeGathering,
+  readPosition,
+  savePosition,
+} from '../locations/exploration-store.js'
+import {
   familySkills,
   masteryLevel,
   masteryVictory,
@@ -92,7 +97,8 @@ export type CombatCommand =
       characterId: string
       revision: number
       locationId: string
-      enemyId: string
+      areaId: string
+      explorationRevision: number
       battleId: string
     }
   | { kind: 'abort'; pageId: string; battleId: string }
@@ -173,13 +179,18 @@ async function startBattle(
   if (row.currentHp <= 0 || (await readRewards(client, row.id)))
     throw new CombatError('COM-05')
   const location = outdoorLocations.find(({ id }) => id === command.locationId)
-  const enemyId = location?.enemyIds.find((id) => id === command.enemyId)
-  if (!location || !enemyId) throw new CombatError('COM-02')
-  if (row.level < location.requiredLevel) throw new CombatError('COM-07')
-  await client.query(
-    'UPDATE character_gathering SET stopped = true WHERE character_id = $1',
-    [row.id],
+  const area = location?.areas.find(({ id }) => id === command.areaId)
+  if (!location || !area?.enemyIds.length) throw new CombatError('COM-02')
+  const position = await readPosition(client, row.id)
+  if (
+    position.locationId !== command.locationId ||
+    position.areaId !== command.areaId ||
+    position.revision !== command.explorationRevision
   )
+    throw new CombatError('COM-05')
+  if (row.level < location.requiredLevel) throw new CombatError('COM-07')
+  if (await activeGathering(client, row.id)) throw new CombatError('COM-05')
+  const enemyId = area.enemyIds[randomInt(area.enemyIds.length)]!
   const searchUntil = now + 2000
   const enemy = enemies[enemyId]
   const battle: Battle = {
@@ -304,6 +315,15 @@ export function executeCombat(
           currentHp: currentHp > 0 ? currentHp : Math.floor(row.maxHp / 2),
         })
         if (currentHp <= 0) {
+          const position = await readPosition(client, row.id)
+          if (position.locationId !== null)
+            await savePosition(
+              client,
+              row.id,
+              position.revision + 1,
+              null,
+              null,
+            )
           await removeCombat(client, row.id)
           return {
             result: 'lost' as const,

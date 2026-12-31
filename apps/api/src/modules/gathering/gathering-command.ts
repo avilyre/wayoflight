@@ -1,3 +1,7 @@
+import {
+  activeGathering,
+  readPosition,
+} from '../locations/exploration-store.js'
 import { activeCombat } from '../combat/combat-store.js'
 import { randomUUID } from 'node:crypto'
 import type { Pool } from 'pg'
@@ -23,6 +27,7 @@ export const gatheringErrors = {
   'GAT-06': 409,
   'GAT-07': 409,
   'GAT-08': 500,
+  'GAT-10': 409,
 } as const
 
 export class GatheringError extends Error {
@@ -40,6 +45,8 @@ type Command =
       characterId: string
       revision: number
       locationId: string
+      areaId: string
+      explorationRevision: number
       resourceId: string
       quantity: number
     }
@@ -82,9 +89,16 @@ export async function executeGathering(
           ({ id }) => id === command.locationId,
         )
         if (!location) throw new GatheringError('GAT-02')
-        const itemId = location.resourceIds.find(
-          (id) => id === command.resourceId,
+        const position = await readPosition(client, character.id)
+        if (
+          position.locationId !== location.id ||
+          position.areaId !== command.areaId ||
+          position.revision !== command.explorationRevision ||
+          (await activeGathering(client, character.id))
         )
+          throw new GatheringError('GAT-10')
+        const area = location.areas.find(({ id }) => id === position.areaId)
+        const itemId = area?.resourceIds.find((id) => id === command.resourceId)
         if (!itemId) throw new GatheringError('GAT-03')
         if (character.level < location.requiredLevel)
           throw new GatheringError('GAT-04')
@@ -120,8 +134,11 @@ export async function executeGathering(
 
       const {
         rows: [gathering],
-      } = await client.query<Gathering & { remaining_ms: number }>(
-        `SELECT *, greatest(0, ceil(extract(epoch FROM ready_at - clock_timestamp()) * 1000))::integer AS remaining_ms
+      } = await client.query<
+        Gathering & { remaining_ms: number; expired: boolean }
+      >(
+        `SELECT *, greatest(0, ceil(extract(epoch FROM ready_at - clock_timestamp()) * 1000))::integer AS remaining_ms,
+           ready_at + interval '60 seconds' <= clock_timestamp() AS expired
          FROM character_gathering WHERE character_id = $1 AND id = $2`,
         [character.id, command.gatheringId],
       )
@@ -148,12 +165,12 @@ export async function executeGathering(
           acquired: describeAcquisition(gathering.item_id, 1),
           collected,
           nextInMs:
-            gathering.stopped || collected === target
+            gathering.stopped || gathering.expired || collected === target
               ? null
               : Math.max(0, remainingMs),
         }
       }
-      if (gathering.stopped || collected === target)
+      if (gathering.stopped || gathering.expired || collected === target)
         throw new GatheringError('GAT-05')
       if (command.sequence !== collected + 1) throw new GatheringError('GAT-07')
       if (character.inventoryRevision !== gathering.revision)

@@ -74,12 +74,20 @@ async function fighter(
 }
 
 async function selectGarden(page: Page, enemy: string) {
-  await page.getByRole('button', { name: /^Jardim / }).click()
-  const location = page.getByRole('dialog', { name: 'Jardim', exact: true })
-  await location.getByRole('tab', { name: 'Invasão' }).click()
-  await location
-    .getByRole('button', { name: new RegExp('^' + enemy + ' ') })
-    .click()
+  const location = page.getByRole('region', { name: 'Jardim', exact: true })
+  if (!(await location.isVisible())) {
+    await page.getByRole('button', { name: /^Jardim / }).click()
+  }
+  if (enemy !== 'Slime')
+    await location
+      .getByRole('button', { name: 'Avançar para Margem do Lago' })
+      .click()
+  if (enemy === 'Rei Slime')
+    await location
+      .getByRole('button', { name: 'Avançar para Jardim Profundo' })
+      .click()
+  await location.getByRole('tab', { name: 'Caçada' }).click()
+  await location.getByRole('button', { name: 'Buscar inimigo' }).click()
 }
 
 async function capture(page: Page, name: string, animated = false) {
@@ -110,9 +118,7 @@ test('discards the search and active combat after a page reload', async ({
     page.getByRole('dialog', { name: 'Procurando batalha' }),
   ).toBeVisible()
   await page.reload()
-  await expect(
-    page.getByRole('heading', { name: 'Vila de Oakhaven' }),
-  ).toBeVisible()
+  await expect(page.getByText('Campo Florido', { exact: true })).toBeVisible()
   await expect(
     page.getByRole('region', { name: 'Batalha contra Slime' }),
   ).toHaveCount(0)
@@ -121,9 +127,7 @@ test('discards the search and active combat after a page reload', async ({
     page.getByRole('button', { name: 'Atacar', exact: true }),
   ).toBeEnabled({ timeout: 12_000 })
   await page.reload()
-  await expect(
-    page.getByRole('heading', { name: 'Vila de Oakhaven' }),
-  ).toBeVisible()
+  await expect(page.getByText('Campo Florido', { exact: true })).toBeVisible()
   await expect(
     page.getByRole('button', { name: 'Atacar', exact: true }),
   ).toHaveCount(0)
@@ -137,7 +141,9 @@ test('claims a boss drop after clearing space without closing rewards', async ({
   await fighter(page, baseURL!, 'full')
   await selectGarden(page, 'Rei Slime')
   const search = page.getByRole('dialog', { name: 'Procurando batalha' })
-  await expect(search.getByRole('img', { name: 'Jardim' })).toBeVisible()
+  await expect(
+    search.getByRole('img', { name: 'Jardim Profundo' }),
+  ).toBeVisible()
   await expect(search.locator('.activity-dot')).toHaveCount(3)
   await capture(page, 'busca-mobile')
   const attack = page.getByRole('button', { name: 'Atacar', exact: true })
@@ -270,13 +276,13 @@ test('claims a boss drop after clearing space without closing rewards', async ({
     .getByRole('region', { name: 'Batalha contra Rei Slime' })
     .getByRole('button', { name: 'Continuar' })
     .click()
-  const garden = page.getByRole('dialog', { name: 'Jardim', exact: true })
-  await expect(garden.getByRole('tab', { name: 'Invasão' })).toHaveAttribute(
+  const garden = page.getByRole('region', { name: 'Jardim', exact: true })
+  await expect(garden.getByRole('tab', { name: 'Caçada' })).toHaveAttribute(
     'aria-selected',
     'true',
   )
   await expect(
-    garden.getByRole('button', { name: /^Rei Slime / }),
+    garden.getByRole('button', { name: 'Buscar inimigo' }),
   ).toBeFocused()
   await expect(page).toHaveURL(previousUrl)
   expect(await page.evaluate(() => history.length)).toBe(previousHistory)
@@ -600,8 +606,10 @@ test('heals during combat and dismisses a successful escape over the origin', as
   ).toHaveAttribute('aria-valuenow', '65')
   await battle.getByRole('button', { name: /^Fugir/ }).click()
   await expect(battle).toHaveCount(0)
-  const garden = page.getByRole('dialog', { name: 'Jardim', exact: true })
-  await expect(garden.getByRole('button', { name: /^Slime / })).toBeFocused()
+  const garden = page.getByRole('region', { name: 'Jardim', exact: true })
+  await expect(
+    garden.getByRole('button', { name: 'Buscar inimigo' }),
+  ).toBeFocused()
   await expect(page).toHaveURL(url)
 })
 
@@ -662,12 +670,12 @@ test('recovers the character revision after losing the start response', async ({
   expect((await abort).ok()).toBe(true)
   await expect.poll(() => battleIds.length).toBe(2)
   expect(battleIds[1]).toBe(battleIds[0])
-  const location = page.getByRole('dialog', { name: 'Jardim', exact: true })
+  const location = page.getByRole('region', { name: 'Jardim', exact: true })
   await expect(location).toBeVisible()
   const start = page.waitForResponse('**/combat/start')
   await expect(async () => {
     await location
-      .getByRole('button', { name: /^Slime / })
+      .getByRole('button', { name: 'Buscar inimigo' })
       .click({ timeout: 500 })
     await expect(
       page.getByRole('dialog', { name: 'Procurando batalha' }),
@@ -1246,6 +1254,7 @@ test('shows skill and creature impacts at their targets and honors reduced motio
 
   await attack.click()
   const defended = received.and(page.locator('[data-impact="ripple"]'))
+  await expect(page.locator('[data-effect="damage"]')).toHaveCount(1)
   await expect(defended).toHaveText('−2')
   await expect(navbar.locator('[data-impact]')).toHaveCount(0)
   await expect(defended).toHaveCSS('position', 'fixed')
@@ -1268,7 +1277,6 @@ test('shows skill and creature impacts at their targets and honors reduced motio
     'background-image',
     'radial-gradient(rgb(248, 113, 113), rgba(0, 0, 0, 0) 65%)',
   )
-  await expect(page.locator('[data-effect="damage"]')).toHaveCount(1)
   await holdEffect(defended.locator('.combat-impact-ring'), 200)
   await holdEffect(damageNumber, 140)
   await capture(page, 'combat-centered-player-damage', true)
@@ -1383,6 +1391,12 @@ test('shows terminal victory and defeat impacts and settles immediately under re
   })
   await expect(backButton).toBeVisible()
   await backButton.click()
+
+  // The mocked loss leaves the server position in the garden. Wait for
+  // exploration to restore it before starting the second encounter.
+  await expect(
+    page.getByRole('region', { name: 'Jardim', exact: true }),
+  ).toBeVisible()
 
   await page.unroute('**/combat/action')
   await page.route('**/combat/action', async (route) => {

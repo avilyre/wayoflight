@@ -329,7 +329,8 @@ export function useCombat(
       characterId: player.id,
       revision: player.inventoryRevision,
       locationId: next.locationId,
-      enemyId: next.enemyId,
+      areaId: next.areaId,
+      explorationRevision: next.explorationRevision,
     }
     starting.current = command
     active.current = id

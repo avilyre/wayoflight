@@ -1,20 +1,45 @@
 import { ChevronRight } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useLoaderData } from 'react-router'
+import { useContext } from 'react'
+import { Link, useLoaderData, useNavigate } from 'react-router'
 import { getGameImage } from '@/shared/lib/game-images'
 import { SectionLabel } from '@/shared/ui/section-label'
 import { city } from './city-content'
 import { CityView } from './city-view'
 import { LocationCard } from './location-card'
-import type { OutdoorLocation } from './locations/location-api'
-import { LocationSheet } from './locations/location-sheet'
+import type {
+  ExplorationPosition,
+  OutdoorLocation,
+} from './locations/location-api'
+import { ExplorationScreen } from './locations/exploration-screen'
+import { useExploration } from './locations/use-exploration'
+import { GamePlayerContext } from './game-player'
 
 export function CityEntrance() {
-  const { locations } = useLoaderData() as {
+  const { locations, position } = useLoaderData() as {
     locations: readonly OutdoorLocation[]
+    position: ExplorationPosition
   }
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const selected = locations.find(({ id }) => id === selectedId)
+  const navigate = useNavigate()
+  const game = useContext(GamePlayerContext)
+  const exploration = useExploration(position, game?.player.id, () => {
+    void navigate('/login', { replace: true })
+  })
+  const location = locations.find(
+    ({ id }) => id === exploration.position.locationId,
+  )
+  const area = location?.areas.find(
+    ({ id }) => id === exploration.position.areaId,
+  )
+  if (location && area) {
+    return (
+      <ExplorationScreen
+        key={location.id}
+        location={location}
+        area={area}
+        exploration={exploration}
+      />
+    )
+  }
 
   return (
     <CityView
@@ -28,15 +53,6 @@ export function CityEntrance() {
         <p className="text-[0.875rem] leading-[1.42] text-balance text-[var(--text-secondary)] min-[375px]:text-[0.9375rem]">
           {city.description}
         </p>
-      }
-      overlay={
-        selected && (
-          <LocationSheet
-            key={selected.id}
-            location={selected}
-            onClose={() => setSelectedId(null)}
-          />
-        )
       }
     >
       <Link
@@ -75,7 +91,7 @@ export function CityEntrance() {
           {locations.map((location) => (
             <LocationCard
               key={location.id}
-              onClick={() => setSelectedId(location.id)}
+              onClick={() => void exploration.move('enter', location.id)}
               title={location.name}
               image={location.image}
               description={location.description}

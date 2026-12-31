@@ -36,6 +36,8 @@ const locations: readonly OutdoorLocation[] = [
     name: 'Jardim',
     description: 'Grama baixa e cheia de surpresas.',
     image: 'city/garden',
+    entryAreaId: 'entry',
+    areas: [],
     resources: [],
     enemies: [],
   },
@@ -44,6 +46,8 @@ const locations: readonly OutdoorLocation[] = [
     name: 'Floresta',
     description: 'Densa floresta e misteriosa',
     image: 'city/forest',
+    entryAreaId: 'entry',
+    areas: [],
     resources: [],
     enemies: [],
   },
@@ -52,6 +56,8 @@ const locations: readonly OutdoorLocation[] = [
     name: 'Mina',
     description: 'Um lugar escuro e perigoso.',
     image: 'city/mine',
+    entryAreaId: 'entry',
+    areas: [],
     resources: [],
     enemies: [],
   },
@@ -60,6 +66,8 @@ const locations: readonly OutdoorLocation[] = [
     name: 'Ruínas',
     description: 'Um lugar cheio de perigos',
     image: 'city/ruins',
+    entryAreaId: 'entry',
+    areas: [],
     resources: [],
     enemies: [],
   },
@@ -70,7 +78,10 @@ function renderEntrance() {
     [
       {
         path: '/game/entrance',
-        loader: () => ({ locations }),
+        loader: () => ({
+          locations,
+          position: { locationId: null, areaId: null, revision: 0 },
+        }),
         element: <CityEntrance />,
       },
       { path: '/game/city', element: <h1>Interior da cidade</h1> },
@@ -92,10 +103,6 @@ describe('CityEntrance', () => {
 
     const outskirts = screen.getByRole('region', { name: 'Arredores' })
     expect(within(outskirts).getAllByRole('button')).toHaveLength(4)
-
-    fireEvent.click(within(outskirts).getByRole('button', { name: /^Jardim / }))
-    expect(screen.getByRole('dialog', { name: 'Jardim' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
 
     fireEvent.click(screen.getByRole('link', { name: /Entrar/ }))
     await screen.findByRole('heading', { name: 'Interior da cidade' })

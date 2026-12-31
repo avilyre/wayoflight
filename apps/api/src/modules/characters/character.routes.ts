@@ -1,3 +1,4 @@
+import { explorationRoutes } from '../locations/exploration.routes.js'
 import { achievementRoutes } from '../achievements/achievement.routes.js'
 import { rewardRoutes } from '../rewards/reward.routes.js'
 import { combatRoutes } from '../combat/combat.routes.js'
@@ -97,6 +98,7 @@ export const characterRoutes: FastifyPluginAsync<CharacterOptions> = async (
   await app.register(achievementRoutes, { pool, sessionUser })
   await app.register(inventoryRoutes, { pool, sessionUser })
   await app.register(gatheringRoutes, { pool, sessionUser })
+  await app.register(explorationRoutes, { pool, sessionUser })
   await app.register(craftingRoutes, { pool, sessionUser })
   await app.register(combatRoutes, { pool, sessionUser })
   await app.register(rewardRoutes, { pool, sessionUser })
