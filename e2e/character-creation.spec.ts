@@ -53,15 +53,17 @@ test('creates, restores, cancels, and replaces a character', async ({
     await page.setViewportSize({ width, height })
     const frame = body.locator('..')
     await expect(frame).toHaveCSS('overflow-y', 'clip')
-    const window = (await frame.boundingBox())!
-    const image = (await body.boundingBox())!
-    expect(window.height).toBeCloseTo(Math.min(height * 0.51, 448), 0)
-    expect(image.height / window.height).toBeCloseTo(1.9, 1)
-    expect(image.y).toBeCloseTo(window.y, 0)
-    expect(image.x + image.width / 2).toBeCloseTo(
-      window.x + window.width / 2,
-      0,
-    )
+    await expect(async () => {
+      const window = (await frame.boundingBox())!
+      const image = (await body.boundingBox())!
+      expect(window.height).toBeCloseTo(Math.min(height * 0.51, 448), 0)
+      expect(image.height / window.height).toBeCloseTo(1.9, 1)
+      expect(image.y).toBeCloseTo(window.y, 0)
+      expect(image.x + image.width / 2).toBeCloseTo(
+        window.x + window.width / 2,
+        0,
+      )
+    }).toPass()
     if (reviewDir && width === 375) {
       await page.screenshot({
         path: resolve(reviewDir, 'character-creation-preview.png'),

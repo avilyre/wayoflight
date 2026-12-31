@@ -21,7 +21,16 @@ export function useCityShortcutScroll() {
     const buttons = buttonsRef.current
     if (!viewport || !buttons) return
 
-    const overflowing = buttons.offsetWidth > viewport.clientWidth
+    const container = viewport.parentElement
+    const style = getComputedStyle(viewport)
+    const padding =
+      (parseFloat(style.paddingLeft) || 0) +
+      (parseFloat(style.paddingRight) || 0)
+    const fitsWithoutArrows =
+      container !== null &&
+      buttons.offsetWidth + padding <= container.clientWidth + 1
+    const overflowing =
+      !fitsWithoutArrows && buttons.offsetWidth > viewport.clientWidth
     const hasPrevious = overflowing && viewport.scrollLeft > 1
     const hasMore =
       overflowing &&
@@ -53,6 +62,7 @@ export function useCityShortcutScroll() {
     const observer = new ResizeObserver(updateScrollState)
     observer.observe(viewport)
     observer.observe(buttons)
+    if (viewport.parentElement) observer.observe(viewport.parentElement)
     viewport.addEventListener('scroll', updateScrollState, { passive: true })
     return () => {
       observer.disconnect()
