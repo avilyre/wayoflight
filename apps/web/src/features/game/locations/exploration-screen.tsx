@@ -5,6 +5,7 @@ import { BackButton } from '@/shared/ui/back-button'
 import { ListEntry } from '@/shared/ui/list-entry'
 import { Tabs } from '@/shared/ui/tabs'
 import { Text } from '@/shared/ui/text'
+import { cn } from '@/shared/lib/cn'
 import { resolveGameImage } from '@/shared/lib/game-images'
 import { CombatContext } from '../combat/combat-context'
 import { GamePlayerContext } from '../game-player'
@@ -183,7 +184,11 @@ export function ExplorationScreen({
                   {selected && (
                     <span
                       aria-hidden
-                      className="pointer-events-none absolute bottom-full rounded-full border border-[var(--border-strong)] bg-[var(--panel-background)] px-3 py-1 text-xs text-[var(--text-primary)]"
+                      className={cn(
+                        'pointer-events-none absolute bottom-full rounded-full border border-[var(--border-strong)] bg-[var(--panel-background)] px-3 py-1 text-xs whitespace-nowrap text-[var(--text-primary)]',
+                        point.x < 0.25 && 'left-0',
+                        point.x > 0.75 && 'right-0',
+                      )}
                     >
                       {entry.name}
                     </span>

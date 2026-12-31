@@ -437,6 +437,19 @@ test('explores every outdoor scene and restores position after refresh', async (
         .toBe(1024)
       await page.screenshot({ path: info.outputPath(area + '.png') })
       if (area === 'Entrada da Floresta') {
+        for (const width of [320, 375, 390, 430, 1440]) {
+          await page.setViewportSize({ width, height: 812 })
+          const boxes = await Promise.all(
+            (await points.all()).map((point) => point.boundingBox()),
+          )
+          for (const box of boxes) {
+            expect(box!.width).toBeGreaterThanOrEqual(44)
+            expect(box!.height).toBeGreaterThanOrEqual(44)
+            expect(box!.x).toBeGreaterThanOrEqual(0)
+            expect(box!.x + box!.width).toBeLessThanOrEqual(width)
+          }
+        }
+        await page.setViewportSize({ width: 375, height: 812 })
         await points.first().click()
         await expect(
           scene.getByRole('button', { name: /Coletar/ }),
