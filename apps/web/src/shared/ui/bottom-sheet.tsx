@@ -78,7 +78,7 @@ export function BottomSheet({
       }}
     >
       <div className="flex h-full max-h-[inherit] min-h-0 flex-col">
-        <header className="flex shrink-0 items-center gap-3 border-b border-[var(--border)] p-4">
+        <header className="flex shrink-0 items-center gap-3 border-b border-[var(--divider)] p-4">
           {icon}
           <div className="min-w-0">
             {eyebrow && (
@@ -108,7 +108,7 @@ export function BottomSheet({
         >
           {children}
         </div>
-        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-3">
+        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--divider)] px-4 py-3">
           <BackButton ref={back} onBack={onClose} disabled={dismissDisabled} />
           {footerRight && (
             <div className="ml-auto flex flex-wrap justify-end gap-2">

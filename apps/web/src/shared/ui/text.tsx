@@ -18,6 +18,7 @@ const textVariants = cva('', {
         'font-[family-name:var(--font-mono)] text-[length:var(--label-mono-size)] leading-[var(--label-mono-line)] tracking-[0.05em] uppercase text-[var(--text-tertiary)]',
     },
     tone: {
+      heading: 'text-[var(--text-heading)]',
       primary: 'text-[var(--text-primary)]',
       secondary: 'text-[var(--text-secondary)]',
       tertiary: 'text-[var(--text-tertiary)]',

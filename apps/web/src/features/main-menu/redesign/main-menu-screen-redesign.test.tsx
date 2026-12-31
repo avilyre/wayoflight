@@ -37,7 +37,7 @@ describe('MainMenuScreenRedesign', () => {
       expect(
         container.querySelector('img[src="/assets/city/entrance.webp"]'),
       ).toBeTruthy()
-      expect(container.querySelector('svg .rd-menu-ring-spin')).toBeTruthy()
+      expect(container.querySelector('svg .character-ring-spin')).toBeTruthy()
       expect(screen.queryAllByRole('link')).toHaveLength(0)
 
       const button = screen.getByRole('button', { name })

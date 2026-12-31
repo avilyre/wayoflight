@@ -29,9 +29,9 @@ export function ListEntry({
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
   const rowClass = cn(
-    'flex items-center gap-3 rounded-full border border-[var(--border)] py-2 pl-2 pr-4 text-left',
+    'flex items-center gap-3 rounded-full border border-[var(--border)] bg-[var(--surface)] py-2 pl-2 pr-4 text-left transition-colors',
     onClick &&
-      'w-full disabled:opacity-50 aria-disabled:opacity-50 enabled:not-aria-disabled:cursor-pointer enabled:not-aria-disabled:hover:border-[var(--gold-primary)]',
+      'w-full disabled:opacity-50 aria-disabled:opacity-50 enabled:not-aria-disabled:cursor-pointer enabled:not-aria-disabled:hover:border-[var(--gold-primary)] enabled:not-aria-disabled:hover:bg-[var(--surface-hover)]',
     className,
   )
   const content = (
@@ -74,8 +74,9 @@ export function ListEntry({
       <div
         data-slot="list-entry"
         className={cn(
-          'flex items-stretch gap-3 rounded-full border border-[var(--border)] pr-4',
-          !inactive && 'hover:border-[var(--gold-primary)]',
+          'flex items-stretch gap-3 rounded-full border border-[var(--border)] bg-[var(--surface)] pr-4 transition-colors',
+          !inactive &&
+            'hover:border-[var(--gold-primary)] hover:bg-[var(--surface-hover)]',
           className,
         )}
       >

@@ -62,7 +62,7 @@ export function ResourceCollectionModal({
     <dialog
       ref={dialog}
       aria-labelledby={title}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-[var(--rounded-xl)] border border-[var(--border)] bg-[var(--panel-background)] text-[var(--text-primary)] shadow-[var(--shadow-elevated)] backdrop:bg-black/70"
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-[var(--rounded-xl)] border border-[var(--border)] bg-[var(--panel-background)] text-[var(--text-primary)] shadow-[var(--shadow-elevated)] backdrop:bg-[var(--bottom-sheet-overlay)]"
       onCancel={(event) => {
         event.preventDefault()
         dismiss()

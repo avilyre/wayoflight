@@ -78,3 +78,14 @@
   --shortcut-end: calc(100% - 3.5rem);
   --shortcut-fade-end: transparent calc(100% - var(--shortcut-clip-end));
 }
+
+.entrance-scroll {
+  --entrance-scroll-end: calc(
+    var(--player-navbar-bottom) + var(--player-navbar-height) + 1.75rem
+  );
+  height: 100dvh;
+  overflow-x: clip;
+  overflow-y: auto;
+  padding-bottom: var(--entrance-scroll-end);
+  scroll-padding-bottom: var(--entrance-scroll-end);
+}

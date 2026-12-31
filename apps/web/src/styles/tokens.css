@@ -1,41 +1,38 @@
 :root {
   /* Dark Medieval Fantasy · Antique Bronze · Warm Leather */
-  --background: #201810;
+  --background: #1a120d;
   --background-overlay: rgba(12, 8, 5, 0.88);
   --bottom-sheet-overlay: rgba(12, 8, 5, 0.75);
   --player-navbar-height: 4.125rem;
   --player-navbar-bottom: max(0.75rem, env(safe-area-inset-bottom));
   --city-shade: #000000;
-  --canvas-glow:
-    radial-gradient(
-      ellipse at 48% 42%,
-      rgba(68, 46, 28, 0.36) 0%,
-      rgba(48, 35, 24, 0.16) 42%,
-      transparent 72%
-    ),
-    radial-gradient(
-      ellipse at 50% 110%,
-      rgba(10, 7, 5, 0.46) 0%,
-      transparent 58%
-    ),
-    linear-gradient(180deg, #261c14 0%, #201810 60%, #18130e 100%);
+  --canvas-glow: linear-gradient(180deg, #1f1610 0%, #19120d 55%, #150e0a 100%);
 
   /* Surfaces */
-  --panel-background: #2d2017;
-  --panel-background-alt: #38281c;
-  --panel-foreground: #f2dcc2;
-  --panel-muted: #39291c;
-  --surface-slot: #493723;
-  --surface-recessed: #241a13;
+  --panel-background: #221811;
+  --panel-background-alt: #2d2016;
+  --panel-foreground: #f2d9b8;
+  --panel-muted: #2a1e15;
+  --surface-slot: #37271b;
+  --surface-recessed: #1b130d;
+  --surface: rgba(33, 23, 16, 0.72);
+  --surface-hover: rgba(48, 34, 23, 0.85);
+  --surface-active: rgba(26, 18, 12, 0.92);
+  --card-footer: rgba(24, 17, 12, 0.9);
+  --card-footer-line: rgba(192, 146, 88, 0.42);
+  --shortcut-bg: rgba(34, 24, 16, 0.86);
+  --shortcut-bg-hover: rgba(50, 35, 23, 0.94);
+  --icon-badge-bg: rgba(28, 19, 13, 0.86);
 
   /* Typography */
-  --text-primary: #e7cdb4;
-  --text-secondary: #c6a989;
-  --text-tertiary: #96795f;
+  --text-heading: #f2d9b8;
+  --text-primary: #ebd6bc;
+  --text-secondary: #cbb193;
+  --text-tertiary: #b89b7b;
   --text-inverse: #2a1d12;
 
   /* Bronze and gold */
-  --gold-primary: #d09a54;
+  --gold-primary: #d6a256;
   --gold-light: #e5ac54;
   --gold-dark: #a97838;
   --bronze-deep: #493321;
@@ -44,25 +41,43 @@
   --bronze-highlight: #a4784d;
 
   /* Buttons */
-  --button-background: #87592e;
-  --button-background-hover: #a9743c;
-  --button-background-active: #694322;
-  --button-foreground: #f2dcc2;
-  --button-background-secondary: #493321;
-  --button-foreground-secondary: #e7cdb4;
-  --button-background-ghost: rgba(255, 255, 255, 0.035);
-  --button-foreground-ghost: #e7cdb4;
+  --button-background: #8a582d;
+  --button-background-hover: #9d6636;
+  --button-background-active: #754a24;
+  --button-foreground: #f3dfc6;
+  --button-background-secondary: rgba(33, 23, 16, 0.72);
+  --button-foreground-secondary: #ebd6bc;
+  --button-background-ghost: rgba(33, 23, 16, 0.42);
+  --button-background-ghost-hover: rgba(48, 34, 23, 0.65);
+  --button-background-ghost-active: rgba(26, 18, 12, 0.78);
+  --button-foreground-ghost: #ebd6bc;
   --button-background-danger: #922f2b;
+  --cta-bg: linear-gradient(180deg, #7b4b20 0%, #5c3717 55%, #472911 100%);
+  --cta-bg-hover: linear-gradient(
+    180deg,
+    #8c5626 0%,
+    #6a401b 55%,
+    #533014 100%
+  );
+  --cta-bg-active: linear-gradient(
+    180deg,
+    #693f1b 0%,
+    #4e2e13 55%,
+    #3d220e 100%
+  );
+  --cta-shadow:
+    inset 0 1px 0 rgba(255, 226, 182, 0.24), 0 8px 20px rgba(8, 5, 3, 0.42);
 
   /* Inputs */
-  --input-background: #241a13;
-  --input-foreground: #e7cdb4;
-  --input-placeholder: #96795f;
+  --input-background: rgba(28, 19, 13, 0.86);
+  --input-foreground: #ebd6bc;
+  --input-placeholder: #b89b7b;
 
   /* Borders and focus */
-  --border: #65472d;
-  --border-strong: #805a38;
-  --ring: #d09a54;
+  --border: rgba(190, 142, 84, 0.72);
+  --border-strong: rgba(214, 164, 98, 0.88);
+  --divider: rgba(206, 158, 96, 0.45);
+  --ring: #d6a256;
 
   /* Semantic states */
   --success: #759a28;
@@ -86,7 +101,7 @@
   --health: #922f2b;
   --mana: #2a6fa5;
   --energy: #759a28;
-  --experience: #d09a54;
+  --experience: #d6a256;
 
   /* Effects */
   --moss: #55621d;
@@ -94,13 +109,14 @@
   --rune-glow: #e5ac54;
   --green-effect: rgba(117, 154, 40, 0.18);
   --blue-effect: rgba(77, 124, 165, 0.18);
-  --gold-effect: rgba(208, 154, 84, 0.16);
+  --gold-effect: rgba(214, 162, 86, 0.16);
 
   /* Shadows */
-  --shadow-soft: 0 4px 12px rgba(10, 7, 5, 0.28);
-  --shadow-panel: 0 8px 24px rgba(10, 7, 5, 0.38);
+  --shadow-soft: 0 4px 12px rgba(8, 5, 3, 0.32);
+  --shadow-panel: 0 10px 26px rgba(8, 5, 3, 0.44);
+  --shadow-card: 0 10px 26px rgba(8, 5, 3, 0.44);
   --shadow-ornament: 0 0 28px var(--gold-effect);
-  --shadow-elevated: 0 12px 32px rgba(10, 7, 5, 0.48);
+  --shadow-elevated: 0 12px 32px rgba(8, 5, 3, 0.52);
 
   /* Fonts */
   --font-display: 'Cinzel', serif;
@@ -122,12 +138,15 @@
   --label-mono-line: 16px;
 
   /* Radius */
-  --rounded-sm: 2px;
-  --rounded: 4px;
-  --rounded-md: 6px;
-  --rounded-lg: 8px;
-  --rounded-xl: 12px;
+  --rounded-sm: 4px;
+  --rounded: 0.75rem;
+  --rounded-md: 10px;
+  --rounded-lg: 1rem;
+  --rounded-xl: 1.125rem;
   --rounded-2xl: 24px;
+  --card-radius: var(--rounded-xl);
+  --location-radius: var(--rounded-lg);
+  --shortcut-radius: var(--rounded);
 
   /* Layout */
   --spacing-base: 8px;
