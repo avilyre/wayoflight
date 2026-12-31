@@ -6,6 +6,7 @@ import {
   useState,
   type MouseEventHandler,
 } from 'react'
+import { BackButton } from '@/shared/ui/back-button'
 import { Button } from '@/shared/ui/button'
 import { ListEntry } from '@/shared/ui/list-entry'
 import { Tabs } from '@/shared/ui/tabs'
@@ -36,10 +37,12 @@ function artwork(image: string) {
 
 function SceneSearch({
   hunting,
+  searching,
   disabled,
   onClick,
 }: {
   hunting: boolean
+  searching: boolean
   disabled: boolean
   onClick: MouseEventHandler<HTMLButtonElement>
 }) {
@@ -47,9 +50,13 @@ function SceneSearch({
     <Button
       size="icon-lg"
       variant="outline"
-      className="absolute left-1/2 top-1/2 size-12 -translate-x-1/2 -translate-y-1/2 border-[var(--gold-primary)] bg-[var(--background)]/75 text-[var(--gold-primary)] shadow-[var(--shadow-card)]"
+      className={cn(
+        'absolute left-1/2 top-1/2 size-12 -translate-x-1/2 -translate-y-1/2 border-[var(--gold-primary)] bg-[var(--background)]/75 text-[var(--gold-primary)] shadow-[var(--shadow-card)]',
+        searching &&
+          'motion-safe:animate-pulse motion-safe:[animation-duration:1.2s] disabled:opacity-100',
+      )}
       aria-label={hunting ? 'Buscar inimigo' : 'Buscar recursos'}
-      disabled={disabled}
+      disabled={disabled || searching}
       onClick={onClick}
     >
       <Search aria-hidden />
@@ -121,30 +128,32 @@ function OutdoorScene({
     resource: LocationResource
     trigger: HTMLButtonElement
   }>()
-  const [visibleCount, setVisibleCount] = useState(0)
+  const [visibleCount, setVisibleCount] = useState<number>()
   const results = useRef<HTMLUListElement>(null)
   const resources = area.resourcePoints.flatMap(
     ({ resourceId }) =>
       location.resources.find(({ id }) => id === resourceId) ?? [],
   )
+  const searching =
+    visibleCount !== undefined && visibleCount < resources.length
   useEffect(() => {
-    if (!visibleCount || visibleCount >= resources.length) return
+    if (!searching) return
     const timer = window.setTimeout(
-      () => setVisibleCount((count) => count + 1),
-      200,
+      () => setVisibleCount(visibleCount + 1),
+      1000,
     )
     return () => window.clearTimeout(timer)
-  }, [visibleCount, resources.length])
+  }, [searching, visibleCount])
 
   function searchResources() {
     if (visibleCount) {
-      results.current?.scrollIntoView({ block: 'nearest' })
+      results.current?.scrollTo({ top: 0 })
       return
     }
     const reduced = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches
-    setVisibleCount(reduced ? resources.length : 1)
+    setVisibleCount(reduced ? resources.length : 0)
   }
 
   const [failedImage, setFailedImage] = useState(false)
@@ -206,13 +215,16 @@ function OutdoorScene({
   }
 
   return (
-    <section aria-label={location.name} className="mx-auto max-w-lg">
+    <section
+      aria-label={location.name}
+      className="exploration mx-auto max-w-lg"
+    >
       <Tabs.Root
-        className="flex min-h-svh flex-col pb-[calc(var(--player-navbar-height)+var(--player-navbar-bottom)+1rem)]"
+        className="exploration-layout flex h-dvh flex-col overflow-clip pb-[calc(var(--player-navbar-height)+var(--player-navbar-bottom)+1rem)]"
         value={tab}
         onValueChange={setTab}
       >
-        <div className="exploration-scene relative isolate aspect-[4/5] max-h-[max(23rem,51svh)] shrink-0 bg-[var(--background)]">
+        <div className="exploration-scene relative isolate aspect-[4/5] max-h-[51dvh] shrink-0 bg-[var(--background)]">
           <img
             key={imageAttempt}
             src={resolveGameImage(area.image)}
@@ -221,7 +233,13 @@ function OutdoorScene({
             className="absolute inset-0 -z-20 size-full object-cover"
           />
           <div className="exploration-scrim pointer-events-none absolute inset-0 -z-10" />
-          <header className="relative px-3 pt-[max(2rem,env(safe-area-inset-top)+0.75rem)] text-center">
+          <header className="relative px-14 pt-[max(2rem,env(safe-area-inset-top)+0.75rem)] text-center">
+            <div className="absolute left-3 [&_button]:size-11">
+              <BackButton
+                disabled={blocked}
+                onBack={() => void navigate(back?.id)}
+              />
+            </div>
             <Text as="h1" variant="headline-lg" className="uppercase">
               {location.name}
             </Text>
@@ -250,6 +268,7 @@ function OutdoorScene({
           />
           <SceneSearch
             hunting={hunting}
+            searching={!hunting && searching}
             disabled={
               blocked ||
               (hunting ? !combat || !area.enemyIds.length : !resources.length)
@@ -269,7 +288,7 @@ function OutdoorScene({
             }
           />
         </div>
-        <div className="relative mx-3 flex flex-1 flex-col gap-4">
+        <div className="exploration-activities relative mx-3 flex min-h-0 min-w-0 flex-1 flex-col gap-4">
           {failedImage && (
             <Button
               variant="outline"
@@ -282,7 +301,7 @@ function OutdoorScene({
               Recarregar cenário
             </Button>
           )}
-          <Tabs.List aria-label="Atividades do local">
+          <Tabs.List className="shrink-0" aria-label="Atividades do local">
             <Tabs.Trigger disabled={blocked} value="resources">
               Recursos
             </Tabs.Trigger>
@@ -302,14 +321,18 @@ function OutdoorScene({
           )}
           <Tabs.Content
             value="resources"
-            className={visibleCount ? undefined : 'flex-1 content-center'}
+            className={
+              visibleCount
+                ? 'exploration-results'
+                : 'min-h-0 flex-1 content-center'
+            }
           >
             {visibleCount ? (
               <ul
                 ref={results}
                 role="list"
                 aria-live="polite"
-                className="space-y-2 scroll-mb-[calc(var(--player-navbar-height)+var(--player-navbar-bottom)+1rem)]"
+                className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain"
               >
                 {resources.slice(0, visibleCount).map((resource) => (
                   <li key={resource.id}>
@@ -333,22 +356,27 @@ function OutdoorScene({
                 tone="secondary"
                 className="px-4 py-5 text-center text-balance"
               >
-                {resources.length
-                  ? 'Toque na lupa para buscar recursos.'
-                  : 'Nenhum recurso disponível nesta área.'}
+                {searching
+                  ? 'Procurando recursos…'
+                  : resources.length
+                    ? 'Toque na lupa para buscar recursos.'
+                    : 'Nenhum recurso disponível nesta área.'}
               </Text>
             )}
           </Tabs.Content>
-          <Tabs.Content value="hunting">
+          <Tabs.Content value="hunting" className="exploration-results">
             <Text
               as="p"
               variant="body-sm"
               tone="secondary"
               className="mb-3 text-center text-balance"
             >
-              Toque na lupa para enfrentar um dos inimigos abaixo ao acaso.
+              Toque na lupa para procurar
             </Text>
-            <ul role="list" className="space-y-2">
+            <ul
+              role="list"
+              className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain"
+            >
               {area.enemyIds.map((id) => {
                 const enemy = location.enemies.find((entry) => entry.id === id)
                 return (

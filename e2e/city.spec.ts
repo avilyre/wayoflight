@@ -524,28 +524,81 @@ test('reveals resources progressively even without artwork and travels while hun
   const now = Date.now()
   await page.clock.install({ time: now })
   await page.clock.pauseAt(now + 10000)
-  await forest.getByRole('button', { name: 'Buscar recursos' }).click()
+  const search = forest.getByRole('button', { name: 'Buscar recursos' })
+  await search.click()
+  await expect(search).toBeDisabled()
+  await expect(search).toHaveCSS('animation-name', 'pulse')
+  await expect(forest.getByText('Procurando recursos…')).toBeVisible()
+  await page.clock.runFor(999)
+  await expect(rows).toHaveCount(0)
+  await page.clock.runFor(1)
   await expect(rows).toHaveCount(1)
-  await page.clock.runFor(200)
+  await page.clock.runFor(1000)
   await expect(rows).toHaveCount(2)
-  await page.clock.runFor(200)
+  await expect(search).toBeDisabled()
+  await page.clock.runFor(1000)
   await expect(rows).toHaveCount(3)
+  await expect(search).toBeEnabled()
+  await expect(search).toHaveCSS('animation-name', 'none')
   await page.clock.resume()
   await retry.click()
   await expect(retry).toBeHidden()
   await forest.getByRole('tab', { name: 'Caçada' }).click()
+  await expect(
+    forest.getByText('Toque na lupa para procurar', { exact: true }),
+  ).toBeVisible()
   await forest.getByRole('button', { name: 'Avançar para Clareira' }).click()
   await expect(
     forest.getByRole('button', { name: 'Buscar inimigo' }),
   ).toBeVisible()
-  await forest
-    .getByRole('button', { name: 'Retornar para Entrada da Floresta' })
-    .click()
+  const headerBack = forest.getByRole('button', { name: 'Voltar', exact: true })
+  await headerBack.click()
   await expect(
     forest.getByText('Entrada da Floresta', { exact: true }),
   ).toBeVisible()
   await forest.getByRole('tab', { name: 'Recursos' }).click()
   await expect(rows).toHaveCount(0)
+  await search.click()
+  await expect(search).toBeDisabled()
+  await headerBack.click()
+  await expect(page.getByRole('region', { name: 'Arredores' })).toBeVisible()
+})
+
+test('scrolls only the outdoor lists on a short phone', async ({ page }) => {
+  await prepareCityPage(page)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await createCityPlayer(page)
+  await page.goto('/game/entrance')
+  await page.getByRole('button', { name: /^Floresta / }).click()
+  await page.getByRole('button', { name: 'Avançar para Clareira' }).click()
+  const forest = page.getByRole('region', { name: 'Floresta', exact: true })
+  const search = forest.getByRole('button', { name: 'Buscar recursos' })
+  await search.click()
+  const list = forest.getByRole('tabpanel').getByRole('list')
+  const tabs = forest.getByRole('tablist')
+  const header = forest.getByRole('heading')
+  for (const tab of ['Recursos', 'Caçada']) {
+    await forest.getByRole('tab', { name: tab }).click()
+    const initialTabs = await tabs.boundingBox()
+    const initialHeader = await header.boundingBox()
+    await list.hover()
+    await page.mouse.wheel(0, 600)
+    await expect
+      .poll(() => list.evaluate((node) => node.scrollTop))
+      .toBeGreaterThan(0)
+    await expect(list.getByRole('listitem').last()).toBeInViewport({
+      ratio: 0.95,
+    })
+    expect(await tabs.boundingBox()).toEqual(initialTabs)
+    expect(await header.boundingBox()).toEqual(initialHeader)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    ).toBe(568)
+    if (tab === 'Recursos') {
+      await search.click()
+      await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBe(0)
+    }
+  }
 })
 
 test('retries a failed location request', async ({ page }) => {

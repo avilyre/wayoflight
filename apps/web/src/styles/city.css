@@ -9,6 +9,48 @@
   scroll-padding-bottom: var(--city-scroll-end);
 }
 
+.exploration-results {
+  min-height: 0;
+  flex: 1;
+}
+
+.exploration-results > .content-enter {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+@media (max-height: 42rem) {
+  .exploration-activities {
+    gap: 0.5rem;
+  }
+
+  .exploration-layout {
+    padding-bottom: calc(
+      var(--player-navbar-height) + var(--player-navbar-bottom) + 0.5rem
+    );
+  }
+
+  .exploration-scene header {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+  }
+}
+
+@media (max-height: 32rem) and (orientation: landscape) {
+  .exploration {
+    max-width: none;
+  }
+
+  .exploration-layout {
+    flex-direction: row;
+  }
+
+  .exploration-scene {
+    width: 46%;
+    max-height: none;
+  }
+}
+
 .exploration-scrim {
   background: linear-gradient(
     to bottom,

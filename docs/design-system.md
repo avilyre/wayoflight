@@ -56,9 +56,11 @@ Use the existing Cinzel, JetBrains Mono and Nunito Sans styles for the city titl
 
 Use native links for travel between these two views and static articles for informational cards. Animate the scrolling content on entry and honor reduced motion.
 
-Outdoor cards open an illustrated scene. Center the forward arrow below the heading, the search button in the image and the return arrow near the bottom. Return exits at the entry area. Both tabs use the same translucent gold-bordered search control and at least 44 px touch targets.
+Outdoor cards open an illustrated scene. Center the forward arrow below the heading, the search button in the image and the return arrow near the bottom. The header back button mirrors the lower arrow. Both exit at the entry area. Both tabs use the same translucent gold-bordered search control and at least 44 px touch targets.
 
-In Recursos, one free search reveals the area's resources in order at 200 ms intervals, immediately with reduced motion. Each pill-shaped `ListEntry` opens the quantity dialog. Further searches scroll to the results. Keep them through tab changes and collection until the player leaves the area.
+Keep the scene, tabs, instructions and player bar stationary. Only the resource and enemy lists scroll vertically.
+
+In Recursos, one free search reveals the area's resources in order at one-second intervals, including the first item. The magnifier is disabled and pulses until the last result appears. Reduced motion shows all results immediately without a pulse. Each pill-shaped `ListEntry` opens the quantity dialog. Further searches scroll to the results. Keep them through tab changes and collection until the player leaves the area.
 
 Active tab content uses the same 360 ms entrance animation as the city interior. The content fades in while moving up and scaling to its final size on first display and each tab change. The tab bar stays in place. The animation respects the user's reduced-motion preference.
 
