@@ -448,6 +448,20 @@ test('explores every outdoor scene and restores position after refresh', async (
               (point) => point.boundingBox(),
             ),
           )
+          const up = await scene
+            .getByRole('button', { name: 'Avançar para Clareira' })
+            .boundingBox()
+          const down = await scene
+            .getByRole('button', { name: 'Voltar aos arredores' })
+            .boundingBox()
+          const lens = await search.boundingBox()
+          expect(lens!.y + lens!.height / 2).toBeCloseTo(
+            (up!.y + up!.height + down!.y) / 2,
+            0,
+          )
+          for (const box of [up, down, lens]) {
+            expect(box!.x + box!.width / 2).toBeCloseTo(width / 2, 0)
+          }
           for (const box of boxes) {
             expect(box!.width).toBeGreaterThanOrEqual(44)
             expect(box!.height).toBeGreaterThanOrEqual(44)
@@ -465,6 +479,7 @@ test('explores every outdoor scene and restores position after refresh', async (
           'animation-name',
           'none',
         )
+        await expect(rows.last()).toBeInViewport({ ratio: 1 })
         const lastRow = await rows.last().boundingBox()
         const hud = await page
           .getByRole('banner', { name: 'Painel do jogador' })
@@ -532,11 +547,17 @@ test('reveals resources progressively even without artwork and travels while hun
   await search.click()
   await expect(search).toBeDisabled()
   await expect(search).toHaveCSS('animation-name', 'pulse')
-  await expect(forest.getByText('Procurando recursos…')).toBeVisible()
+  const loading = forest.getByRole('status', { name: 'Procurando recursos' })
+  await expect(loading).toBeVisible()
+  await expect(loading.locator('.activity-dot')).toHaveCount(3)
+  const hint = forest.getByText('Toque para coletar', { exact: true })
+  await expect(hint).toBeHidden()
   await page.clock.runFor(999)
   await expect(rows).toHaveCount(0)
   await page.clock.runFor(1)
   await expect(rows).toHaveCount(1)
+  await expect(loading).toBeHidden()
+  await expect(hint).toBeVisible()
   const items = forest.getByRole('listitem')
   await expect(items.first()).toHaveCSS('animation-name', 'exploration-fade-in')
   await page.clock.runFor(1000)

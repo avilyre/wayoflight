@@ -6,6 +6,7 @@ import {
   useState,
   type MouseEventHandler,
 } from 'react'
+import { ActivityDots } from '@/shared/ui/activity-dots'
 import { BackButton } from '@/shared/ui/back-button'
 import { Button } from '@/shared/ui/button'
 import { ListEntry } from '@/shared/ui/list-entry'
@@ -32,6 +33,19 @@ function artwork(image: string) {
       alt=""
       className="size-10 object-contain"
     />
+  )
+}
+
+function ActivityHint({ children }: { children: string }) {
+  return (
+    <Text
+      as="p"
+      variant="body-sm"
+      tone="secondary"
+      className="mb-1.5 text-center text-balance"
+    >
+      {children}
+    </Text>
   )
 }
 
@@ -67,10 +81,10 @@ function SceneSearch({
 const directions = {
   forward: {
     Icon: ChevronUp,
-    position: 'top-full mt-2',
+    position: 'top-0',
     label: 'Avançar para ',
   },
-  back: { Icon: ChevronDown, position: 'bottom-4', label: 'Retornar para ' },
+  back: { Icon: ChevronDown, position: 'bottom-0', label: 'Retornar para ' },
 }
 
 function SceneMovement({
@@ -220,11 +234,11 @@ function OutdoorScene({
       className="exploration mx-auto max-w-lg"
     >
       <Tabs.Root
-        className="exploration-layout flex h-dvh flex-col overflow-clip pb-[calc(var(--player-navbar-height)+var(--player-navbar-bottom)+1rem)]"
+        className="exploration-layout flex h-dvh flex-col overflow-clip pb-[calc(var(--player-navbar-height)+var(--player-navbar-bottom)+0.5rem)]"
         value={tab}
         onValueChange={setTab}
       >
-        <div className="exploration-scene relative isolate aspect-[4/5] max-h-[51dvh] shrink-0 bg-[var(--background)]">
+        <div className="exploration-scene relative isolate flex aspect-[4/5] max-h-[51dvh] shrink-0 flex-col bg-[var(--background)]">
           <img
             key={imageAttempt}
             src={resolveGameImage(area.image)}
@@ -246,6 +260,8 @@ function OutdoorScene({
             <Text as="p" variant="body-sm">
               {area.name}
             </Text>
+          </header>
+          <div className="relative mt-2 mb-4 flex-1">
             {forward && (
               <SceneMovement
                 direction="forward"
@@ -257,38 +273,38 @@ function OutdoorScene({
                 onClick={() => void navigate(forward.id)}
               />
             )}
-          </header>
-          <SceneMovement
-            direction="back"
-            destination={
-              location.areas.find(({ id }) => id === back?.targetAreaId)?.name
-            }
-            disabled={blocked}
-            onClick={() => void navigate(back?.id)}
-          />
-          <SceneSearch
-            hunting={hunting}
-            searching={!hunting && searching}
-            disabled={
-              blocked ||
-              (hunting ? !combat || !area.enemyIds.length : !resources.length)
-            }
-            onClick={
-              !hunting
-                ? searchResources
-                : (event) =>
-                    combat?.start({
-                      locationId: location.id,
-                      areaId: area.id,
-                      explorationRevision: exploration.position.revision,
-                      sceneImage: area.image,
-                      sceneName: area.name,
-                      trigger: event.currentTarget,
-                    })
-            }
-          />
+            <SceneMovement
+              direction="back"
+              destination={
+                location.areas.find(({ id }) => id === back?.targetAreaId)?.name
+              }
+              disabled={blocked}
+              onClick={() => void navigate(back?.id)}
+            />
+            <SceneSearch
+              hunting={hunting}
+              searching={!hunting && searching}
+              disabled={
+                blocked ||
+                (hunting ? !combat || !area.enemyIds.length : !resources.length)
+              }
+              onClick={
+                !hunting
+                  ? searchResources
+                  : (event) =>
+                      combat?.start({
+                        locationId: location.id,
+                        areaId: area.id,
+                        explorationRevision: exploration.position.revision,
+                        sceneImage: area.image,
+                        sceneName: area.name,
+                        trigger: event.currentTarget,
+                      })
+              }
+            />
+          </div>
         </div>
-        <div className="exploration-activities relative mx-3 flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+        <div className="relative mx-3 flex min-h-0 min-w-0 flex-1 flex-col gap-2">
           {failedImage && (
             <Button
               variant="outline"
@@ -328,27 +344,37 @@ function OutdoorScene({
             }
           >
             {visibleCount ? (
-              <ul
-                ref={results}
-                role="list"
-                aria-live="polite"
-                className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain"
-              >
-                {resources.slice(0, visibleCount).map((resource) => (
-                  <li key={resource.id} className="exploration-resource">
-                    <ListEntry
-                      icon={artwork(resource.image)}
-                      title={resource.name}
-                      description={resource.description}
-                      opensDialog
-                      buttonProps={{ disabled: blocked }}
-                      onClick={(event) =>
-                        setSelection({ resource, trigger: event.currentTarget })
-                      }
-                    />
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ActivityHint>Toque para coletar</ActivityHint>
+                <ul
+                  ref={results}
+                  role="list"
+                  aria-live="polite"
+                  className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain"
+                >
+                  {resources.slice(0, visibleCount).map((resource) => (
+                    <li key={resource.id} className="exploration-resource">
+                      <ListEntry
+                        icon={artwork(resource.image)}
+                        title={resource.name}
+                        description={resource.description}
+                        opensDialog
+                        buttonProps={{ disabled: blocked }}
+                        onClick={(event) =>
+                          setSelection({
+                            resource,
+                            trigger: event.currentTarget,
+                          })
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : searching ? (
+              <div role="status" aria-label="Procurando recursos">
+                <ActivityDots />
+              </div>
             ) : (
               <Text
                 as="p"
@@ -356,23 +382,14 @@ function OutdoorScene({
                 tone="secondary"
                 className="px-4 py-5 text-center text-balance"
               >
-                {searching
-                  ? 'Procurando recursos…'
-                  : resources.length
-                    ? 'Toque na lupa para buscar recursos.'
-                    : 'Nenhum recurso disponível nesta área.'}
+                {resources.length
+                  ? 'Toque na lupa para buscar recursos.'
+                  : 'Nenhum recurso disponível nesta área.'}
               </Text>
             )}
           </Tabs.Content>
           <Tabs.Content value="hunting" className="exploration-results">
-            <Text
-              as="p"
-              variant="body-sm"
-              tone="secondary"
-              className="mb-3 text-center text-balance"
-            >
-              Toque na lupa para procurar
-            </Text>
+            <ActivityHint>Toque na lupa para procurar</ActivityHint>
             <ul
               role="list"
               className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain"

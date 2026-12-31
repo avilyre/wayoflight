@@ -21,16 +21,6 @@
 }
 
 @media (max-height: 42rem) {
-  .exploration-activities {
-    gap: 0.5rem;
-  }
-
-  .exploration-layout {
-    padding-bottom: calc(
-      var(--player-navbar-height) + var(--player-navbar-bottom) + 0.5rem
-    );
-  }
-
   .exploration-scene header {
     padding-top: max(0.5rem, env(safe-area-inset-top));
   }
