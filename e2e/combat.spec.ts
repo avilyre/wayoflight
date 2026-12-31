@@ -74,8 +74,10 @@ async function fighter(
 }
 
 async function selectGarden(page: Page, enemy: string) {
-  await page.getByRole('button', { name: /^Jardim / }).click()
   const location = page.getByRole('region', { name: 'Jardim', exact: true })
+  if (!(await location.isVisible())) {
+    await page.getByRole('button', { name: /^Jardim / }).click()
+  }
   if (enemy !== 'Slime')
     await location
       .getByRole('button', { name: 'Avançar para Margem do Lago' })
@@ -116,9 +118,7 @@ test('discards the search and active combat after a page reload', async ({
     page.getByRole('dialog', { name: 'Procurando batalha' }),
   ).toBeVisible()
   await page.reload()
-  await expect(
-    page.getByRole('heading', { name: 'Vila de Oakhaven' }),
-  ).toBeVisible()
+  await expect(page.getByText('Campo Florido', { exact: true })).toBeVisible()
   await expect(
     page.getByRole('region', { name: 'Batalha contra Slime' }),
   ).toHaveCount(0)
@@ -127,9 +127,7 @@ test('discards the search and active combat after a page reload', async ({
     page.getByRole('button', { name: 'Atacar', exact: true }),
   ).toBeEnabled({ timeout: 12_000 })
   await page.reload()
-  await expect(
-    page.getByRole('heading', { name: 'Vila de Oakhaven' }),
-  ).toBeVisible()
+  await expect(page.getByText('Campo Florido', { exact: true })).toBeVisible()
   await expect(
     page.getByRole('button', { name: 'Atacar', exact: true }),
   ).toHaveCount(0)
@@ -283,7 +281,9 @@ test('claims a boss drop after clearing space without closing rewards', async ({
     'aria-selected',
     'true',
   )
-  await expect(garden.getByText('Rei Slime', { exact: true })).toBeFocused()
+  await expect(
+    garden.getByRole('button', { name: 'Buscar inimigo' }),
+  ).toBeFocused()
   await expect(page).toHaveURL(previousUrl)
   expect(await page.evaluate(() => history.length)).toBe(previousHistory)
 })

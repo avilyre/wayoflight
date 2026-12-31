@@ -394,6 +394,7 @@ test('scrolls the city shortcuts and activates visible options', async ({
 test('explores every outdoor scene and restores position after refresh', async ({
   page,
 }, info) => {
+  test.setTimeout(60_000)
   await prepareCityPage(page)
   await createCityPlayer(page)
   await page.goto('/game/entrance')
@@ -435,11 +436,20 @@ test('explores every outdoor scene and restores position after refresh', async (
         )
         .toBe(1024)
       await page.screenshot({ path: info.outputPath(area + '.png') })
+      if (area === 'Entrada da Floresta') {
+        await points.first().click()
+        await expect(
+          scene.getByRole('button', { name: /Coletar/ }),
+        ).toBeVisible()
+        await page.screenshot({ path: info.outputPath('resource.png') })
+      }
       await scene.getByRole('tab', { name: 'Invasão' }).click()
       await expect(points).toHaveCount(0)
       await expect(
         scene.getByRole('button', { name: 'Buscar inimigo' }),
       ).toBeVisible()
+      if (area === 'Entrada da Floresta')
+        await page.screenshot({ path: info.outputPath('invasion.png') })
       await scene.getByRole('tab', { name: 'Recursos' }).click()
     }
     await page.reload()

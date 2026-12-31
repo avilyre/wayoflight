@@ -118,7 +118,7 @@ Each star grants 1 XP. The authoritative character rules require 20 × the curre
 
 ## Resource gathering
 
-Use `POST /api/characters/me/gathering/start` with `characterId`, `revision`, `locationId`, `resourceId` and integer `quantity` from 1 to 10. The API returns `gatheringId` `durationMs` and `readyAt`. Every listed resource can be collected manually at one second per point of effort.
+Use `POST /api/characters/me/gathering/start` with `characterId`, `revision`, `locationId`, `areaId`, `explorationRevision`, `resourceId` and integer `quantity` from 1 to 10. The API returns `gatheringId` `durationMs` and `readyAt`. Every listed resource can be collected manually at one second per point of effort.
 
 Send `gatheringId` and the one-based `sequence` to `POST /api/characters/me/gathering/collect`. A success returns `character`, `acquired`, `collected` and `nextInMs`, which is null when the batch is complete. The API checks elapsed time against PostgreSQL and atomically grants one unit using the locked inventory transaction. Repeating an accepted sequence returns its acquisition and the current character snapshot with no additional grant. The UI reads the cumulative count so repeated responses cannot inflate the feedback quantity. An early confirmation includes `remainingMs` so the UI can wait and try again.
 

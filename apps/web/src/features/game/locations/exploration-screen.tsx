@@ -129,7 +129,7 @@ export function ExplorationScreen({
           />
           <div className="exploration-scrim pointer-events-none absolute inset-0 -z-10" />
           <header className="relative px-14 pt-7 text-center">
-            <div className="absolute left-3 top-3">
+            <div className="absolute left-3 top-3 [&_button]:size-11">
               <BackButton
                 disabled={blocked}
                 onBack={() => void navigate(back?.id)}
