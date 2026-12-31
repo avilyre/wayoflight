@@ -30,7 +30,12 @@ function renderRoute(path: string) {
       { path: '/login', element: <AuthForm key="login" /> },
       {
         path: '/character-selection',
-        element: <CharacterSelection />,
+        element: (
+          <CharacterSelection
+            hasCharacter={false}
+            card={<button type="button">Criar Personagem</button>}
+          />
+        ),
         loader: requireSession,
         errorElement: <SessionError />,
         hydrateFallbackElement: <p>Carregando…</p>,
@@ -249,11 +254,14 @@ describe('authentication screens', () => {
     expect(retry.disabled).toBe(true)
     expect(retry.querySelector('[data-slot="spinner"]')).toBeTruthy()
     await act(async () => complete(Response.json({ user })))
-    const newCharacter = await screen.findByRole<HTMLButtonElement>('button', {
-      name: 'Novo personagem',
-    })
-    expect(newCharacter.disabled).toBe(false)
-    expect(newCharacter.dataset.variant).toBe('solid')
+    const createCharacter = await screen.findByRole<HTMLButtonElement>(
+      'button',
+      {
+        name: 'Criar Personagem',
+      },
+    )
+    expect(createCharacter.disabled).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Novo personagem' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull()
     expect(fetch).toHaveBeenCalledTimes(2)
   })

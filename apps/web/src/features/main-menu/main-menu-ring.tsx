@@ -1,7 +1,7 @@
 import { cn } from '@/shared/lib/cn'
 import { getGameImage } from '@/shared/lib/game-images'
 
-export function MainMenuRingRedesign({ className }: { className?: string }) {
+export function MainMenuRing({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"

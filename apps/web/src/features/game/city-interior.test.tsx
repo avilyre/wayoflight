@@ -8,8 +8,8 @@ import {
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Character } from '@/shared/lib/character'
-import { GamePlayerContext } from '../game-player'
-import { CityInteriorRedesign } from './city-interior-redesign'
+import { CityInterior } from './city-interior'
+import { GamePlayerContext } from './game-player'
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -59,7 +59,7 @@ const player: Character = {
   inventoryRevision: 0,
 }
 
-describe('CityInteriorRedesign', () => {
+describe('CityInterior', () => {
   it('renders hero, back link, shortcuts with achievements action, and city cards', async () => {
     const openAchievements = vi.fn()
     const router = createMemoryRouter(
@@ -74,7 +74,7 @@ describe('CityInteriorRedesign', () => {
                 openAchievements,
               }}
             >
-              <CityInteriorRedesign />
+              <CityInterior />
             </GamePlayerContext.Provider>
           ),
         },

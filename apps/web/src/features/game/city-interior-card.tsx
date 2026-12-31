@@ -1,8 +1,8 @@
 import { cn } from '@/shared/lib/cn'
 import { resolveGameImage } from '@/shared/lib/game-images'
-import type { LocationArtwork } from '../city-content'
+import type { LocationArtwork } from './city-content'
 
-export function CityInteriorCardRedesign({
+export function CityInteriorCard({
   image,
   title,
   description,

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Character } from '../character-api'
-import { CharacterCardRedesign } from './character-card-redesign'
+import type { Character } from './character-api'
+import { CharacterSummary } from './character-visuals'
 
 afterEach(cleanup)
 
@@ -29,12 +29,12 @@ function createCharacter(overrides?: Partial<Character>): Character {
   }
 }
 
-describe('CharacterCardRedesign', () => {
+describe('CharacterSummary', () => {
   it('renders the village background and dynamic base body artwork for an unarmed character', () => {
     const onPlay = vi.fn()
     const onCreate = vi.fn()
     const { container } = render(
-      <CharacterCardRedesign
+      <CharacterSummary
         character={createCharacter()}
         onPlay={onPlay}
         onCreate={onCreate}
@@ -67,7 +67,7 @@ describe('CharacterCardRedesign', () => {
     'updates the dynamic character artwork when a %s weapon is equipped',
     (family, expectedSrc) => {
       const { container } = render(
-        <CharacterCardRedesign
+        <CharacterSummary
           character={createCharacter({
             equipment: {
               armor: null,
@@ -100,11 +100,7 @@ describe('CharacterCardRedesign', () => {
     const onPlay = vi.fn()
     const onCreate = vi.fn()
     const { container } = render(
-      <CharacterCardRedesign
-        character={null}
-        onPlay={onPlay}
-        onCreate={onCreate}
-      />,
+      <CharacterSummary character={null} onPlay={onPlay} onCreate={onCreate} />,
     )
 
     const button = screen.getByRole('button', { name: 'Criar Personagem' })

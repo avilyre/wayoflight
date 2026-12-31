@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
-import { CharacterSelectionRedesign } from './character-selection-redesign'
+import { CharacterSelection } from './character-selection'
 
 afterEach(cleanup)
 
@@ -11,7 +11,7 @@ function renderSelection(hasCharacter: boolean) {
       {
         path: '/character-selection',
         element: (
-          <CharacterSelectionRedesign
+          <CharacterSelection
             hasCharacter={hasCharacter}
             card={
               <button type="button">
@@ -30,12 +30,16 @@ function renderSelection(hasCharacter: boolean) {
   return router
 }
 
-describe('CharacterSelectionRedesign', () => {
+describe('CharacterSelection', () => {
   it('shows Novo personagem button below the card when a character exists', async () => {
     const router = renderSelection(true)
 
-    expect(screen.getByRole('heading', { name: 'Caminho da Luz' })).toBeTruthy()
-    expect(screen.getByText('Selecionar personagem')).toBeTruthy()
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Caminho da Luz' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Selecionar personagem' }),
+    ).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sair' })).toBeTruthy()
 
     const newCharacter = screen.getByRole('button', { name: 'Novo personagem' })

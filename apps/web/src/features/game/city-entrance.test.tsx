@@ -7,8 +7,8 @@ import {
 } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { OutdoorLocation } from '../locations/location-api'
-import { CityEntranceRedesign } from './city-entrance-redesign'
+import { CityEntrance } from './city-entrance'
+import type { OutdoorLocation } from './locations/location-api'
 
 beforeEach(() => {
   vi.stubGlobal('HTMLDialogElement', window.HTMLDialogElement)
@@ -71,7 +71,7 @@ function renderEntrance() {
       {
         path: '/game/entrance',
         loader: () => ({ locations }),
-        element: <CityEntranceRedesign />,
+        element: <CityEntrance />,
       },
       { path: '/game/city', element: <h1>Interior da cidade</h1> },
     ],
@@ -81,7 +81,7 @@ function renderEntrance() {
   return router
 }
 
-describe('CityEntranceRedesign', () => {
+describe('CityEntrance', () => {
   it('renders hero, city header, Entrar CTA, and outdoor location cards', async () => {
     const router = renderEntrance()
 

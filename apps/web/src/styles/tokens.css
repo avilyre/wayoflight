@@ -45,8 +45,6 @@
   --button-background-hover: #9d6636;
   --button-background-active: #754a24;
   --button-foreground: #f3dfc6;
-  --button-background-secondary: rgba(33, 23, 16, 0.72);
-  --button-foreground-secondary: #ebd6bc;
   --button-background-ghost: rgba(33, 23, 16, 0.42);
   --button-background-ghost-hover: rgba(48, 34, 23, 0.65);
   --button-background-ghost-active: rgba(26, 18, 12, 0.78);
@@ -84,6 +82,8 @@
   --warning: #d99a22;
   --notification: #f04444;
   --danger: #922f2b;
+  --error-border: #e39083;
+  --error-text: #f4a99b;
   --info: #4d7ca5;
   --combat-strengthened: #fb923c;
   --combat-defense: #60a5fa;
@@ -117,6 +117,7 @@
   --shadow-card: 0 10px 26px rgba(8, 5, 3, 0.44);
   --shadow-ornament: 0 0 28px var(--gold-effect);
   --shadow-elevated: 0 12px 32px rgba(8, 5, 3, 0.52);
+  --icon-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
 
   /* Fonts */
   --font-display: 'Cinzel', serif;

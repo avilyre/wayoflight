@@ -166,7 +166,7 @@ export function AuthForm({ register = false }: { register?: boolean }) {
               readOnly={busy}
               aria-invalid={Boolean(errors[name])}
               aria-describedby={errors[name] ? `${name}-error` : undefined}
-              className="rounded-full aria-invalid:border-[#e39083]"
+              className="rounded-full aria-invalid:border-[var(--error-border)]"
               onChange={() =>
                 setErrors((previous) => {
                   if (
@@ -187,7 +187,7 @@ export function AuthForm({ register = false }: { register?: boolean }) {
             {errors[name] && (
               <p
                 id={`${name}-error`}
-                className="text-sm text-[#f4a99b]"
+                className="text-sm text-[var(--error-text)]"
                 role="alert"
               >
                 {errors[name]}

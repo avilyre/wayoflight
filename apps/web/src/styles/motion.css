@@ -89,15 +89,4 @@
       transform: translateY(3px);
     }
   }
-
-  .entrance-content {
-    animation: entrance-fade-in 320ms cubic-bezier(0.22, 0.85, 0.24, 1) both;
-  }
-
-  @keyframes entrance-fade-in {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-  }
 }
