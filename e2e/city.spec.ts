@@ -341,8 +341,11 @@ test('scrolls the city shortcuts and activates visible options', async ({
   )
   await expect.poll(scrollLeft).toBe(0)
   await more.focus()
-  await more.press('Enter')
-  await expect.poll(scrollLeft).toBeGreaterThan(0)
+  for (let step = 0; step < 3 && (await more.isVisible()); step++) {
+    const before = await scrollLeft()
+    await more.press('Enter')
+    await expect.poll(scrollLeft).toBeGreaterThan(before)
+  }
   await expect(more).toBeHidden()
   await expect(shortcutButtons.last()).toBeFocused()
   await expect(previous).toBeVisible()
@@ -350,7 +353,11 @@ test('scrolls the city shortcuts and activates visible options', async ({
   if (review) {
     await page.screenshot({ path: resolve(review, 'shortcuts-320-end.png') })
   }
-  await previous.press('Enter')
+  for (let step = 0; step < 3 && (await previous.isVisible()); step++) {
+    const before = await scrollLeft()
+    await previous.press('Enter')
+    await expect.poll(scrollLeft).toBeLessThan(before)
+  }
   await expect.poll(scrollLeft).toBe(0)
   await expect(previous).toBeHidden()
   await expect(shortcutButtons.first()).toBeFocused()
