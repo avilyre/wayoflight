@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { createPool } from '../apps/api/src/database'
 import { loginFixtureAccount } from './account-fixture'
 
-test('builds equipment and a batch through the city blacksmith', async ({
+test('builds equipment and a batch through the city market', async ({
   page,
   baseURL,
 }) => {
@@ -65,12 +65,15 @@ test('builds equipment and a batch through the city blacksmith', async ({
   expect(catalogRequests).toEqual([])
 
   const market = page.getByRole('button', { name: /^Mercado / })
-  const cityArtwork = await market.locator('img').first().getAttribute('src')
   await market.click()
-  const catalog = page.getByRole('dialog', { name: 'Mercado', exact: true })
-  await expect(catalog.locator('header img')).toHaveAttribute(
+  await expect(page).toHaveURL(/\/game\/city\/market$/)
+  const catalog = page.getByRole('region', { name: 'Mercado', exact: true })
+  await expect(
+    catalog.getByRole('heading', { name: 'Mercado', exact: true }),
+  ).toBeVisible()
+  await expect(catalog.locator('img').first()).toHaveAttribute(
     'src',
-    /treasure\.webp$/,
+    /market_stall\.webp$/,
   )
   await expect(catalog.getByRole('tab')).toHaveText([
     'Equipamentos',
@@ -78,18 +81,21 @@ test('builds equipment and a batch through the city blacksmith', async ({
     'Consumíveis',
   ])
 
+  const list = catalog.getByRole('list')
+  await expect(catalog.getByText('Toque para construir')).toBeVisible()
   await expect(
-    catalog.getByRole('button', { name: 'Espada Simples' }),
+    list.getByRole('button', { name: /Espada Simples/ }),
   ).toBeVisible()
   await capture('01-mercado')
-  await catalog.getByRole('button', { name: 'Armadura Simples' }).click()
+
+  await list.getByRole('button', { name: /Armadura Simples/ }).click()
   const armor = page.getByRole('dialog', { name: 'Armadura Simples' })
   await expect(armor.getByText('0/2', { exact: true })).toBeVisible()
   await expect(armor.getByText('Materiais insuficientes.')).toHaveCount(0)
   await expect(armor.getByRole('button', { name: 'Construir' })).toBeDisabled()
   await armor.getByRole('button', { name: 'Voltar' }).click()
 
-  const swordRow = catalog.getByRole('button', { name: 'Espada Simples' })
+  const swordRow = list.getByRole('button', { name: /Espada Simples/ })
   await expect(swordRow).toBeVisible()
   await swordRow.click()
   const sword = page.getByRole('dialog', { name: 'Espada Simples' })
@@ -137,7 +143,10 @@ test('builds equipment and a batch through the city blacksmith', async ({
     })
   await sword.getByRole('button', { name: 'Construir' }).click()
   const activity = page.getByRole('dialog').filter({ hasText: 'Construindo' })
-  await expect(activity.getByRole('img')).toHaveAttribute('src', cityArtwork!)
+  await expect(activity.getByRole('img')).toHaveAttribute(
+    'src',
+    /market_stall\.webp$/,
+  )
   await capture('03-construindo')
   const acquired = page.getByRole('dialog', {
     name: 'Item obtido',
@@ -159,7 +168,7 @@ test('builds equipment and a batch through the city blacksmith', async ({
   await expect(swordRow).toBeFocused()
 
   await catalog.getByRole('tab', { name: 'Materiais' }).click()
-  await catalog.getByRole('button', { name: 'Fibra' }).click()
+  await catalog.getByRole('list').getByRole('button', { name: /Fibra/ }).click()
   const fiber = page.getByRole('dialog', { name: 'Fibra' })
   await fiber.getByRole('slider').press('End')
   await expect(fiber.getByText('6/6', { exact: true })).toBeVisible()
@@ -174,7 +183,14 @@ test('builds equipment and a batch through the city blacksmith', async ({
     'true',
   )
 
-  await page.reload()
+  const reloaded = await page.reload()
+  expect(reloaded?.status()).toBe(200)
+  await expect(page).toHaveURL(/\/game\/city\/market$/)
+  await expect(
+    page
+      .getByRole('region', { name: 'Mercado', exact: true })
+      .getByRole('heading', { name: 'Mercado', exact: true }),
+  ).toBeVisible()
   const persisted = await page.request.get('/api/characters/me')
   expect((await persisted.json()).character.inventory).toEqual([
     expect.objectContaining({ itemId: 'weapon_simple_sword', quantity: 1 }),

@@ -24,6 +24,7 @@ import {
 } from '@/features/game/locations/location-api'
 import { CityEntrance } from '@/features/game/city-entrance'
 import { CityInterior } from '@/features/game/city-interior'
+import { MarketScreen } from '@/features/game/crafting/market-screen'
 import { GameScreen } from '@/features/game/game-screen'
 import { toast } from 'sonner'
 import { useFullscreen } from './use-fullscreen'
@@ -103,9 +104,22 @@ async function loadLocations({ request }: LoaderFunctionArgs) {
   }
 }
 
-function reportLocationError(error: unknown) {
-  const code = error instanceof LocationError ? error.code : 'LOC-02'
-  toast.error('Não foi possível carregar os arredores.', { description: code })
+async function loadCityAccess({ request }: LoaderFunctionArgs) {
+  try {
+    const position = await getExploration(request.signal)
+    return position.locationId ? redirect('/game/entrance') : null
+  } catch (error) {
+    if (error instanceof LocationError && error.code === 'AUTH-06')
+      return redirect('/login')
+    throw error
+  }
+}
+
+function reportLocationError(message: string) {
+  return (error: unknown) => {
+    const code = error instanceof LocationError ? error.code : 'LOC-02'
+    toast.error(message, { description: code })
+  }
 }
 
 function GameRoute() {
@@ -193,22 +207,37 @@ export const routes: RouteObject[] = [
             path: 'entrance',
             loader: loadLocations,
             element: <CityEntrance />,
-            errorElement: <SessionError report={reportLocationError} />,
+            errorElement: (
+              <SessionError
+                report={reportLocationError(
+                  'Não foi possível carregar os arredores.',
+                )}
+              />
+            ),
           },
           {
             path: 'city',
-            loader: async ({ request }) => {
-              try {
-                const position = await getExploration(request.signal)
-                return position.locationId ? redirect('/game/entrance') : null
-              } catch (error) {
-                if (error instanceof LocationError && error.code === 'AUTH-06')
-                  return redirect('/login')
-                throw error
-              }
-            },
+            loader: loadCityAccess,
             element: <CityInterior />,
-            errorElement: <SessionError report={reportLocationError} />,
+            errorElement: (
+              <SessionError
+                report={reportLocationError(
+                  'Não foi possível carregar a cidade.',
+                )}
+              />
+            ),
+          },
+          {
+            path: 'city/market',
+            loader: loadCityAccess,
+            element: <MarketScreen />,
+            errorElement: (
+              <SessionError
+                report={reportLocationError(
+                  'Não foi possível carregar o mercado.',
+                )}
+              />
+            ),
           },
         ],
         errorElement: <SessionError report={showCharacterError} />,

@@ -1,5 +1,6 @@
 export type LocationArtwork = {
   image: string
+  sceneImage?: string
   title: string
   description: string
   icon?: string
@@ -20,6 +21,7 @@ export const indoorLocations = {
   },
   market: {
     image: 'city/market',
+    sceneImage: 'city/market_stall',
     title: 'Mercado',
     description: 'Construa, compre e venda equipamentos.',
     icon: 'interface/treasure',

@@ -64,6 +64,8 @@ In Recursos, one free search reveals the area's resources in order at one-second
 
 Active tab content uses the same 360 ms entrance animation as the city interior. The content fades in while moving up and scaling to its final size on first display and each tab change. The tab bar stays in place. The animation respects the user's reduced-motion preference.
 
+The Mercado card navigates to `/game/city/market`, which reuses the shared full-screen scene layout (`.scene-screen`, `.scene-layout`, `.scene-stage`, `.scene-scrim`, and `.scene-results`, switching to a side-by-side layout on short landscape viewports). Its top-aligned stall illustration (`city/market_stall`) sits behind the header `BackButton` and uppercase title, above the `Equipamentos`, `Materiais`, and `Consumíveis` category tabs. While the catalog loads, the active panel centers `ActivityDots`; once loaded, it shows the shared `ActivityHint` (`Toque para construir`) and a scrollable list of `ListEntry` rows displaying each item's artwork, name, and description. Selecting a row opens `CraftItemDetail`, and confirmed builds display `ActivityOverlay` with the stall artwork.
+
 ## Combat and rewards
 
 Caçada lists possible enemies. Searching starts a random encounter and opens the shared feedback dialog with the location artwork and three staggered loading diamonds. Combat uses a scrolling full-screen layout with the existing floating player bar. The enemy portrait, health, initiative, attributes and skill/action controls sit above the floating player bar. Action and damage animations follow confirmed responses and respect reduced motion.

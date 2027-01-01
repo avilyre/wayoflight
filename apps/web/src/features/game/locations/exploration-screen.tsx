@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { ListEntry } from '@/shared/ui/list-entry'
 import { Tabs } from '@/shared/ui/tabs'
 import { Text } from '@/shared/ui/text'
+import { ActivityHint } from '../activity-hint'
 import { CombatContext } from '../combat/combat-context'
 import { GamePlayerContext } from '../game-player'
 import { ExplorationSceneStage } from './exploration-scene-stage'
@@ -30,19 +31,6 @@ function artwork(image: string) {
   )
 }
 
-function ActivityHint({ children }: { children: string }) {
-  return (
-    <Text
-      as="p"
-      variant="body-sm"
-      tone="secondary"
-      className="mb-1.5 text-center text-balance"
-    >
-      {children}
-    </Text>
-  )
-}
-
 function ResourcesPanel({
   resources,
   visibleCount,
@@ -62,7 +50,7 @@ function ResourcesPanel({
     <Tabs.Content
       value="resources"
       className={
-        visibleCount ? 'exploration-results' : 'min-h-0 flex-1 content-center'
+        visibleCount ? 'scene-results' : 'min-h-0 flex-1 content-center'
       }
     >
       {visibleCount ? (
@@ -75,7 +63,7 @@ function ResourcesPanel({
             className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain"
           >
             {resources.slice(0, visibleCount).map((resource) => (
-              <li key={resource.id} className="exploration-resource">
+              <li key={resource.id} className="scene-item">
                 <ListEntry
                   icon={artwork(resource.image)}
                   title={resource.name}
@@ -110,7 +98,7 @@ function ResourcesPanel({
 
 function HuntingPanel({ enemies }: { enemies: readonly LocationEnemy[] }) {
   return (
-    <Tabs.Content value="hunting" className="exploration-results">
+    <Tabs.Content value="hunting" className="scene-results">
       <ActivityHint>Toque na lupa para procurar</ActivityHint>
       <ul
         role="list"
@@ -218,10 +206,10 @@ function OutdoorScene({
   return (
     <section
       aria-label={location.name}
-      className="exploration mx-auto max-w-lg"
+      className="scene-screen mx-auto max-w-lg"
     >
       <Tabs.Root
-        className="exploration-layout flex h-dvh flex-col overflow-clip pb-[calc(var(--player-navbar-height)+var(--player-navbar-bottom)+0.5rem)]"
+        className="scene-layout flex h-dvh flex-col overflow-clip pb-[calc(var(--player-navbar-height)+var(--player-navbar-bottom)+0.5rem)]"
         value={tab}
         onValueChange={setTab}
       >

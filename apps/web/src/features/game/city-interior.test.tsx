@@ -79,6 +79,7 @@ describe('CityInterior', () => {
           ),
         },
         { path: '/game/entrance', element: <h1>Entrada da cidade</h1> },
+        { path: '/game/city/market', element: <h1>Mercado</h1> },
       ],
       { initialEntries: ['/game/city'] },
     )
@@ -99,11 +100,6 @@ describe('CityInterior', () => {
     )
     expect(openAchievements).toHaveBeenCalledTimes(1)
 
-    expect(
-      screen.getByRole('button', {
-        name: 'Mercado Construa, compre e venda equipamentos.',
-      }),
-    ).toBeTruthy()
     fireEvent.click(
       screen.getByRole('button', {
         name: 'Ferreiro Evolua seus equipamentos.',
@@ -112,6 +108,16 @@ describe('CityInterior', () => {
     expect(screen.getByRole('dialog', { name: 'Ferreiro' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
 
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Mercado Construa, compre e venda equipamentos.',
+      }),
+    )
+    await screen.findByRole('heading', { name: 'Mercado' })
+    expect(router.state.location.pathname).toBe('/game/city/market')
+
+    await router.navigate('/game/city')
+    await screen.findByRole('heading', { name: 'Vila de Oakhaven' })
     fireEvent.click(screen.getByRole('link', { name: 'Voltar aos arredores' }))
     await screen.findByRole('heading', { name: 'Entrada da cidade' })
     expect(router.state.location.pathname).toBe('/game/entrance')

@@ -110,7 +110,7 @@ export function ExplorationSceneStage({
   }, [area, location.areas])
 
   return (
-    <div className="exploration-scene relative isolate flex aspect-[4/5] max-h-[51dvh] shrink-0 flex-col bg-[var(--background)]">
+    <div className="scene-stage relative isolate flex aspect-[4/5] max-h-[51dvh] shrink-0 flex-col bg-[var(--background)]">
       <img
         key={imageAttempt}
         src={resolveGameImage(area.image)}
@@ -118,7 +118,7 @@ export function ExplorationSceneStage({
         onError={onImageError}
         className="absolute inset-0 -z-20 size-full object-cover"
       />
-      <div className="exploration-scrim pointer-events-none absolute inset-0 -z-10" />
+      <div className="scene-scrim pointer-events-none absolute inset-0 -z-10" />
       <header className="relative px-14 pt-[max(2rem,env(safe-area-inset-top)+0.75rem)] text-center">
         <div className="absolute left-3">
           <BackButton

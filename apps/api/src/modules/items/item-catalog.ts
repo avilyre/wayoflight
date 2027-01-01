@@ -111,68 +111,98 @@ export function itemDefinition(id: string) {
   return definition
 }
 
-const combatGear: ReadonlyArray<
-  readonly [string, string, string, Slot, Partial<Attributes>, Family?]
-> = [
-  [
-    'weapon_reinforced_sword',
-    'Espada Reforçada',
-    'adventure_sword',
-    'weapon',
-    { strength: 5 },
-    'sword',
-  ],
-  [
-    'weapon_iron_sword',
-    'Espada de Ferro',
-    'long_sword',
-    'weapon',
-    { strength: 7 },
-    'sword',
-  ],
-  [
-    'weapon_steel_sword',
-    'Espada de Aço',
-    'steel_sword',
-    'weapon',
-    { strength: 9 },
-    'sword',
-  ],
-  [
-    'weapon_compound_bow',
-    'Arco Composto',
-    'compound_bow',
-    'weapon',
-    { strength: 4, speed: 5 },
-    'bow',
-  ],
-  [
-    'armor_reinforced',
-    'Armadura Reforçada',
-    'leather_armor',
-    'armor',
-    { defense: 5 },
-  ],
-  [
-    'cloak_explorer',
-    'Capa do Explorador',
-    'adventure_cloak',
-    'armor',
-    { defense: 1.5, speed: 5 },
-  ],
-  [
-    'armor_steel',
-    'Armadura de Aço',
-    'steel_armor',
-    'armor',
-    { defense: 12, speed: -4 },
-  ],
+interface CombatGearEntry {
+  id: string
+  name: string
+  description: string
+  image: string
+  type: Slot
+  modifiers: Partial<Attributes>
+  masteryFamily?: Family
+}
+
+const combatGear: readonly CombatGearEntry[] = [
+  {
+    id: 'weapon_reinforced_sword',
+    name: 'Espada Reforçada',
+    description:
+      'Uma lâmina robusta com empunhadura reforçada para combates mais intensos.',
+    image: 'adventure_sword',
+    type: 'weapon',
+    modifiers: { strength: 5 },
+    masteryFamily: 'sword',
+  },
+  {
+    id: 'weapon_iron_sword',
+    name: 'Espada de Ferro',
+    description:
+      'Uma espada forjada em ferro maciço, equilibrada e confiável em batalha.',
+    image: 'long_sword',
+    type: 'weapon',
+    modifiers: { strength: 7 },
+    masteryFamily: 'sword',
+  },
+  {
+    id: 'weapon_steel_sword',
+    name: 'Espada de Aço',
+    description:
+      'Uma lâmina de aço temperado com fio superior, digna de guerreiros experientes.',
+    image: 'steel_sword',
+    type: 'weapon',
+    modifiers: { strength: 9 },
+    masteryFamily: 'sword',
+  },
+  {
+    id: 'weapon_compound_bow',
+    name: 'Arco Composto',
+    description:
+      'Um arco de curvatura precisa que combina força de impacto e disparos velozes.',
+    image: 'compound_bow',
+    type: 'weapon',
+    modifiers: { strength: 4, speed: 5 },
+    masteryFamily: 'bow',
+  },
+  {
+    id: 'armor_reinforced',
+    name: 'Armadura Reforçada',
+    description:
+      'Couro espesso com reforços costurados que absorvem golpes sem pesar nos passos.',
+    image: 'leather_armor',
+    type: 'armor',
+    modifiers: { defense: 5 },
+  },
+  {
+    id: 'cloak_explorer',
+    name: 'Capa do Explorador',
+    description:
+      'Uma capa resistente de tecido e pele, feita para viagens longas e movimentos ágeis.',
+    image: 'adventure_cloak',
+    type: 'armor',
+    modifiers: { defense: 1.5, speed: 5 },
+  },
+  {
+    id: 'armor_steel',
+    name: 'Armadura de Aço',
+    description:
+      'Placas de aço polido de alta resistência, oferecendo defesa sólida ao custo de mobilidade.',
+    image: 'steel_armor',
+    type: 'armor',
+    modifiers: { defense: 12, speed: -4 },
+  },
 ]
 
-for (const [id, name, image, type, modifiers, masteryFamily] of combatGear)
+for (const {
+  id,
+  name,
+  description,
+  image,
+  type,
+  modifiers,
+  masteryFamily,
+} of combatGear)
   catalog.set(id, {
     name,
-    description: name + '.',
+    description,
     image: 'equipments/' + image,
     type,
     stackable: false,
