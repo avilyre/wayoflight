@@ -5,12 +5,62 @@ import type { GamePlayer } from '../game-player'
 import {
   buyMarketListing,
   createMarketListing,
+  MarketRequestError,
   readMarketListings,
   readMyStore,
   removeMarketListing,
-  reportMarketError,
   type MarketListing,
 } from './market-api'
+
+const errorMessages: Record<string, string> = {
+  'AUTH-06': 'Sessão expirada. Entre novamente.',
+  'CHAR-10': 'Não foi possível conectar ao servidor.',
+  'INV-02': 'Item não encontrado na mochila.',
+  'INV-03': 'O inventário mudou. Tente novamente.',
+  'INV-04': 'Quantidade insuficiente na mochila.',
+  'INV-08': 'A mochila está cheia.',
+  'INV-13': 'Ação indisponível durante a batalha.',
+  'MKT-01': 'Solicitação inválida no mercado.',
+  'MKT-02': 'Informe um preço entre 1 e 999.999 de ouro.',
+  'MKT-03': 'Este item não pode ser colocado à venda.',
+  'MKT-04': 'Você já atingiu o limite de 5 itens à venda.',
+  'MKT-05': 'Este anúncio não está mais disponível.',
+  'MKT-06': 'A quantidade solicitada não está mais disponível.',
+  'MKT-07': 'Você não pode comprar o próprio anúncio.',
+  'MKT-08': 'Ouro insuficiente para esta compra.',
+  'MKT-09': 'Operação indisponível no momento.',
+  'MKT-10': 'Resgate suas recompensas antes de usar o mercado.',
+}
+
+function reportMarketError(error: unknown) {
+  const code = error instanceof MarketRequestError ? error.code : 'MKT-11'
+  toast.error(
+    errorMessages[code] ?? 'Não foi possível concluir a operação no mercado.',
+    { description: code, toasterId: 'gathering' },
+  )
+  return code
+}
+
+async function handleMarketMutationError(
+  error: unknown,
+  recovery: Pick<GamePlayer, 'reconcile' | 'applyCharacter'>,
+  reload: () => void,
+  reconcileCodes: readonly string[],
+  reloadCodes: readonly string[],
+) {
+  const code = reportMarketError(error)
+  if (code === 'AUTH-06') {
+    void recovery.reconcile?.(code)
+    return
+  }
+  if (reconcileCodes.includes(code)) {
+    const snapshot = await recovery.reconcile?.(code)
+    if (snapshot) recovery.applyCharacter(snapshot)
+  }
+  if (reloadCodes.includes(code)) {
+    reload()
+  }
+}
 
 export function usePublicMarket({
   player,
@@ -80,18 +130,13 @@ export function usePublicMarket({
       feedback?.showItemsAcquired([result.acquired], trigger)
       return true
     } catch (error) {
-      const code = reportMarketError(error)
-      if (code === 'AUTH-06') {
-        void recovery.current.reconcile?.(code)
-        return false
-      }
-      if (['INV-03', 'INV-08', 'CHAR-10'].includes(code)) {
-        const snapshot = await recovery.current.reconcile?.(code)
-        if (snapshot) applyCharacter(snapshot)
-      }
-      if (['MKT-05', 'MKT-06', 'INV-03', 'CHAR-10'].includes(code)) {
-        reload()
-      }
+      await handleMarketMutationError(
+        error,
+        recovery.current,
+        reload,
+        ['INV-03', 'INV-08', 'CHAR-10'],
+        ['MKT-05', 'MKT-06', 'INV-03', 'CHAR-10'],
+      )
       return false
     } finally {
       inFlight.current = false
@@ -157,23 +202,24 @@ export function useMyStore({ player, applyCharacter, reconcile }: GamePlayer) {
         unitPrice,
       })
       applyCharacter(result.character)
-      setListings((current) => [result.listing, ...(current ?? [])])
+      if (listings) {
+        setListings((current) =>
+          current ? [result.listing, ...current] : current,
+        )
+      } else {
+        reload()
+      }
       onSuccess()
       toast.success('Item colocado à venda.', { toasterId: 'gathering' })
       return true
     } catch (error) {
-      const code = reportMarketError(error)
-      if (code === 'AUTH-06') {
-        void recovery.current.reconcile?.(code)
-        return false
-      }
-      if (['INV-02', 'INV-03', 'INV-04', 'CHAR-10'].includes(code)) {
-        const snapshot = await recovery.current.reconcile?.(code)
-        if (snapshot) applyCharacter(snapshot)
-      }
-      if (['MKT-04', 'INV-03', 'CHAR-10'].includes(code)) {
-        reload()
-      }
+      await handleMarketMutationError(
+        error,
+        recovery.current,
+        reload,
+        ['INV-02', 'INV-03', 'INV-04', 'CHAR-10'],
+        ['MKT-04', 'INV-03', 'CHAR-10'],
+      )
       return false
     } finally {
       inFlight.current = false
@@ -200,18 +246,13 @@ export function useMyStore({ player, applyCharacter, reconcile }: GamePlayer) {
       })
       return true
     } catch (error) {
-      const code = reportMarketError(error)
-      if (code === 'AUTH-06') {
-        void recovery.current.reconcile?.(code)
-        return false
-      }
-      if (['INV-03', 'INV-08', 'CHAR-10'].includes(code)) {
-        const snapshot = await recovery.current.reconcile?.(code)
-        if (snapshot) applyCharacter(snapshot)
-      }
-      if (['MKT-05', 'INV-03', 'CHAR-10'].includes(code)) {
-        reload()
-      }
+      await handleMarketMutationError(
+        error,
+        recovery.current,
+        reload,
+        ['INV-03', 'INV-08', 'CHAR-10'],
+        ['MKT-05', 'INV-03', 'CHAR-10'],
+      )
       return false
     } finally {
       inFlight.current = false

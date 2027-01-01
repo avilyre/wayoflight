@@ -17,8 +17,12 @@ import {
   type MarketCategory,
   type MarketListing,
 } from './market-api'
-import { BuyListingDetail } from './market-item-detail'
-import { MarketSceneStage } from './market-scene-stage'
+import { BuyListingDetail } from './buy-listing-detail'
+import {
+  MarketSceneStage,
+  SceneImageRetry,
+  useSceneImage,
+} from './market-scene-stage'
 import { usePublicMarket } from './use-market'
 
 function itemArtwork(image: string) {
@@ -133,8 +137,7 @@ function MarketContent({ game }: { game: GamePlayer }) {
     listing: MarketListing
     trigger: HTMLButtonElement
   }>()
-  const [failedImage, setFailedImage] = useState(false)
-  const [imageAttempt, retryImage] = useState(0)
+  const sceneImage = useSceneImage()
 
   const detailListing =
     listings?.find(({ id }) => id === detailSelection?.listing.id) ??
@@ -154,9 +157,9 @@ function MarketContent({ game }: { game: GamePlayer }) {
         <MarketSceneStage
           title={location.title}
           sceneImage={location.sceneImage}
-          imageAttempt={imageAttempt}
+          imageAttempt={sceneImage.attempt}
           blocked={blocked}
-          onImageError={() => setFailedImage(true)}
+          onImageError={sceneImage.onError}
           onBack={() => void navigate('/game/city')}
           bottomLeftAction={
             <ImageActionButton
@@ -170,18 +173,7 @@ function MarketContent({ game }: { game: GamePlayer }) {
         />
 
         <div className="relative mx-3 flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-          {failedImage && (
-            <Button
-              variant="outline"
-              className="mt-2"
-              onClick={() => {
-                setFailedImage(false)
-                retryImage(imageAttempt + 1)
-              }}
-            >
-              Recarregar cenário
-            </Button>
-          )}
+          {sceneImage.failed && <SceneImageRetry onRetry={sceneImage.retry} />}
 
           <Tabs.List
             className="shrink-0 [&>button]:basis-auto [&>button]:px-2"

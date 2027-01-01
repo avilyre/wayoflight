@@ -9,10 +9,6 @@ export interface StoredListing {
   createdAt: Date
 }
 
-export interface ListingWithSellerUser extends StoredListing {
-  sellerUserId: string
-}
-
 const listingColumns = `
   id,
   seller_character_id AS "sellerCharacterId",

@@ -182,11 +182,10 @@ describe('MyStoreScreen', () => {
     })
     expect(priceInput.value).toBe('0')
 
-    // Zero price triggers validation toast
     fireEvent.click(within(dialog).getByRole('button', { name: 'Vender' }))
     expect(toast.error).toHaveBeenCalledWith(
       'Informe um valor maior ou igual a 1 para colocar à venda.',
-      expect.any(Object),
+      expect.objectContaining({ description: 'MKT-02' }),
     )
 
     fireEvent.change(priceInput, { target: { value: '5' } })

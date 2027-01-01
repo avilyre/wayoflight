@@ -51,7 +51,6 @@ test('lists an item in My Store, buys it from another account, and formats gold 
     await pool.end()
   }
 
-  // Seller opens Market -> Meu Comércio -> lists 10 wood at 5 gold each
   await page.goto('/game/city/market')
   await page.getByRole('button', { name: 'Meu Comércio' }).click()
   await expect(page).toHaveURL(/\/game\/city\/market\/store$/)
@@ -67,12 +66,10 @@ test('lists an item in My Store, buys it from another account, and formats gold 
   const confirmSell = page.getByRole('dialog', { name: 'Colocar à venda?' })
   await confirmSell.getByRole('button', { name: 'Vender' }).click()
 
-  // Verify listing shows up in Gerenciar
   await page.getByRole('tab', { name: 'Gerenciar' }).click()
   await expect(page.getByText('Toque para gerenciar 1/5')).toBeVisible()
   await expect(page.getByRole('button', { name: /Graveto x10/ })).toBeVisible()
 
-  // Buyer sees abbreviated 1,5k gold in navbar and buys 2 sticks
   await buyerPage.goto('/game/city/market')
   await expect(
     buyerPage

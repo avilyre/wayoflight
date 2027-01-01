@@ -151,7 +151,6 @@ describe('MarketScreen', () => {
     expect(screen.getByText('Espada Simples')).toBeTruthy()
     expect(screen.getByText('1,5k')).toBeTruthy()
 
-    // Switch to Materiais and inspect own listing
     const materialsTab = screen.getByRole('tab', { name: 'Materiais' })
     fireEvent.mouseDown(materialsTab, { button: 0, ctrlKey: false })
     fireEvent.click(materialsTab)
@@ -201,7 +200,6 @@ describe('MarketScreen', () => {
       })
     vi.stubGlobal('fetch', fetchMock)
 
-    // First test insufficient gold toast
     renderMarket({ ...basePlayer, gold: 100 })
     fireEvent.click(
       await screen.findByRole('button', { name: /Espada Simples/ }),
@@ -214,7 +212,6 @@ describe('MarketScreen', () => {
     )
     cleanup()
 
-    // Now test full purchase with enough gold
     fetchMock.mockReset()
     fetchMock
       .mockResolvedValueOnce({

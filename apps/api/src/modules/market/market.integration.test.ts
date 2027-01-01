@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { expect, it } from 'vitest'
 import { integrationContext } from '../../test/integration-context.js'
+import { maxPostgresInteger } from '../inventory/inventory-engine.js'
 
 const { app, pool, origin, signIn, create, read } = integrationContext()
 
@@ -78,7 +79,6 @@ it('lists, partially buys, completes purchase, credits seller gold, and removes 
   expect(listSword.statusCode).toBe(201)
   const swordListingId = listSword.json().listing.id as string
 
-  // Public market returns most recent first
   const publicMarket = await read(buyer.cookie, 'me/market')
   expect(publicMarket.statusCode).toBe(200)
   expect(publicMarket.json().listings.map((l: { id: string }) => l.id)).toEqual(
@@ -90,7 +90,6 @@ it('lists, partially buys, completes purchase, credits seller gold, and removes 
     item: { projectedAttributes: { strength: expect.any(Number) } },
   })
 
-  // Self-purchase is rejected with MKT-07
   const selfBuy = await app.inject({
     method: 'POST',
     url: `/api/characters/me/market/listings/${woodListingId}/buy`,
@@ -106,7 +105,6 @@ it('lists, partially buys, completes purchase, credits seller gold, and removes 
     'MKT-07',
   ])
 
-  // Partial buy of 4 sticks at 5 gold each = 20 gold
   const partialBuy = await app.inject({
     method: 'POST',
     url: `/api/characters/me/market/listings/${woodListingId}/buy`,
@@ -127,11 +125,22 @@ it('lists, partially buys, completes purchase, credits seller gold, and removes 
     listing: { id: woodListingId, quantity: 6, unitPrice: 5 },
   })
 
-  // Seller immediately receives 100% of gold
   const sellerAfterSale = (await read(seller.cookie)).json().character
   expect(sellerAfterSale.gold).toBe(120)
 
-  // Seller removes remaining 6 sticks back to inventory
+  const nonOwnerRemove = await app.inject({
+    method: 'POST',
+    url: `/api/characters/me/market/listings/${woodListingId}/remove`,
+    headers: { origin, cookie: buyer.cookie },
+    payload: {
+      characterId: buyer.characterId,
+      revision: partialBuy.json().character.inventoryRevision,
+    },
+  })
+  expect([nonOwnerRemove.statusCode, nonOwnerRemove.json().error.code]).toEqual(
+    [404, 'MKT-05'],
+  )
+
   const removeWood = await app.inject({
     method: 'POST',
     url: `/api/characters/me/market/listings/${woodListingId}/remove`,
@@ -146,12 +155,28 @@ it('lists, partially buys, completes purchase, credits seller gold, and removes 
     expect.objectContaining({ itemId: 'mat_wood', quantity: 6 }),
   ])
 
-  // Store now has only the sword listing
   const store = await read(seller.cookie, 'me/market/store')
   expect(store.statusCode).toBe(200)
   expect(store.json()).toMatchObject({
     maxListings: 5,
     listings: [{ id: swordListingId }],
+  })
+
+  const fullBuy = await app.inject({
+    method: 'POST',
+    url: `/api/characters/me/market/listings/${swordListingId}/buy`,
+    headers: { origin, cookie: buyer.cookie },
+    payload: {
+      characterId: buyer.characterId,
+      revision: partialBuy.json().character.inventoryRevision,
+      quantity: 1,
+    },
+  })
+  expect(fullBuy.statusCode).toBe(200)
+  expect(fullBuy.json()).toMatchObject({
+    character: { gold: 230 },
+    acquired: { itemId: 'weapon_simple_sword', quantity: 1 },
+    listing: null,
   })
 })
 
@@ -169,12 +194,23 @@ it('enforces listing limits, non-tradable restrictions, gold checks, and error c
     ['weapon_simple_sword', 1],
     ['weapon_simple_sword', 1],
     ['weapon_simple_sword', 1],
+    ['weapon_simple_sword', 1],
     ['item_chest_common', 1],
     ['cons_experience', 5],
   ])
   const poorBuyer = await createPlayer('poorbuyer', 'SemOuro', 10)
 
-  // Invalid price -> MKT-02
+  const malformed = await app.inject({
+    method: 'POST',
+    url: '/api/characters/me/market/listings',
+    headers: { origin, cookie: seller.cookie },
+    payload: { characterId: 'not-a-uuid' },
+  })
+  expect([malformed.statusCode, malformed.json().error.code]).toEqual([
+    400,
+    'MKT-01',
+  ])
+
   const zeroPrice = await app.inject({
     method: 'POST',
     url: '/api/characters/me/market/listings',
@@ -192,8 +228,14 @@ it('enforces listing limits, non-tradable restrictions, gold checks, and error c
     'MKT-02',
   ])
 
-  // Non-tradable chest and experience -> MKT-03
+  const equippedEntryId = seller.entryIds.weapon_simple_sword![6]!
+  await pool.query(
+    "UPDATE character_items SET equipped_slot = 'weapon' WHERE id = $1",
+    [equippedEntryId],
+  )
+
   for (const entryId of [
+    equippedEntryId,
     seller.entryIds.item_chest_common![0]!,
     seller.entryIds.cons_experience![0]!,
   ]) {
@@ -215,7 +257,6 @@ it('enforces listing limits, non-tradable restrictions, gold checks, and error c
     ])
   }
 
-  // Create 5 listings up to the cap
   let revision = seller.snapshot.inventoryRevision as number
   let firstListingId = ''
   for (let i = 0; i < 5; i++) {
@@ -236,7 +277,6 @@ it('enforces listing limits, non-tradable restrictions, gold checks, and error c
     revision = res.json().character.inventoryRevision
   }
 
-  // 6th listing fails with MKT-04
   const sixth = await app.inject({
     method: 'POST',
     url: '/api/characters/me/market/listings',
@@ -251,7 +291,6 @@ it('enforces listing limits, non-tradable restrictions, gold checks, and error c
   })
   expect([sixth.statusCode, sixth.json().error.code]).toEqual([409, 'MKT-04'])
 
-  // Buyer with insufficient gold fails with MKT-08
   const noGold = await app.inject({
     method: 'POST',
     url: `/api/characters/me/market/listings/${firstListingId}/buy`,
@@ -264,7 +303,6 @@ it('enforces listing limits, non-tradable restrictions, gold checks, and error c
   })
   expect([noGold.statusCode, noGold.json().error.code]).toEqual([409, 'MKT-08'])
 
-  // Requesting quantity above available fails with MKT-06
   const tooMany = await app.inject({
     method: 'POST',
     url: `/api/characters/me/market/listings/${firstListingId}/buy`,
@@ -280,7 +318,6 @@ it('enforces listing limits, non-tradable restrictions, gold checks, and error c
     'MKT-06',
   ])
 
-  // Unknown listing returns 404 MKT-05
   const missing = await app.inject({
     method: 'POST',
     url: `/api/characters/me/market/listings/${randomUUID()}/buy`,
@@ -294,5 +331,70 @@ it('enforces listing limits, non-tradable restrictions, gold checks, and error c
   expect([missing.statusCode, missing.json().error.code]).toEqual([
     404,
     'MKT-05',
+  ])
+
+  const richBuyer = await createPlayer('richbuyer', 'Rico', 500)
+  await pool.query(
+    'INSERT INTO character_rewards (character_id, bundle) VALUES ($1, $2::jsonb)',
+    [richBuyer.characterId, JSON.stringify({ id: randomUUID(), lines: [] })],
+  )
+  const blockedByRewards = await app.inject({
+    method: 'POST',
+    url: `/api/characters/me/market/listings/${firstListingId}/buy`,
+    headers: { origin, cookie: richBuyer.cookie },
+    payload: {
+      characterId: richBuyer.characterId,
+      revision: richBuyer.snapshot.inventoryRevision,
+      quantity: 1,
+    },
+  })
+  expect([
+    blockedByRewards.statusCode,
+    blockedByRewards.json().error.code,
+  ]).toEqual([409, 'MKT-10'])
+
+  await pool.query('DELETE FROM character_rewards WHERE character_id = $1', [
+    richBuyer.characterId,
+  ])
+  await pool.query(
+    "INSERT INTO character_exploration (character_id, location_id, area_id, revision) VALUES ($1, 'floresta-verde', 'entrada', 1)",
+    [richBuyer.characterId],
+  )
+  const outsideCity = await app.inject({
+    method: 'POST',
+    url: `/api/characters/me/market/listings/${firstListingId}/buy`,
+    headers: { origin, cookie: richBuyer.cookie },
+    payload: {
+      characterId: richBuyer.characterId,
+      revision: richBuyer.snapshot.inventoryRevision,
+      quantity: 1,
+    },
+  })
+  expect([outsideCity.statusCode, outsideCity.json().error.code]).toEqual([
+    409,
+    'MKT-09',
+  ])
+
+  await pool.query(
+    'DELETE FROM character_exploration WHERE character_id = $1',
+    [richBuyer.characterId],
+  )
+  await pool.query('UPDATE characters SET gold = $2 WHERE id = $1', [
+    seller.characterId,
+    maxPostgresInteger,
+  ])
+  const goldOverflow = await app.inject({
+    method: 'POST',
+    url: `/api/characters/me/market/listings/${firstListingId}/buy`,
+    headers: { origin, cookie: richBuyer.cookie },
+    payload: {
+      characterId: richBuyer.characterId,
+      revision: richBuyer.snapshot.inventoryRevision,
+      quantity: 1,
+    },
+  })
+  expect([goldOverflow.statusCode, goldOverflow.json().error.code]).toEqual([
+    409,
+    'MKT-09',
   ])
 })

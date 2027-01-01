@@ -1,7 +1,31 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { resolveGameImage } from '@/shared/lib/game-images'
 import { BackButton } from '@/shared/ui/back-button'
+import { Button } from '@/shared/ui/button'
 import { Text } from '@/shared/ui/text'
+
+export function useSceneImage() {
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  return {
+    failed,
+    attempt,
+    onError: () => setFailed(true),
+    retry: () => {
+      setFailed(false)
+      setAttempt((current) => current + 1)
+    },
+  }
+}
+
+export function SceneImageRetry({ onRetry }: { onRetry: () => void }) {
+  return (
+    <Button variant="outline" className="mt-2" onClick={onRetry}>
+      Recarregar cenário
+    </Button>
+  )
+}
 
 export function MarketSceneStage({
   title,

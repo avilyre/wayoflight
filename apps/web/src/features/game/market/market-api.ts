@@ -1,4 +1,3 @@
-import { toast } from 'sonner'
 import type { Character, InventoryEntry } from '@/shared/lib/character'
 import type { AcquiredItem } from '../feedback/acquired-item'
 
@@ -35,35 +34,6 @@ export class MarketRequestError extends Error {
   constructor(readonly code: string) {
     super(code)
   }
-}
-
-const errorMessages: Record<string, string> = {
-  'AUTH-06': 'Sessão expirada. Entre novamente.',
-  'CHAR-10': 'Não foi possível conectar ao servidor.',
-  'INV-02': 'Item não encontrado na mochila.',
-  'INV-03': 'O inventário mudou. Tente novamente.',
-  'INV-04': 'Quantidade insuficiente na mochila.',
-  'INV-08': 'A mochila está cheia.',
-  'INV-13': 'Ação indisponível durante a batalha.',
-  'MKT-01': 'Solicitação inválida no mercado.',
-  'MKT-02': 'Informe um preço entre 1 e 999.999 de ouro.',
-  'MKT-03': 'Este item não pode ser colocado à venda.',
-  'MKT-04': 'Você já atingiu o limite de 5 itens à venda.',
-  'MKT-05': 'Este anúncio não está mais disponível.',
-  'MKT-06': 'A quantidade solicitada não está mais disponível.',
-  'MKT-07': 'Você não pode comprar o próprio anúncio.',
-  'MKT-08': 'Ouro insuficiente para esta compra.',
-  'MKT-09': 'Operação indisponível no momento.',
-  'MKT-10': 'Resgate suas recompensas antes de usar o mercado.',
-}
-
-export function reportMarketError(error: unknown) {
-  const code = error instanceof MarketRequestError ? error.code : 'MKT-11'
-  toast.error(
-    errorMessages[code] ?? 'Não foi possível concluir a operação no mercado.',
-    { description: code, toasterId: 'gathering' },
-  )
-  return code
 }
 
 export function isTradableInventoryEntry(entry: InventoryEntry) {

@@ -16,8 +16,12 @@ import { GamePlayerContext, type GamePlayer } from '../game-player'
 import { InventoryItemSlot } from '../inventory-sheet'
 import { MarketPriceBadge } from './gold-price-input'
 import { isTradableInventoryEntry, type MarketListing } from './market-api'
-import { ManageListingDetail, SellItemDetail } from './market-item-detail'
-import { MarketSceneStage } from './market-scene-stage'
+import {
+  MarketSceneStage,
+  SceneImageRetry,
+  useSceneImage,
+} from './market-scene-stage'
+import { ManageListingDetail, SellItemDetail } from './store-item-detail'
 import { useMyStore } from './use-market'
 
 type StoreTab = 'manage' | 'available'
@@ -38,8 +42,7 @@ function MyStoreContent({ game }: { game: GamePlayer }) {
   const [selectedListingId, setSelectedListingId] = useState<string | null>(
     null,
   )
-  const [failedImage, setFailedImage] = useState(false)
-  const [imageAttempt, retryImage] = useState(0)
+  const sceneImage = useSceneImage()
 
   const tradableEntries = game.player.inventory.filter(isTradableInventoryEntry)
   const selectedEntry = selectedEntryId
@@ -132,25 +135,14 @@ function MyStoreContent({ game }: { game: GamePlayer }) {
         <MarketSceneStage
           title="Meu Comércio"
           sceneImage={location.storeSceneImage}
-          imageAttempt={imageAttempt}
+          imageAttempt={sceneImage.attempt}
           blocked={blocked}
-          onImageError={() => setFailedImage(true)}
+          onImageError={sceneImage.onError}
           onBack={() => void navigate('/game/city/market')}
         />
 
         <div className="relative mx-3 flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-          {failedImage && (
-            <Button
-              variant="outline"
-              className="mt-2"
-              onClick={() => {
-                setFailedImage(false)
-                retryImage(imageAttempt + 1)
-              }}
-            >
-              Recarregar cenário
-            </Button>
-          )}
+          {sceneImage.failed && <SceneImageRetry onRetry={sceneImage.retry} />}
 
           <Tabs.List className="shrink-0" aria-label="Abas do meu comércio">
             <Tabs.Trigger disabled={blocked} value="manage">

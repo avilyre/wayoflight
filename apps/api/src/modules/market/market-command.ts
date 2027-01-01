@@ -184,7 +184,6 @@ export async function executeBuyListing(
 
     const listing = await lockListing(client, command.listingId)
     if (!listing) throw new MarketError('MKT-05')
-    if (listing.sellerCharacterId === buyer.id) throw new MarketError('MKT-07')
 
     const seller = await readCharacter(client, sellerInfo.sellerUserId)
     if (!seller || seller.id !== listing.sellerCharacterId)
