@@ -111,16 +111,17 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     ])
     await expect(
       main.getByRole('button', {
-        name: 'Mercado Construa, compre e venda equipamentos.',
+        name: 'Mercado Compre e venda itens com outros aventureiros.',
       }),
     ).toBeVisible()
     await expect(
       main.getByRole('button', { name: 'Ferreiro Evolua seus equipamentos.' }),
     ).toBeVisible()
     await expect(main.getByRole('link')).toHaveCount(1)
-    await expect(shortcuts.getByRole('button')).toHaveCount(5)
+    await expect(shortcuts.getByRole('button')).toHaveCount(6)
     const mail = shortcuts.getByRole('button', { name: 'Correio', exact: true })
     await expect(mail).toHaveAccessibleDescription('Nova notificação')
+    await mail.scrollIntoViewIfNeeded()
     const dot = shortcuts.locator('button > span[aria-hidden="true"]')
     await expect(dot).toHaveCount(1)
     await expect(dot).toHaveCSS('background-color', 'rgb(240, 68, 68)')
@@ -132,6 +133,9 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     expect(marker.y).toBeLessThan(box.y)
     expect(marker.y + marker.height).toBeGreaterThan(box.y)
     expect(marker.x + marker.width / 2).toBeCloseTo(box.x + box.width - 2, 0)
+    await shortcuts.evaluate((node) =>
+      node.scrollTo({ left: 0, behavior: 'instant' }),
+    )
     await reviewArea('interior', width!)
     await expect(
       interiorScroll.getByRole('region', { name: 'Opções da cidade' }),
@@ -296,6 +300,7 @@ test('scrolls the city shortcuts and activates visible options', async ({
   const cityDescription = main.getByText(/Uma pequena vila cercada/)
   await expect(cityDescription).toHaveCount(0)
   await expect(shortcutButtons).toHaveText([
+    'Construção',
     'Ranking',
     'Eventos',
     'Correio',
@@ -351,12 +356,13 @@ test('scrolls the city shortcuts and activates visible options', async ({
 
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(more).toBeVisible()
-  await page.setViewportSize({ width: 430, height: 932 })
+  await page.setViewportSize({ width: 480, height: 932 })
   await expect(more).toBeHidden()
   await expect(previous).toBeHidden()
   await expect.poll(scrollLeft).toBe(0)
   apiRequests.length = 0
   for (const [index, name] of [
+    'Construção',
     'Ranking',
     'Eventos',
     'Correio',
@@ -371,6 +377,13 @@ test('scrolls the city shortcuts and activates visible options', async ({
         .evaluate((node: HTMLImageElement) => node.naturalWidth),
     ).toBeGreaterThan(0)
     await button.press('Enter')
+    if (name === 'Construção') {
+      const sheet = page.getByRole('dialog', { name })
+      await expect(sheet).toBeVisible()
+      await sheet.getByRole('button', { name: 'Voltar' }).click()
+      await expect(button).toBeFocused()
+      continue
+    }
     if (name === 'Conquistas') {
       const sheet = page.getByRole('dialog', { name })
       await expect(sheet.getByText('Suas', { exact: true })).toBeVisible()
@@ -386,7 +399,9 @@ test('scrolls the city shortcuts and activates visible options', async ({
     ).toBeVisible()
     await expect(page).toHaveURL(/\/game\/city$/)
   }
-  expect(apiRequests).toEqual([])
+  expect(
+    apiRequests.filter((path) => path !== '/api/characters/me/crafting'),
+  ).toEqual([])
   await exit.click()
   await expect(cityDescription).toBeVisible()
 })
