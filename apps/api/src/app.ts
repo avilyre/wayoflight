@@ -6,6 +6,19 @@ import { healthRoutes } from './modules/health/health.routes.js'
 
 import { authRoutes, type AuthOptions } from './modules/auth/auth.routes.js'
 
+export const spaRoutes = [
+  '/',
+  '/welcome',
+  '/register',
+  '/login',
+  '/character-selection',
+  '/game',
+  '/game/entrance',
+  '/game/city',
+  '/game/city/market',
+  '/character-creation',
+] as const
+
 interface AppOptions {
   logger?: boolean
   webRoot?: string
@@ -35,17 +48,7 @@ export function buildApp({
       maxAge: '1y',
       immutable: true,
     })
-    for (const path of [
-      '/',
-      '/welcome',
-      '/register',
-      '/login',
-      '/character-selection',
-      '/game',
-      '/game/entrance',
-      '/game/city',
-      '/character-creation',
-    ])
+    for (const path of spaRoutes)
       app.get(path, (_request, reply) => {
         return reply
           .header('cache-control', 'no-cache')

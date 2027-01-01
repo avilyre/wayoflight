@@ -183,7 +183,14 @@ test('builds equipment and a batch through the city market', async ({
     'true',
   )
 
-  await page.reload()
+  const reloaded = await page.reload()
+  expect(reloaded?.status()).toBe(200)
+  await expect(page).toHaveURL(/\/game\/city\/market$/)
+  await expect(
+    page
+      .getByRole('region', { name: 'Mercado', exact: true })
+      .getByRole('heading', { name: 'Mercado', exact: true }),
+  ).toBeVisible()
   const persisted = await page.request.get('/api/characters/me')
   expect((await persisted.json()).character.inventory).toEqual([
     expect.objectContaining({ itemId: 'weapon_simple_sword', quantity: 1 }),
