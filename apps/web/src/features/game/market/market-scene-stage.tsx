@@ -1,6 +1,31 @@
+import { useState, type ReactNode } from 'react'
 import { resolveGameImage } from '@/shared/lib/game-images'
 import { BackButton } from '@/shared/ui/back-button'
+import { Button } from '@/shared/ui/button'
 import { Text } from '@/shared/ui/text'
+
+export function useSceneImage() {
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  return {
+    failed,
+    attempt,
+    onError: () => setFailed(true),
+    retry: () => {
+      setFailed(false)
+      setAttempt((current) => current + 1)
+    },
+  }
+}
+
+export function SceneImageRetry({ onRetry }: { onRetry: () => void }) {
+  return (
+    <Button variant="outline" className="mt-2" onClick={onRetry}>
+      Recarregar cenário
+    </Button>
+  )
+}
 
 export function MarketSceneStage({
   title,
@@ -9,6 +34,7 @@ export function MarketSceneStage({
   blocked,
   onImageError,
   onBack,
+  bottomLeftAction,
 }: {
   title: string
   sceneImage: string
@@ -16,6 +42,7 @@ export function MarketSceneStage({
   blocked: boolean
   onImageError: () => void
   onBack: () => void
+  bottomLeftAction?: ReactNode
 }) {
   return (
     <div className="scene-stage relative isolate flex h-[34dvh] min-h-[13rem] max-h-[19rem] shrink-0 flex-col bg-[var(--background)]">
@@ -35,6 +62,9 @@ export function MarketSceneStage({
           {title}
         </Text>
       </header>
+      {bottomLeftAction && (
+        <div className="absolute bottom-3 left-3">{bottomLeftAction}</div>
+      )}
     </div>
   )
 }

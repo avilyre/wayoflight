@@ -1,4 +1,6 @@
+import { formatGold } from '@/shared/lib/format-gold'
 import { getGameImage } from '@/shared/lib/game-images'
+import { numberFormatter } from '@/shared/lib/number-format'
 
 export function PlayerLevel({ level }: { level: number }) {
   return (
@@ -8,19 +10,21 @@ export function PlayerLevel({ level }: { level: number }) {
   )
 }
 
-export function GoldAmount({ gold }: { gold: string }) {
+export function GoldAmount({ gold }: { gold: number }) {
+  const full = numberFormatter.format(gold)
+  const display = formatGold(gold)
   return (
     <span
       className="flex shrink-0 items-center gap-0.5 text-xs tabular-nums"
-      title={`Ouro ${gold}`}
+      title={`Ouro ${full}`}
     >
       <img
         src={getGameImage('interface', 'coins')}
         alt=""
         className="size-4 shrink-0"
       />
-      <span className="sr-only">Ouro {gold}</span>
-      <span aria-hidden="true">{gold}</span>
+      <span className="sr-only">Ouro {full}</span>
+      <span aria-hidden="true">{display}</span>
     </span>
   )
 }

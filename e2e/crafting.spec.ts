@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { createPool } from '../apps/api/src/database'
 import { loginFixtureAccount } from './account-fixture'
 
-test('builds equipment and a batch through the city market', async ({
+test('builds equipment and a batch through the city crafting shortcut', async ({
   page,
   baseURL,
 }) => {
@@ -64,17 +64,13 @@ test('builds equipment and a batch through the city market', async ({
   await expect(smith).toBeFocused()
   expect(catalogRequests).toEqual([])
 
-  const market = page.getByRole('button', { name: /^Mercado / })
-  await market.click()
-  await expect(page).toHaveURL(/\/game\/city\/market$/)
-  const catalog = page.getByRole('region', { name: 'Mercado', exact: true })
-  await expect(
-    catalog.getByRole('heading', { name: 'Mercado', exact: true }),
-  ).toBeVisible()
-  await expect(catalog.locator('img').first()).toHaveAttribute(
-    'src',
-    /market_stall\.webp$/,
-  )
+  const shortcuts = page.getByRole('region', { name: 'Opções da cidade' })
+  await shortcuts.getByRole('button', { name: 'Construção' }).click()
+  const catalog = page.getByRole('dialog', {
+    name: 'Construção',
+    exact: true,
+  })
+  await expect(catalog).toBeVisible()
   await expect(catalog.getByRole('tab')).toHaveText([
     'Equipamentos',
     'Materiais',
@@ -86,7 +82,7 @@ test('builds equipment and a batch through the city market', async ({
   await expect(
     list.getByRole('button', { name: /Espada Simples/ }),
   ).toBeVisible()
-  await capture('01-mercado')
+  await capture('01-construcao')
 
   await list.getByRole('button', { name: /Armadura Simples/ }).click()
   const armor = page.getByRole('dialog', { name: 'Armadura Simples' })
@@ -145,7 +141,7 @@ test('builds equipment and a batch through the city market', async ({
   const activity = page.getByRole('dialog').filter({ hasText: 'Construindo' })
   await expect(activity.getByRole('img')).toHaveAttribute(
     'src',
-    /market_stall\.webp$/,
+    /craft-table\.webp$/,
   )
   await capture('03-construindo')
   const acquired = page.getByRole('dialog', {
@@ -183,14 +179,6 @@ test('builds equipment and a batch through the city market', async ({
     'true',
   )
 
-  const reloaded = await page.reload()
-  expect(reloaded?.status()).toBe(200)
-  await expect(page).toHaveURL(/\/game\/city\/market$/)
-  await expect(
-    page
-      .getByRole('region', { name: 'Mercado', exact: true })
-      .getByRole('heading', { name: 'Mercado', exact: true }),
-  ).toBeVisible()
   const persisted = await page.request.get('/api/characters/me')
   expect((await persisted.json()).character.inventory).toEqual([
     expect.objectContaining({ itemId: 'weapon_simple_sword', quantity: 1 }),

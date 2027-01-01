@@ -56,6 +56,7 @@ for (const path of [
   '/game/entrance',
   '/game/city',
   '/game/city/market',
+  '/game/city/market/store',
   '/character-creation',
 ]) {
   const response = await fetch(new URL(path, base), {

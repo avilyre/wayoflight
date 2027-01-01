@@ -71,7 +71,7 @@ export function PlayerNavbar({
             orientation="vertical"
             className="self-center data-[orientation=vertical]:h-3"
           />
-          <GoldAmount gold={String(player.gold)} />
+          <GoldAmount gold={player.gold} />
         </div>
         <div className="grid grid-cols-2 gap-1">
           <ResourceBar

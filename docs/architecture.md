@@ -54,7 +54,7 @@ Concurrent requests for one account serialize on the account lock. A stale confi
 
 The protected game layout owns the player bar and inventory. Its loader checks the session and reads `GET /api/characters/me`. A missing character redirects to character selection. Settings use the existing account logout flow.
 
-Continuing, creating or replacing a character opens the outskirts at `/game/entrance`. The game index redirects there as well. The child routes `/game/entrance`, `/game/city`, and `/game/city/market` share the game layout and its character state. Entering and exiting the city or opening the Market change the URL. The entrance loader reads `GET /api/locations`. The authenticated response contains `{ locations }` with each location's name, description, artwork keys, and ordered resource and enemy previews. The remaining interior cards and ranking preview are informational.
+Continuing, creating or replacing a character opens the outskirts at `/game/entrance`. The game index redirects there as well. The child routes `/game/entrance`, `/game/city`, `/game/city/market`, and `/game/city/market/store` share the game layout and its character state. Entering and exiting the city or opening the Market and My Store change the URL. The entrance loader reads `GET /api/locations`. The authenticated response contains `{ locations }` with each location's name, description, artwork keys, and ordered resource and enemy previews. The remaining interior cards and ranking preview are informational.
 
 The API keeps static material, enemy and location catalogs. Locations reference materials and enemies by ID. Multiple locations can reference the same definition, and other game features can use those definitions independently. Gathering settings, enemy attributes and loot tables stay on the server. The location read cannot change character state.
 
@@ -87,7 +87,7 @@ Use the Button loading state for pending requests. It displays a centered spinne
 
 ## Database readiness
 
-`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, `characters` (including `inventory_revision` and `achievements_revision`), `character_items`, `character_gathering`, `character_combat`, `character_rewards`, `character_achievements`, `character_achievement_slots`, `character_masteries`, and `character_exploration`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
+`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, `characters` (including `inventory_revision` and `achievements_revision`), `character_items`, `character_gathering`, `character_combat`, `character_rewards`, `character_achievements`, `character_achievement_slots`, `character_masteries`, `character_exploration`, and `market_listings`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
 
 ## Inventory
 
@@ -253,3 +253,35 @@ Combat start takes the area and exploration revision and selects an eligible ene
 | EXP-03 | 403           | Location or connection unavailable     |
 | EXP-04 | 409           | Gathering or combat is active          |
 | EXP-05 | 500           | Exploration request failed             |
+
+## Player market
+
+PostgreSQL stores active player listings in `market_listings` (migration 010) with foreign-key cascade on character deletion, unit price bounds from 1 to 999,999 gold, and indexes for newest-first browsing and seller lookup.
+
+All market endpoints require a session and send `Cache-Control: no-store`. Write commands require an allowed browser origin and verify that the acting character is in the city, not in combat, and has no pending reward bundle.
+
+| Operation                                            | Contract                                                                                                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/characters/me/market`                      | Returns `{ listings }` ordered newest-first with item metadata, projections, and `isOwnListing`                                            |
+| `GET /api/characters/me/market/store`                | Returns `{ listings, maxListings: 5 }` for the current character ordered newest-first                                                      |
+| `POST /api/characters/me/market/listings`            | Accepts `characterId`, `revision`, `entryId`, `quantity`, `unitPrice`. Returns 201 `{ character, listing }`                                |
+| `POST /api/characters/me/market/listings/:id/remove` | Accepts `characterId`, `revision`. Returns remaining stock to backpack and returns 200 `{ character }`                                     |
+| `POST /api/characters/me/market/listings/:id/buy`    | Accepts `characterId`, `revision`, `quantity`. Transfers items and 100% of gold atomically; returns 200 `{ character, acquired, listing }` |
+
+Each character may hold at most 5 active listings. Equipped gear, chests, and experience stars cannot be listed. Stackable items are priced per unit and support partial purchases. Purchases acquire `FOR UPDATE` locks on both accounts in deterministic UUID order before locking the listing row, preventing deadlocks while crediting 100% of the purchase total directly to the seller's gold balance.
+
+| Code   | HTTP          | Meaning                                                     |
+| ------ | ------------- | ----------------------------------------------------------- |
+| MKT-01 | 400, 413, 415 | Invalid market command or quantity                          |
+| MKT-02 | 400           | Unit price outside the allowed 1–999,999 range              |
+| MKT-03 | 409           | Item is not tradable (equipped, chest, or experience star)  |
+| MKT-04 | 409           | Character has reached the maximum of 5 active listings      |
+| MKT-05 | 404           | Listing not found or no longer active                       |
+| MKT-06 | 409           | Requested quantity exceeds remaining listing stock          |
+| MKT-07 | 409           | Characters cannot buy their own listings                    |
+| MKT-08 | 409           | Buyer has insufficient gold                                 |
+| MKT-09 | 409           | Character is outside the city or seller gold would overflow |
+| MKT-10 | 409           | Pending rewards block market operations                     |
+| MKT-11 | 500           | Unexpected market operation failure                         |
+
+Market commands also reuse `AUTH-06`, `AUTH-10`, `INV-02`, `INV-03`, `INV-04`, `INV-08`, and `INV-13`.

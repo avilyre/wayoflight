@@ -12,6 +12,7 @@ type ShortcutItem = {
 }
 
 const shortcuts: readonly ShortcutItem[] = [
+  { name: 'Construção', image: 'craft-table' },
   { name: 'Ranking', image: 'trophy' },
   { name: 'Eventos', image: 'event-calendar' },
   { name: 'Correio', image: 'mail', hasNotification: true },
@@ -20,8 +21,10 @@ const shortcuts: readonly ShortcutItem[] = [
 ]
 
 export function CityShortcuts({
+  onCrafting,
   onAchievements,
 }: {
+  onCrafting?: () => void
   onAchievements?: () => void
 }) {
   const scrollId = useId()
@@ -61,7 +64,10 @@ export function CityShortcuts({
         onFocus={revealFocusedShortcut}
         onKeyDown={scrollFromKeyboard}
       >
-        <div ref={buttonsRef} className="grid min-w-[22rem] grid-cols-5 gap-2">
+        <div
+          ref={buttonsRef}
+          className="grid min-w-[26.5rem] grid-cols-6 gap-2"
+        >
           {shortcuts.map((shortcut) => (
             <button
               key={shortcut.image}
@@ -70,10 +76,14 @@ export function CityShortcuts({
                 shortcut.hasNotification ? 'Nova notificação' : undefined
               }
               onClick={
-                shortcut.image === 'star'
-                  ? onAchievements
-                  : () =>
-                      toast(shortcut.name, { style: { pointerEvents: 'none' } })
+                shortcut.image === 'craft-table'
+                  ? onCrafting
+                  : shortcut.image === 'star'
+                    ? onAchievements
+                    : () =>
+                        toast(shortcut.name, {
+                          style: { pointerEvents: 'none' },
+                        })
               }
               className="relative flex h-[4.25rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--shortcut-radius)] border border-[var(--border)] bg-[var(--shortcut-bg)] px-0.5 py-1.5 text-[0.6875rem] font-medium text-[var(--text-primary)] outline-none transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--shortcut-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--ring)]/70 min-[420px]:text-xs"
             >

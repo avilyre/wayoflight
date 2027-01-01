@@ -279,9 +279,9 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
     await expect(health).toHaveText(`${hp}/${hp > 100 ? 999999999 : 100}`)
     if (hp > 100) {
       const gold = navbar
-        .getByTitle('Ouro 987654321')
+        .getByTitle('Ouro 987.654.321')
         .locator('[aria-hidden=true]')
-      await expect(gold).toHaveText('987654321')
+      await expect(gold).toHaveText('987,6M')
       expect(
         (await gold.boundingBox())!.x + (await gold.boundingBox())!.width,
       ).toBeLessThanOrEqual((await inventory.boundingBox())!.x)
@@ -292,7 +292,7 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
       await expect(
         sheet
           .getByTitle('Ouro 987.654.321')
-          .getByText('987.654.321', { exact: true }),
+          .getByText('987,6M', { exact: true }),
       ).toBeVisible()
       const goldBox = (await sheet
         .getByTitle('Ouro 987.654.321')

@@ -94,7 +94,10 @@ describe('CityInterior', () => {
     ).toBeTruthy()
 
     const shortcuts = screen.getByRole('region', { name: 'Opções da cidade' })
-    expect(within(shortcuts).getAllByRole('button')).toHaveLength(5)
+    expect(within(shortcuts).getAllByRole('button')).toHaveLength(6)
+    expect(
+      within(shortcuts).getAllByRole('button')[0]?.textContent?.trim(),
+    ).toBe('Construção')
     fireEvent.click(
       within(shortcuts).getByRole('button', { name: 'Conquistas' }),
     )
@@ -110,7 +113,7 @@ describe('CityInterior', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Mercado Construa, compre e venda equipamentos.',
+        name: 'Mercado Compre e venda itens com outros aventureiros.',
       }),
     )
     await screen.findByRole('heading', { name: 'Mercado' })

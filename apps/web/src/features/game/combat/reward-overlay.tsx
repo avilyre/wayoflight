@@ -1,5 +1,6 @@
 import { MasteryRewardContent } from '../masteries/mastery-reward'
 import { useRef, useState } from 'react'
+import { formatGold } from '@/shared/lib/format-gold'
 import { getGameImage, getItemImage } from '@/shared/lib/game-images'
 import { formatItemLabel } from '@/shared/lib/item-label'
 import { numberFormatter } from '@/shared/lib/number-format'
@@ -79,7 +80,7 @@ export function RewardOverlay({
                   icon={
                     <RewardImage src={getGameImage('interface', 'coins')} />
                   }
-                  title={`Ouro ×${numberFormatter.format(reward.gold)}`}
+                  title={`Ouro ×${formatGold(reward.gold)}`}
                 />
               </li>
             </>
