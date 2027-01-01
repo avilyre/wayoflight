@@ -115,7 +115,7 @@ function CharacterOverview({
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <PlayerLevel level={player.level} />
               <div className="ml-auto">
-                <GoldAmount gold={numberFormatter.format(player.gold)} />
+                <GoldAmount gold={player.gold} />
               </div>
             </div>
             <ResourceBar

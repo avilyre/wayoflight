@@ -16,6 +16,7 @@ export const spaRoutes = [
   '/game/entrance',
   '/game/city',
   '/game/city/market',
+  '/game/city/market/store',
   '/character-creation',
 ] as const
 

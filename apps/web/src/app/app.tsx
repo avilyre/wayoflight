@@ -24,7 +24,8 @@ import {
 } from '@/features/game/locations/location-api'
 import { CityEntrance } from '@/features/game/city-entrance'
 import { CityInterior } from '@/features/game/city-interior'
-import { MarketScreen } from '@/features/game/crafting/market-screen'
+import { MarketScreen } from '@/features/game/market/market-screen'
+import { MyStoreScreen } from '@/features/game/market/my-store-screen'
 import { GameScreen } from '@/features/game/game-screen'
 import { toast } from 'sonner'
 import { useFullscreen } from './use-fullscreen'
@@ -235,6 +236,18 @@ export const routes: RouteObject[] = [
               <SessionError
                 report={reportLocationError(
                   'Não foi possível carregar o mercado.',
+                )}
+              />
+            ),
+          },
+          {
+            path: 'city/market/store',
+            loader: loadCityAccess,
+            element: <MyStoreScreen />,
+            errorElement: (
+              <SessionError
+                report={reportLocationError(
+                  'Não foi possível carregar seu comércio.',
                 )}
               />
             ),

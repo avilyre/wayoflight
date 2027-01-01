@@ -1,21 +1,25 @@
 import { useContext, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { getItemImage, resolveGameImage } from '@/shared/lib/game-images'
+import { getGameImage, getItemImage } from '@/shared/lib/game-images'
+import { formatItemLabel } from '@/shared/lib/item-label'
 import { ActivityDots } from '@/shared/ui/activity-dots'
 import { Button } from '@/shared/ui/button'
+import { ImageActionButton } from '@/shared/ui/image-action-button'
 import { ListEntry } from '@/shared/ui/list-entry'
 import { Tabs } from '@/shared/ui/tabs'
 import { Text } from '@/shared/ui/text'
 import { ActivityHint } from '../activity-hint'
 import { indoorLocations } from '../city-content'
-import { ActivityOverlay } from '../feedback/activity-overlay'
 import { GamePlayerContext, type GamePlayer } from '../game-player'
-import { CraftItemDetail } from './craft-item-detail'
-import { categories, type CraftCatalog, type CraftRecipe } from './crafting-api'
+import { MarketPriceBadge } from './gold-price-input'
+import {
+  marketCategories,
+  type MarketCategory,
+  type MarketListing,
+} from './market-api'
+import { BuyListingDetail } from './market-item-detail'
 import { MarketSceneStage } from './market-scene-stage'
-import { useCrafting } from './use-crafting'
-
-type CategoryId = (typeof categories)[number][0]
+import { usePublicMarket } from './use-market'
 
 function itemArtwork(image: string) {
   return (
@@ -23,33 +27,33 @@ function itemArtwork(image: string) {
   )
 }
 
-function RecipeCategoryPanel({
+function MarketCategoryPanel({
   categoryId,
-  catalog,
+  listings,
   loadError,
   hasDetailOpen,
   blocked,
   onReload,
   onSelect,
 }: {
-  categoryId: CategoryId
-  catalog: CraftCatalog | undefined
+  categoryId: MarketCategory
+  listings: MarketListing[] | undefined
   loadError: boolean
   hasDetailOpen: boolean
   blocked: boolean
   onReload: () => void
-  onSelect: (recipe: CraftRecipe, trigger: HTMLButtonElement) => void
+  onSelect: (listing: MarketListing, trigger: HTMLButtonElement) => void
 }) {
-  const recipes =
-    catalog?.recipes.filter((entry) => entry.category === categoryId) ?? []
-  const hasItems = Boolean(catalog && recipes.length > 0)
+  const entries =
+    listings?.filter((entry) => entry.category === categoryId) ?? []
+  const hasItems = Boolean(listings && entries.length > 0)
 
   function renderContent() {
     if (loadError && !hasDetailOpen) {
       return (
         <div className="space-y-2 px-4 py-4 text-center">
           <Text as="p" role="alert" variant="body-sm">
-            Não foi possível carregar as receitas.
+            Não foi possível carregar os itens do mercado.
           </Text>
           <Button variant="outline" onClick={onReload}>
             Tentar novamente
@@ -58,15 +62,15 @@ function RecipeCategoryPanel({
       )
     }
 
-    if (!catalog) {
+    if (!listings) {
       return (
-        <div role="status" aria-label="Carregando receitas">
+        <div role="status" aria-label="Carregando mercado">
           <ActivityDots />
         </div>
       )
     }
 
-    if (recipes.length === 0) {
+    if (entries.length === 0) {
       return (
         <Text
           as="p"
@@ -74,27 +78,28 @@ function RecipeCategoryPanel({
           tone="secondary"
           className="px-4 py-5 text-center text-balance"
         >
-          Nenhuma receita disponível nesta categoria.
+          Nenhum item à venda nesta categoria.
         </Text>
       )
     }
 
     return (
       <>
-        <ActivityHint>Toque para construir</ActivityHint>
+        <ActivityHint>Toque para comprar</ActivityHint>
         <ul
           role="list"
           className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain"
         >
-          {recipes.map((recipe) => (
-            <li key={recipe.id} className="scene-item">
+          {entries.map((listing) => (
+            <li key={listing.id} className="scene-item">
               <ListEntry
-                icon={itemArtwork(recipe.item.image)}
-                title={recipe.item.name}
-                description={recipe.item.description}
+                icon={itemArtwork(listing.item.image)}
+                title={formatItemLabel(listing.item, 'x')}
+                description={listing.item.description}
+                action={<MarketPriceBadge price={listing.unitPrice} />}
                 opensDialog
                 buttonProps={{ disabled: blocked }}
-                onClick={(event) => onSelect(recipe, event.currentTarget)}
+                onClick={(event) => onSelect(listing, event.currentTarget)}
               />
             </li>
           ))}
@@ -122,20 +127,19 @@ export function MarketScreen() {
 function MarketContent({ game }: { game: GamePlayer }) {
   const navigate = useNavigate()
   const location = indoorLocations.market
-  const { catalog, fresh, loadError, reload, constructing, craft } =
-    useCrafting(game)
-  const [tab, setTab] = useState<CategoryId>('equipment')
+  const { listings, loadError, reload, pending, buy } = usePublicMarket(game)
+  const [tab, setTab] = useState<MarketCategory>('equipment')
   const [detailSelection, setDetailSelection] = useState<{
-    recipe: CraftRecipe
+    listing: MarketListing
     trigger: HTMLButtonElement
   }>()
   const [failedImage, setFailedImage] = useState(false)
   const [imageAttempt, retryImage] = useState(0)
 
-  const detailRecipe =
-    catalog?.recipes.find(({ id }) => id === detailSelection?.recipe.id) ??
-    detailSelection?.recipe
-  const blocked = Boolean(constructing || detailSelection)
+  const detailListing =
+    listings?.find(({ id }) => id === detailSelection?.listing.id) ??
+    detailSelection?.listing
+  const blocked = Boolean(pending || detailSelection)
 
   return (
     <section
@@ -145,7 +149,7 @@ function MarketContent({ game }: { game: GamePlayer }) {
       <Tabs.Root
         className="scene-layout flex h-dvh flex-col overflow-clip pb-[calc(var(--player-navbar-height)+var(--player-navbar-bottom)+0.5rem)]"
         value={tab}
-        onValueChange={(nextTab) => setTab(nextTab as CategoryId)}
+        onValueChange={(nextTab) => setTab(nextTab as MarketCategory)}
       >
         <MarketSceneStage
           title={location.title}
@@ -154,6 +158,15 @@ function MarketContent({ game }: { game: GamePlayer }) {
           blocked={blocked}
           onImageError={() => setFailedImage(true)}
           onBack={() => void navigate('/game/city')}
+          bottomLeftAction={
+            <ImageActionButton
+              image={getGameImage('interface', 'store')}
+              label="Meu Comércio"
+              size="medium"
+              disabled={blocked}
+              onClick={() => void navigate('/game/city/market/store')}
+            />
+          }
         />
 
         <div className="relative mx-3 flex min-h-0 min-w-0 flex-1 flex-col gap-2">
@@ -172,58 +185,47 @@ function MarketContent({ game }: { game: GamePlayer }) {
 
           <Tabs.List
             className="shrink-0 [&>button]:basis-auto [&>button]:px-2"
-            aria-label="Categorias de construção"
+            aria-label="Categorias do mercado"
           >
-            {categories.map(([id, label]) => (
+            {marketCategories.map(([id, label]) => (
               <Tabs.Trigger key={id} disabled={blocked} value={id}>
                 {label}
               </Tabs.Trigger>
             ))}
           </Tabs.List>
 
-          {categories.map(([id]) => (
-            <RecipeCategoryPanel
+          {marketCategories.map(([id]) => (
+            <MarketCategoryPanel
               key={id}
               categoryId={id}
-              catalog={catalog}
+              listings={listings}
               loadError={loadError}
               hasDetailOpen={Boolean(detailSelection)}
               blocked={blocked}
               onReload={reload}
-              onSelect={(recipe, trigger) =>
-                setDetailSelection({ recipe, trigger })
+              onSelect={(listing, trigger) =>
+                setDetailSelection({ listing, trigger })
               }
             />
           ))}
         </div>
       </Tabs.Root>
 
-      {detailSelection && detailRecipe && (
-        <CraftItemDetail
-          key={detailRecipe.id}
-          recipe={detailRecipe}
+      {detailSelection && detailListing && (
+        <BuyListingDetail
+          key={detailListing.id}
+          listing={detailListing}
           player={game.player}
-          fresh={fresh}
-          pending={Boolean(constructing)}
+          pending={pending}
           onClose={() => setDetailSelection(undefined)}
-          onCraft={(quantity) =>
-            void craft(
-              detailRecipe,
+          onBuy={(quantity) =>
+            buy(
+              detailListing,
               quantity,
               () => setDetailSelection(undefined),
               detailSelection.trigger,
             )
           }
-        />
-      )}
-
-      {constructing && (
-        <ActivityOverlay
-          subtitle="Construindo"
-          heading={constructing.item.name}
-          image={resolveGameImage(location.sceneImage)}
-          imageAlt={location.title}
-          statusLabel="Construindo item"
         />
       )}
     </section>

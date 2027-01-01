@@ -6,12 +6,14 @@ import { city, indoorLocations } from './city-content'
 import { CityInteriorCard } from './city-interior-card'
 import { CityShortcuts } from './city-shortcuts'
 import { CityView } from './city-view'
+import { CraftingSheet } from './crafting/crafting-sheet'
 import { GamePlayerContext } from './game-player'
 
 export function CityInterior() {
   const game = useContext(GamePlayerContext)
   const navigate = useNavigate()
   const [blacksmithOpen, setBlacksmithOpen] = useState(false)
+  const [craftingOpen, setCraftingOpen] = useState(false)
 
   return (
     <CityView
@@ -34,7 +36,9 @@ export function CityInterior() {
       }
       title={city.name}
       overlay={
-        blacksmithOpen ? (
+        craftingOpen && game ? (
+          <CraftingSheet game={game} onClose={() => setCraftingOpen(false)} />
+        ) : blacksmithOpen ? (
           <BottomSheet
             open
             size="expanded"
@@ -46,7 +50,10 @@ export function CityInterior() {
         ) : undefined
       }
     >
-      <CityShortcuts onAchievements={game?.openAchievements} />
+      <CityShortcuts
+        onCrafting={game ? () => setCraftingOpen(true) : undefined}
+        onAchievements={game?.openAchievements}
+      />
 
       <div
         role="separator"

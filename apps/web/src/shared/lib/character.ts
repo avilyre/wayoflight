@@ -6,6 +6,7 @@ export type ItemAction = 'equip' | 'unequip' | 'use' | 'discard' | 'open'
 
 export type InventoryEntry = {
   id: string
+  itemId?: string
   name: string
   description: string
   image: string
