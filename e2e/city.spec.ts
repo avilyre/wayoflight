@@ -121,7 +121,9 @@ test('shows Oakhaven and navigates between both protected areas', async ({
     await expect(shortcuts.getByRole('button')).toHaveCount(6)
     const mail = shortcuts.getByRole('button', { name: 'Correio', exact: true })
     await expect(mail).toHaveAccessibleDescription('Nova notificação')
-    await mail.scrollIntoViewIfNeeded()
+    await shortcuts.evaluate((node) =>
+      node.scrollTo({ left: node.scrollWidth, behavior: 'instant' }),
+    )
     const dot = shortcuts.locator('button > span[aria-hidden="true"]')
     await expect(dot).toHaveCount(1)
     await expect(dot).toHaveCSS('background-color', 'rgb(240, 68, 68)')

@@ -72,9 +72,13 @@ test('lists an item in My Store, buys it from another account, and formats gold 
   await expect(page.getByText('Toque para gerenciar 1/5')).toBeVisible()
   await expect(page.getByRole('button', { name: /Graveto x10/ })).toBeVisible()
 
-  // Buyer sees abbreviated 1,5k gold in navbar and buys 4 sticks
+  // Buyer sees abbreviated 1,5k gold in navbar and buys 2 sticks
   await buyerPage.goto('/game/city/market')
-  await expect(buyerPage.getByText('1,5k')).toBeVisible()
+  await expect(
+    buyerPage
+      .getByRole('banner', { name: 'Painel do jogador' })
+      .getByText('1,5k'),
+  ).toBeVisible()
   await buyerPage.getByRole('tab', { name: 'Materiais' }).click()
   await buyerPage.getByRole('button', { name: /Graveto x10/ }).click()
   const buyDialog = buyerPage.getByRole('dialog', { name: 'Graveto' })
