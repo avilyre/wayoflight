@@ -11,8 +11,7 @@ import { GamePlayerContext } from './game-player'
 export function CityInterior() {
   const game = useContext(GamePlayerContext)
   const navigate = useNavigate()
-  const [openLocation, setOpenLocation] = useState<'blacksmith'>()
-  const closeLocation = () => setOpenLocation(undefined)
+  const [blacksmithOpen, setBlacksmithOpen] = useState(false)
 
   return (
     <CityView
@@ -35,12 +34,12 @@ export function CityInterior() {
       }
       title={city.name}
       overlay={
-        openLocation === 'blacksmith' ? (
+        blacksmithOpen ? (
           <BottomSheet
             open
             size="expanded"
             title={indoorLocations.blacksmith.title}
-            onClose={closeLocation}
+            onClose={() => setBlacksmithOpen(false)}
           >
             {null}
           </BottomSheet>
@@ -72,7 +71,7 @@ export function CityInterior() {
         />
         <CityInteriorCard
           {...indoorLocations.blacksmith}
-          onClick={() => setOpenLocation('blacksmith')}
+          onClick={() => setBlacksmithOpen(true)}
           className="col-span-2 min-h-[7.25rem]"
           iconPosition="left"
         />

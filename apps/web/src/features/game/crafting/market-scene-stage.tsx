@@ -18,7 +18,7 @@ export function MarketSceneStage({
   onBack: () => void
 }) {
   return (
-    <div className="exploration-scene relative isolate flex h-[34dvh] min-h-[13rem] max-h-[19rem] shrink-0 flex-col bg-[var(--background)]">
+    <div className="scene-stage relative isolate flex h-[34dvh] min-h-[13rem] max-h-[19rem] shrink-0 flex-col bg-[var(--background)]">
       <img
         key={imageAttempt}
         src={resolveGameImage(sceneImage)}
@@ -26,7 +26,7 @@ export function MarketSceneStage({
         onError={onImageError}
         className="absolute inset-0 -z-20 size-full object-cover object-top"
       />
-      <div className="exploration-scrim pointer-events-none absolute inset-0 -z-10" />
+      <div className="scene-scrim pointer-events-none absolute inset-0 -z-10" />
       <header className="relative px-14 pt-[max(1.25rem,env(safe-area-inset-top)+0.5rem)] text-center">
         <div className="absolute left-3">
           <BackButton className="size-11" disabled={blocked} onBack={onBack} />

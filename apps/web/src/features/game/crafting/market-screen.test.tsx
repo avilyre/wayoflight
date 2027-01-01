@@ -158,7 +158,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderMarket(applyCharacter = vi.fn()) {
+function renderMarket({
+  applyCharacter = vi.fn(),
+  reconcile,
+}: {
+  applyCharacter?: (character: Character) => void
+  reconcile?: (code: string) => Promise<Character | undefined>
+} = {}) {
   const router = createMemoryRouter(
     [
       {
@@ -168,6 +174,7 @@ function renderMarket(applyCharacter = vi.fn()) {
             value={{
               player,
               applyCharacter,
+              reconcile,
             }}
           >
             <MarketScreen />
@@ -222,7 +229,6 @@ describe('MarketScreen', () => {
     ).toBeTruthy()
     expect(within(equipmentList).getByText('Armadura Simples')).toBeTruthy()
 
-    // Switch to Materials tab
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Materiais' }), {
       button: 0,
       ctrlKey: false,
@@ -232,7 +238,6 @@ describe('MarketScreen', () => {
     expect(within(materialsList).getByText('Fibra')).toBeTruthy()
     expect(within(materialsList).getByText('Tecido')).toBeTruthy()
 
-    // Switch to Consumables tab
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Consumíveis' }), {
       button: 0,
       ctrlKey: false,
@@ -241,7 +246,6 @@ describe('MarketScreen', () => {
     expect(within(consumablesList).getAllByRole('listitem')).toHaveLength(1)
     expect(within(consumablesList).getByText('Poção P')).toBeTruthy()
 
-    // Back button returns to /game/city
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
     await screen.findByRole('heading', { name: 'Vila de Oakhaven' })
     expect(router.state.location.pathname).toBe('/game/city')
@@ -287,5 +291,91 @@ describe('MarketScreen', () => {
     ).toBeTruthy()
     fireEvent.click(within(detail).getByRole('button', { name: 'Voltar' }))
     expect(screen.queryByRole('dialog', { name: 'Espada Simples' })).toBeNull()
+  })
+
+  it('keeps CraftItemDetail dismissible and exposes reload after a failed craft', async () => {
+    const reconcile = vi.fn().mockResolvedValue(undefined)
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(catalogFixture), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { code: 'INV-03' } }), {
+          status: 409,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(catalogFixture), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderMarket({ reconcile })
+
+    expect(await screen.findByText('Toque para construir')).toBeTruthy()
+
+    fireEvent.click(
+      within(screen.getByRole('list')).getByRole('button', {
+        name: /Espada Simples/,
+      }),
+    )
+    const detail = screen.getByRole('dialog', { name: 'Espada Simples' })
+    fireEvent.click(within(detail).getByRole('button', { name: 'Construir' }))
+
+    await waitFor(() => expect(reconcile).toHaveBeenCalledWith('INV-03'))
+    expect(screen.getByRole('dialog', { name: 'Espada Simples' })).toBeTruthy()
+
+    fireEvent.click(within(detail).getByRole('button', { name: 'Voltar' }))
+    expect(screen.queryByRole('dialog', { name: 'Espada Simples' })).toBeNull()
+    expect(
+      screen.getByText('Não foi possível carregar as receitas.'),
+    ).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+    expect(await screen.findByText('Toque para construir')).toBeTruthy()
+  })
+
+  it('shows empty state when a category has no recipes and retries failed scene image', async () => {
+    const emptyCatalog: CraftCatalog = {
+      characterId: player.id,
+      revision: player.inventoryRevision,
+      recipes: [],
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify(emptyCatalog), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    )
+
+    const { container } = renderMarket()
+
+    expect(
+      await screen.findByText('Nenhuma receita disponível nesta categoria.'),
+    ).toBeTruthy()
+
+    const sceneImage = container.querySelector(
+      'img[src="/assets/city/market_stall.webp"]',
+    )!
+    fireEvent.error(sceneImage)
+    const retryButton = screen.getByRole('button', {
+      name: 'Recarregar cenário',
+    })
+    expect(retryButton).toBeTruthy()
+
+    fireEvent.click(retryButton)
+    expect(
+      screen.queryByRole('button', { name: 'Recarregar cenário' }),
+    ).toBeNull()
   })
 })

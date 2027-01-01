@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { createPool } from '../apps/api/src/database'
 import { loginFixtureAccount } from './account-fixture'
 
-test('builds equipment and a batch through the city blacksmith', async ({
+test('builds equipment and a batch through the city market', async ({
   page,
   baseURL,
 }) => {

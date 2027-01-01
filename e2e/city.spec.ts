@@ -444,8 +444,8 @@ test('explores every outdoor scene and restores position after refresh', async (
         for (const width of [320, 375, 390, 430, 1440]) {
           await page.setViewportSize({ width, height: 812 })
           const boxes = await Promise.all(
-            (await scene.locator('.exploration-scene button').all()).map(
-              (point) => point.boundingBox(),
+            (await scene.locator('.scene-stage button').all()).map((point) =>
+              point.boundingBox(),
             ),
           )
           const up = await scene
@@ -559,10 +559,10 @@ test('reveals resources progressively even without artwork and travels while hun
   await expect(loading).toBeHidden()
   await expect(hint).toBeVisible()
   const items = forest.getByRole('listitem')
-  await expect(items.first()).toHaveCSS('animation-name', 'exploration-fade-in')
+  await expect(items.first()).toHaveCSS('animation-name', 'scene-fade-in')
   await page.clock.runFor(1000)
   await expect(rows).toHaveCount(2)
-  await expect(items.last()).toHaveCSS('animation-name', 'exploration-fade-in')
+  await expect(items.last()).toHaveCSS('animation-name', 'scene-fade-in')
   await expect(search).toBeDisabled()
   await page.clock.runFor(1000)
   await expect(rows).toHaveCount(3)

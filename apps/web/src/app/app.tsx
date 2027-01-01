@@ -115,9 +115,11 @@ async function loadCityAccess({ request }: LoaderFunctionArgs) {
   }
 }
 
-function reportLocationError(error: unknown) {
-  const code = error instanceof LocationError ? error.code : 'LOC-02'
-  toast.error('Não foi possível carregar os arredores.', { description: code })
+function reportLocationError(message: string) {
+  return (error: unknown) => {
+    const code = error instanceof LocationError ? error.code : 'LOC-02'
+    toast.error(message, { description: code })
+  }
 }
 
 function GameRoute() {
@@ -205,19 +207,37 @@ export const routes: RouteObject[] = [
             path: 'entrance',
             loader: loadLocations,
             element: <CityEntrance />,
-            errorElement: <SessionError report={reportLocationError} />,
+            errorElement: (
+              <SessionError
+                report={reportLocationError(
+                  'Não foi possível carregar os arredores.',
+                )}
+              />
+            ),
           },
           {
             path: 'city',
             loader: loadCityAccess,
             element: <CityInterior />,
-            errorElement: <SessionError report={reportLocationError} />,
+            errorElement: (
+              <SessionError
+                report={reportLocationError(
+                  'Não foi possível carregar a cidade.',
+                )}
+              />
+            ),
           },
           {
             path: 'city/market',
             loader: loadCityAccess,
             element: <MarketScreen />,
-            errorElement: <SessionError report={reportLocationError} />,
+            errorElement: (
+              <SessionError
+                report={reportLocationError(
+                  'Não foi possível carregar o mercado.',
+                )}
+              />
+            ),
           },
         ],
         errorElement: <SessionError report={showCharacterError} />,
