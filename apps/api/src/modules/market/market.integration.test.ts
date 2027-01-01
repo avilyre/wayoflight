@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, it } from 'vitest'
 import { integrationContext } from '../../test/integration-context.js'
 import { maxPostgresInteger } from '../inventory/inventory-engine.js'
+import { outdoorLocations } from '../locations/location-catalog.js'
 
 const { app, pool, origin, signIn, create, read } = integrationContext()
 
@@ -356,9 +357,10 @@ it('enforces listing limits, non-tradable restrictions, gold checks, and error c
   await pool.query('DELETE FROM character_rewards WHERE character_id = $1', [
     richBuyer.characterId,
   ])
+  const outdoor = outdoorLocations[0]!
   await pool.query(
-    "INSERT INTO character_exploration (character_id, location_id, area_id, revision) VALUES ($1, 'floresta-verde', 'entrada', 1)",
-    [richBuyer.characterId],
+    'INSERT INTO character_exploration (character_id, location_id, area_id, revision) VALUES ($1, $2, $3, 1)',
+    [richBuyer.characterId, outdoor.id, outdoor.entryAreaId],
   )
   const outsideCity = await app.inject({
     method: 'POST',
