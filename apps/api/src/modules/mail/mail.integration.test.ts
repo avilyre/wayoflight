@@ -13,34 +13,12 @@ async function createPlayer(username: string, characterName: string) {
   return { cookie, characterId: character.id as string, character }
 }
 
-it('delivers welcome mail with basic sword and bow to new characters, preloads city-status, and auto-expires 30-day mail', async () => {
+it('preloads unread status via city-status, lists active mail, and auto-expires 30-day mail', async () => {
   const { cookie, characterId } = await createPlayer('postman', 'Carteiro')
 
   const initialStatus = await read(cookie, 'me/city-status')
   expect(initialStatus.statusCode).toBe(200)
-  expect(initialStatus.json()).toEqual({ mail: { hasUnread: true } })
-
-  const welcomeList = await read(cookie, 'me/mail')
-  expect(welcomeList.statusCode).toBe(200)
-  expect(welcomeList.json().mails).toHaveLength(1)
-  expect(welcomeList.json().mails[0]).toMatchObject({
-    title: 'Boas-vindas à Vila de Oakhaven',
-    gold: 0,
-    hasRewards: true,
-    read: false,
-    claimed: false,
-    rewards: [
-      { itemId: 'weapon_simple_sword', name: 'Espada Simples', quantity: 1 },
-      { itemId: 'weapon_simple_bow', name: 'Arco Simples', quantity: 1 },
-    ],
-  })
-
-  await pool.query('DELETE FROM character_mail WHERE character_id = $1', [
-    characterId,
-  ])
-  const emptyStatus = await read(cookie, 'me/city-status')
-  expect(emptyStatus.statusCode).toBe(200)
-  expect(emptyStatus.json()).toEqual({ mail: { hasUnread: false } })
+  expect(initialStatus.json()).toEqual({ mail: { hasUnread: false } })
 
   const announcement = await sendCharacterMail(pool, characterId, {
     title: 'Boas-vindas a Oakhaven',
@@ -141,9 +119,6 @@ it('claims gold and item rewards atomically, blocks when backpack is full, and i
     'claimer',
     'Resgatador',
   )
-  await pool.query('DELETE FROM character_mail WHERE character_id = $1', [
-    characterId,
-  ])
   const rewardMail = await sendCharacterMail(pool, characterId, {
     title: 'Recompensa de evento',
     body: 'Parabéns pela participação!\nReceba seu ouro e equipamentos.',

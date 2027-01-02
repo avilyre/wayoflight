@@ -290,7 +290,7 @@ Market commands also reuse `AUTH-06`, `AUTH-10`, `INV-02`, `INV-03`, `INV-04`, `
 
 PostgreSQL stores character mail in `character_mail` (migration 011) with foreign-key cascade on character deletion, optional gold and catalog item rewards, read and claimed timestamps, and a 30-day `expires_at` deadline. Partial index `character_mail_unread_idx` supports lightweight unread checks without loading mail bodies or reward payloads.
 
-Backend domains deliver mail through `sendCharacterMail(client, characterId, input)`. Character creation automatically delivers a welcome mail containing `weapon_simple_sword` (Espada Simples) and `weapon_simple_bow` (Arco Simples) inside the same transaction. Every query filters `expires_at > now()`, mail reads and commands lazily delete expired rows for the acting character, and the API runs a periodic cleanup sweep for inactive accounts. Expired mail is removed after 30 days regardless of read or claimed state.
+Backend domains deliver mail through `sendCharacterMail(client, characterId, input)`. Every query filters `expires_at > now()`, mail reads and commands lazily delete expired rows for the acting character, and the API runs a periodic cleanup sweep for inactive accounts. Expired mail is removed after 30 days regardless of read or claimed state.
 
 All mail endpoints require a session and send `Cache-Control: no-store`. Write commands require an allowed browser origin and execute under the character account lock.
 
