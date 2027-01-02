@@ -55,7 +55,7 @@ test('lists an item in My Store, buys it from another account, and formats gold 
   await page.getByRole('button', { name: 'Meu Comércio' }).click()
   await expect(page).toHaveURL(/\/game\/city\/market\/store$/)
   await expect(
-    page.getByRole('tab', { name: 'Disponíveis', selected: true }),
+    page.getByRole('tab', { name: 'Inventário', selected: true }),
   ).toBeVisible()
 
   await page.getByRole('button', { name: /Graveto/ }).click()
