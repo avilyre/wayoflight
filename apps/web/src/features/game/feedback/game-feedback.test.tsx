@@ -132,3 +132,33 @@ it('groups skill unlocks and shows upgrades separately in queue order', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Toque para continuar' }))
   expect(screen.getByRole('dialog', { name: 'Item obtido' })).toBeTruthy()
 })
+
+it('presents gold-only and combined gold and item grants', () => {
+  function GrantRewards() {
+    const feedback = useGameFeedback()!
+    return (
+      <button
+        onClick={() => {
+          feedback.showItemsAcquired([], undefined, 250)
+          feedback.showItemsAcquired([leaves], undefined, 1500)
+        }}
+      >
+        Resgatar
+      </button>
+    )
+  }
+
+  render(
+    <GameFeedbackProvider>
+      <GrantRewards />
+    </GameFeedbackProvider>,
+  )
+  fireEvent.click(screen.getByText('Resgatar'))
+  expect(screen.getByRole('dialog', { name: 'Recompensa obtida' })).toBeTruthy()
+  expect(screen.getByText('Ouro ×250')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Toque para continuar' }))
+  expect(screen.getByRole('dialog', { name: 'Itens obtidos' })).toBeTruthy()
+  expect(screen.getByText('Ouro ×1,5k')).toBeTruthy()
+  expect(screen.getByText('Folhas ×1')).toBeTruthy()
+})

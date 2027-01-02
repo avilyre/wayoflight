@@ -19,6 +19,7 @@ type GameFeedback =
   | {
       type: 'items-acquired'
       items: readonly AcquiredItem[]
+      gold?: number
       returnFocus?: HTMLElement
     }
   | {
@@ -34,6 +35,7 @@ const FeedbackContext = createContext<{
   showItemsAcquired: (
     items: readonly AcquiredItem[],
     returnFocus?: HTMLElement,
+    gold?: number,
   ) => void
   showSkillUpdate: (
     kind: 'unlocked' | 'upgraded',
@@ -73,12 +75,14 @@ export function GameFeedbackProvider({ children }: { children: ReactNode }) {
       value={{
         hasFeedback: Boolean(active) || activities > 0,
         startActivity,
-        showItemsAcquired(items, returnFocus) {
+        showItemsAcquired(items, returnFocus, gold = 0) {
           const consolidated = consolidateAcquiredItems(items)
-          if (consolidated.length)
+          const safeGold = Number.isSafeInteger(gold) && gold > 0 ? gold : 0
+          if (consolidated.length || safeGold > 0)
             enqueue({
               type: 'items-acquired',
               items: consolidated,
+              gold: safeGold,
               returnFocus,
             })
         },
@@ -111,6 +115,7 @@ export function GameFeedbackProvider({ children }: { children: ReactNode }) {
         <ItemsAcquiredOverlay
           key={active.id}
           items={active.items}
+          gold={active.gold}
           returnFocus={active.returnFocus}
           onClose={dismiss}
         />

@@ -24,6 +24,7 @@ import {
 } from '@/features/game/locations/location-api'
 import { CityEntrance } from '@/features/game/city-entrance'
 import { CityInterior } from '@/features/game/city-interior'
+import { MailRequestError, readCityStatus } from '@/features/game/mail/mail-api'
 import { MarketScreen } from '@/features/game/market/market-screen'
 import { MyStoreScreen } from '@/features/game/market/my-store-screen'
 import { GameScreen } from '@/features/game/game-screen'
@@ -111,6 +112,27 @@ async function loadCityAccess({ request }: LoaderFunctionArgs) {
     return position.locationId ? redirect('/game/entrance') : null
   } catch (error) {
     if (error instanceof LocationError && error.code === 'AUTH-06')
+      return redirect('/login')
+    throw error
+  }
+}
+
+async function loadCityInterior({ request }: LoaderFunctionArgs) {
+  try {
+    const [position, cityStatus] = await Promise.all([
+      getExploration(request.signal),
+      readCityStatus(request.signal).catch((error: unknown) => {
+        if (error instanceof MailRequestError && error.code === 'AUTH-06')
+          throw error
+        return null
+      }),
+    ])
+    return position.locationId ? redirect('/game/entrance') : { cityStatus }
+  } catch (error) {
+    if (
+      (error instanceof LocationError || error instanceof MailRequestError) &&
+      error.code === 'AUTH-06'
+    )
       return redirect('/login')
     throw error
   }
@@ -218,7 +240,7 @@ export const routes: RouteObject[] = [
           },
           {
             path: 'city',
-            loader: loadCityAccess,
+            loader: loadCityInterior,
             element: <CityInterior />,
             errorElement: (
               <SessionError

@@ -66,6 +66,7 @@ describe('CityInterior', () => {
       [
         {
           path: '/game/city',
+          loader: () => ({ cityStatus: { mail: { hasUnread: true } } }),
           element: (
             <GamePlayerContext.Provider
               value={{
@@ -98,6 +99,11 @@ describe('CityInterior', () => {
     expect(
       within(shortcuts).getAllByRole('button')[0]?.textContent?.trim(),
     ).toBe('Construção')
+    expect(
+      within(shortcuts)
+        .getByRole('button', { name: 'Correio' })
+        .getAttribute('aria-description'),
+    ).toBe('Nova notificação')
     fireEvent.click(
       within(shortcuts).getByRole('button', { name: 'Conquistas' }),
     )

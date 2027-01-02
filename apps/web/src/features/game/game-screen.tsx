@@ -205,7 +205,7 @@ function GameContent({
           <img
             src={getGameImage('interface', 'settings')}
             alt=""
-            className="size-10"
+            className="size-10 object-contain"
           />
         }
       >

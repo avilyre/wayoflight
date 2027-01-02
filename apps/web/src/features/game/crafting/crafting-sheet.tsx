@@ -4,7 +4,6 @@ import { ActivityDots } from '@/shared/ui/activity-dots'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { ListEntry } from '@/shared/ui/list-entry'
-import { Panel } from '@/shared/ui/panel'
 import { Tabs } from '@/shared/ui/tabs'
 import { Text } from '@/shared/ui/text'
 import { ActivityHint } from '../activity-hint'
@@ -50,17 +49,11 @@ export function CraftingSheet({
           dismissDisabled={Boolean(constructing)}
           contentKey={tab}
           icon={
-            <Panel
-              variant="muted"
-              padded={false}
-              className="grid size-12 shrink-0 place-items-center"
-            >
-              <img
-                src={getGameImage('interface', 'craft-table')}
-                alt=""
-                className="size-10 object-contain"
-              />
-            </Panel>
+            <img
+              src={getGameImage('interface', 'craft-table')}
+              alt=""
+              className="size-10 object-contain"
+            />
           }
           tabs={
             <Tabs.List

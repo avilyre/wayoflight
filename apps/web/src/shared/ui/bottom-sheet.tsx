@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { BackButton } from './back-button'
+import { Panel } from './panel'
 import { Text } from './text'
 
 interface BottomSheetProps {
@@ -79,7 +80,15 @@ export function BottomSheet({
     >
       <div className="flex h-full max-h-[inherit] min-h-0 flex-col">
         <header className="flex shrink-0 items-center gap-3 border-b border-[var(--divider)] p-4">
-          {icon}
+          {icon && (
+            <Panel
+              variant="muted"
+              padded={false}
+              className="grid size-12 shrink-0 place-items-center"
+            >
+              {icon}
+            </Panel>
+          )}
           <div className="min-w-0">
             {eyebrow && (
               <Text variant="label-mono" tone="tertiary">

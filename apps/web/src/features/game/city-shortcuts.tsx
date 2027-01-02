@@ -6,7 +6,6 @@ import { Button } from '@/shared/ui/button'
 import { useCityShortcutScroll } from './use-city-shortcut-scroll'
 
 type ShortcutItem = {
-  hasNotification?: boolean
   name: string
   image: (typeof gameImages.interface)[number]
 }
@@ -15,17 +14,21 @@ const shortcuts: readonly ShortcutItem[] = [
   { name: 'Construção', image: 'craft-table' },
   { name: 'Ranking', image: 'trophy' },
   { name: 'Eventos', image: 'event-calendar' },
-  { name: 'Correio', image: 'mail', hasNotification: true },
+  { name: 'Correio', image: 'mail' },
   { name: 'Conquistas', image: 'star' },
   { name: 'Armazém', image: 'chest' },
 ]
 
 export function CityShortcuts({
   onCrafting,
+  onMail,
   onAchievements,
+  hasUnreadMail = false,
 }: {
   onCrafting?: () => void
+  onMail?: () => void
   onAchievements?: () => void
+  hasUnreadMail?: boolean
 }) {
   const scrollId = useId()
   const {
@@ -68,41 +71,46 @@ export function CityShortcuts({
           ref={buttonsRef}
           className="grid min-w-[26.5rem] grid-cols-6 gap-2"
         >
-          {shortcuts.map((shortcut) => (
-            <button
-              key={shortcut.image}
-              type="button"
-              aria-description={
-                shortcut.hasNotification ? 'Nova notificação' : undefined
-              }
-              onClick={
-                shortcut.image === 'craft-table'
-                  ? onCrafting
-                  : shortcut.image === 'star'
-                    ? onAchievements
-                    : () =>
-                        toast(shortcut.name, {
-                          style: { pointerEvents: 'none' },
-                        })
-              }
-              className="relative flex h-[4.25rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--shortcut-radius)] border border-[var(--border)] bg-[var(--shortcut-bg)] px-0.5 py-1.5 text-[0.6875rem] font-medium text-[var(--text-primary)] outline-none transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--shortcut-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--ring)]/70 min-[420px]:text-xs"
-            >
-              <img
-                src={getGameImage('interface', shortcut.image)}
-                alt=""
-                className="size-7.5 shrink-0 object-contain"
-              />
-              <span className="max-w-full truncate leading-tight">
-                {shortcut.name}
-              </span>
-              {shortcut.hasNotification && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-1 -right-1 size-2.5 rounded-full bg-[var(--notification)]"
+          {shortcuts.map((shortcut) => {
+            const hasNotification = shortcut.image === 'mail' && hasUnreadMail
+            return (
+              <button
+                key={shortcut.image}
+                type="button"
+                aria-description={
+                  hasNotification ? 'Nova notificação' : undefined
+                }
+                onClick={
+                  shortcut.image === 'craft-table'
+                    ? onCrafting
+                    : shortcut.image === 'mail'
+                      ? onMail
+                      : shortcut.image === 'star'
+                        ? onAchievements
+                        : () =>
+                            toast(shortcut.name, {
+                              style: { pointerEvents: 'none' },
+                            })
+                }
+                className="relative flex h-[4.25rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--shortcut-radius)] border border-[var(--border)] bg-[var(--shortcut-bg)] px-0.5 py-1.5 text-[0.6875rem] font-medium text-[var(--text-primary)] outline-none transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--shortcut-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--ring)]/70 min-[420px]:text-xs"
+              >
+                <img
+                  src={getGameImage('interface', shortcut.image)}
+                  alt=""
+                  className="size-7.5 shrink-0 object-contain"
                 />
-              )}
-            </button>
-          ))}
+                <span className="max-w-full truncate leading-tight">
+                  {shortcut.name}
+                </span>
+                {hasNotification && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-1 -right-1 size-2.5 rounded-full bg-[var(--notification)]"
+                  />
+                )}
+              </button>
+            )
+          })}
         </div>
       </div>
 

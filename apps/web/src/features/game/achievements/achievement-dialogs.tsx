@@ -112,7 +112,7 @@ export function AchievementDialogs({
             <img
               src={getGameImage('interface', 'star')}
               alt=""
-              className="size-10"
+              className="size-10 object-contain"
             />
           }
           dismissDisabled={pending !== undefined}
