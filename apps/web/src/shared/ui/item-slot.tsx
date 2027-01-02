@@ -9,6 +9,7 @@ interface ItemSlotProps {
   placeholder?: boolean
   locked?: boolean
   quantity?: number
+  quantityLabel?: string
   stackable?: boolean
   disabled?: boolean
   onClick?: () => void
@@ -21,21 +22,24 @@ export function ItemSlot({
   placeholder = false,
   locked = false,
   quantity = 1,
+  quantityLabel,
   stackable = false,
   disabled,
   onClick,
   className,
 }: ItemSlotProps) {
   const showQuantity = !locked && stackable && quantity > 1
-  const accessibleLabel = showQuantity
-    ? `${label}, ${quantity} unidades`
-    : label
-  const count = showQuantity && (
+  const badge = !locked
+    ? (quantityLabel ?? (showQuantity ? `x${quantity}` : null))
+    : null
+  const accessibleLabel =
+    !quantityLabel && showQuantity ? `${label}, ${quantity} unidades` : label
+  const count = badge && (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0.5 bottom-0.5 truncate text-right text-xs font-semibold text-[var(--text-primary)] [text-shadow:0_1px_2px_black]"
+      className="pointer-events-none absolute right-0.5 bottom-0.5 max-w-[calc(100%-0.25rem)] truncate rounded-[var(--rounded-sm)] bg-[var(--surface-recessed)]/85 px-1 text-right text-xs leading-tight font-semibold text-[var(--text-primary)] [text-shadow:0_1px_2px_black]"
     >
-      x{quantity}
+      {badge}
     </span>
   )
   const frame = cn(

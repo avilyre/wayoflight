@@ -106,13 +106,12 @@ export function AchievementDialogs({
         <BottomSheet
           open
           size="expanded"
-          eyebrow="Suas"
           title="Conquistas"
           icon={
             <img
               src={getGameImage('interface', 'star')}
               alt=""
-              className="size-10"
+              className="size-10 object-contain"
             />
           }
           dismissDisabled={pending !== undefined}

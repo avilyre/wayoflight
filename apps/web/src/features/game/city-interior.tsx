@@ -1,5 +1,5 @@
 import { useContext, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLoaderData, useNavigate } from 'react-router'
 import { getGameImage } from '@/shared/lib/game-images'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { city, indoorLocations } from './city-content'
@@ -8,12 +8,23 @@ import { CityShortcuts } from './city-shortcuts'
 import { CityView } from './city-view'
 import { CraftingSheet } from './crafting/crafting-sheet'
 import { GamePlayerContext } from './game-player'
+import type { CityStatus } from './mail/mail-api'
+import { MailSheet } from './mail/mail-sheet'
+import { useCityStatus } from './mail/use-city-status'
 
 export function CityInterior() {
   const game = useContext(GamePlayerContext)
+  const loaderData = useLoaderData() as
+    { cityStatus?: CityStatus | null } | null | undefined
   const navigate = useNavigate()
   const [blacksmithOpen, setBlacksmithOpen] = useState(false)
   const [craftingOpen, setCraftingOpen] = useState(false)
+  const [mailOpen, setMailOpen] = useState(false)
+  const { status: cityStatus, updateStatus } = useCityStatus(
+    loaderData?.cityStatus,
+    game?.player.id,
+    game?.reconcile,
+  )
 
   return (
     <CityView
@@ -38,6 +49,12 @@ export function CityInterior() {
       overlay={
         craftingOpen && game ? (
           <CraftingSheet game={game} onClose={() => setCraftingOpen(false)} />
+        ) : mailOpen && game ? (
+          <MailSheet
+            game={game}
+            onStatusChange={updateStatus}
+            onClose={() => setMailOpen(false)}
+          />
         ) : blacksmithOpen ? (
           <BottomSheet
             open
@@ -52,7 +69,9 @@ export function CityInterior() {
     >
       <CityShortcuts
         onCrafting={game ? () => setCraftingOpen(true) : undefined}
+        onMail={game ? () => setMailOpen(true) : undefined}
         onAchievements={game?.openAchievements}
+        hasUnreadMail={cityStatus.mail.hasUnread}
       />
 
       <div

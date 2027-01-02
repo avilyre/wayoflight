@@ -93,6 +93,11 @@ test('shows Oakhaven and navigates between both protected areas', async ({
 
     await reviewArea('entrance', width!)
     await expectLastCardAboveNavbar('entrance', width!, height!)
+    await page.route(
+      '**/api/characters/me/city-status',
+      (route) => route.fulfill({ json: { mail: { hasUnread: true } } }),
+      { times: 1 },
+    )
     await enter.click()
     await expect(page).toHaveURL(/\/game\/city$/)
     await expect(heading).toBeFocused()
@@ -393,9 +398,16 @@ test('scrolls the city shortcuts and activates visible options', async ({
       await expect(button).toBeFocused()
       continue
     }
+    if (name === 'Correio') {
+      const sheet = page.getByRole('dialog', { name })
+      await expect(sheet).toBeVisible()
+      await expect(sheet.getByText('Nenhuma mensagem não lida.')).toBeVisible()
+      await sheet.getByRole('button', { name: 'Voltar' }).click()
+      await expect(button).toBeFocused()
+      continue
+    }
     if (name === 'Conquistas') {
       const sheet = page.getByRole('dialog', { name })
-      await expect(sheet.getByText('Suas', { exact: true })).toBeVisible()
       await expect(
         sheet.getByRole('button', { name: 'Equipar Pedra Fundamental' }),
       ).toBeVisible()
@@ -409,7 +421,11 @@ test('scrolls the city shortcuts and activates visible options', async ({
     await expect(page).toHaveURL(/\/game\/city$/)
   }
   expect(
-    apiRequests.filter((path) => path !== '/api/characters/me/crafting'),
+    apiRequests.filter(
+      (path) =>
+        path !== '/api/characters/me/crafting' &&
+        path !== '/api/characters/me/mail',
+    ),
   ).toEqual([])
   await exit.click()
   await expect(cityDescription).toBeVisible()

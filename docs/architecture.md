@@ -87,7 +87,7 @@ Use the Button loading state for pending requests. It displays a centered spinne
 
 ## Database readiness
 
-`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, `characters` (including `inventory_revision` and `achievements_revision`), `character_items`, `character_gathering`, `character_combat`, `character_rewards`, `character_achievements`, `character_achievement_slots`, `character_masteries`, `character_exploration`, and `market_listings`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
+`GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the process responds. `GET /api/health/ready` checks database access to `users`, `sessions`, `auth_attempts`, `characters` (including `inventory_revision` and `achievements_revision`), `character_items`, `character_gathering`, `character_combat`, `character_rewards`, `character_achievements`, `character_achievement_slots`, `character_masteries`, `character_exploration`, `market_listings`, and `character_mail`. It returns HTTP 200 with `{"status":"ready"}` or HTTP 503 with `{"error":{"code":"HEALTH-01"}}` when the application cannot serve database-backed requests.
 
 ## Inventory
 
@@ -285,3 +285,30 @@ Each character may hold at most 5 active listings. Equipped gear, chests, and ex
 | MKT-11 | 500           | Unexpected market operation failure                         |
 
 Market commands also reuse `AUTH-06`, `AUTH-10`, `INV-02`, `INV-03`, `INV-04`, `INV-08`, and `INV-13`.
+
+## City status and mail
+
+PostgreSQL stores character mail in `character_mail` (migration 011) with foreign-key cascade on character deletion, optional gold and catalog item rewards, read and claimed timestamps, and a 30-day `expires_at` deadline. Partial index `character_mail_unread_idx` supports lightweight unread checks without loading mail bodies or reward payloads.
+
+Backend domains deliver mail through `sendCharacterMail(client, characterId, input)`. Every query filters `expires_at > now()`, mail reads and commands lazily delete expired rows for the acting character, and the API runs a periodic cleanup sweep for inactive accounts. Expired mail is removed after 30 days regardless of read or claimed state.
+
+All mail endpoints require a session and send `Cache-Control: no-store`. Write commands require an allowed browser origin and execute under the character account lock.
+
+| Operation                                | Contract                                                                                                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/characters/me/city-status`     | Returns lightweight city shortcut indicators (`{ mail: { hasUnread } }`) using an indexed `EXISTS` check without loading mail items                                           |
+| `GET /api/characters/me/mail`            | Returns `{ characterId, mails, cityStatus }` with all active mail ordered newest-first, paragraphs, reward metadata, and expiration                                           |
+| `POST /api/characters/me/mail/:id/read`  | Accepts `{ characterId }`. Marks an announcement (no rewards) as read idempotently and returns `{ mail, cityStatus }`                                                         |
+| `POST /api/characters/me/mail/:id/claim` | Accepts `{ characterId, revision }`. Grants all items and gold atomically, marks read and claimed, and returns `{ character, mail, acquiredItems, acquiredGold, cityStatus }` |
+
+Claiming rewards validates total backpack capacity and gold bounds atomically: if the backpack cannot fit every reward item, the transaction aborts with `INV-08` (409) and leaves the mail unread and unclaimed.
+
+| Code    | HTTP          | Meaning                                                             |
+| ------- | ------------- | ------------------------------------------------------------------- |
+| MAIL-01 | 400, 413, 415 | Malformed mail request, identifier, or command payload              |
+| MAIL-02 | 404           | Mail not found or expired                                           |
+| MAIL-03 | 409           | Action incompatible with mail type (e.g. marking unclaimed rewards) |
+| MAIL-04 | 409           | Pending rewards block claim or character gold would overflow        |
+| MAIL-05 | 500           | Unexpected mail operation failure                                   |
+
+Mail endpoints also reuse `AUTH-06`, `AUTH-10`, `INV-03`, `INV-08`, and `INV-13`.

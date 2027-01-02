@@ -8,6 +8,7 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import type { Pool } from 'pg'
 import { gatheringRoutes } from '../gathering/gathering.routes.js'
 import { craftingRoutes } from '../crafting/crafting.routes.js'
+import { mailRoutes } from '../mail/mail.routes.js'
 import { marketRoutes } from '../market/market.routes.js'
 import { inventoryRoutes } from '../inventory/inventory.routes.js'
 import { commandBodyLimitBytes, uuidPattern } from '../request-validation.js'
@@ -101,6 +102,7 @@ export const characterRoutes: FastifyPluginAsync<CharacterOptions> = async (
   await app.register(gatheringRoutes, { pool, sessionUser })
   await app.register(explorationRoutes, { pool, sessionUser })
   await app.register(craftingRoutes, { pool, sessionUser })
+  await app.register(mailRoutes, { pool, sessionUser })
   await app.register(marketRoutes, { pool, sessionUser })
   await app.register(combatRoutes, { pool, sessionUser })
   await app.register(rewardRoutes, { pool, sessionUser })

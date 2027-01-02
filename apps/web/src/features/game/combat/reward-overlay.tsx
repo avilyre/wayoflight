@@ -72,7 +72,7 @@ export function RewardOverlay({
               <li>
                 <ListEntry
                   icon={<RewardImage src={getGameImage('interface', 'star')} />}
-                  title={`Experiência ×${numberFormatter.format(reward.experience)}`}
+                  title={`Experiência ${numberFormatter.format(reward.experience)}`}
                 />
               </li>
               <li>
@@ -80,7 +80,7 @@ export function RewardOverlay({
                   icon={
                     <RewardImage src={getGameImage('interface', 'coins')} />
                   }
-                  title={`Ouro ×${formatGold(reward.gold)}`}
+                  title={`Ouro ${formatGold(reward.gold)}`}
                 />
               </li>
             </>

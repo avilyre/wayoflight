@@ -56,7 +56,7 @@ export function MasterySheet({
             <img
               src={getGameImage('interface', 'masteries')}
               alt=""
-              className="size-10"
+              className="size-10 object-contain"
             />
           }
           contentKey={selected}

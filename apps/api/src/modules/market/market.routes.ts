@@ -7,7 +7,11 @@ import {
   inventoryErrors,
   maxPostgresInteger,
 } from '../inventory/inventory-engine.js'
-import { commandBodyLimitBytes, uuidPattern } from '../request-validation.js'
+import {
+  commandBodyLimitBytes,
+  isRecord,
+  uuidPattern,
+} from '../request-validation.js'
 import {
   executeBuyListing,
   executeCreateListing,
@@ -23,10 +27,6 @@ import {
 } from './market-engine.js'
 import { presentMarketListings, presentMyStore } from './market-presenter.js'
 import { readAllListings, readSellerListings } from './market-store.js'
-
-function isRecord(input: unknown): input is Record<string, unknown> {
-  return Boolean(input && typeof input === 'object' && !Array.isArray(input))
-}
 
 function parseCreateCommand(input: unknown): CreateListingCommand {
   if (!isRecord(input) || Object.keys(input).length !== 5)

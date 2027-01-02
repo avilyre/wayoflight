@@ -230,7 +230,7 @@ export function InventorySheet({
         <img
           src={getGameImage('interface', 'backpack')}
           alt=""
-          className="size-10"
+          className="size-10 object-contain"
         />
       }
     >

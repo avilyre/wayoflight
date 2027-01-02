@@ -205,7 +205,7 @@ function GameContent({
           <img
             src={getGameImage('interface', 'settings')}
             alt=""
-            className="size-10"
+            className="size-10 object-contain"
           />
         }
       >
@@ -216,7 +216,7 @@ function GameContent({
             onClick={onMenu}
             disabled={logoutBusy}
           >
-            Menu principal
+            Trocar personagem
           </Button>
           <Button
             variant="outline"
@@ -225,7 +225,7 @@ function GameContent({
             loading={logoutBusy}
             loadingLabel="Saindo"
           >
-            Sair
+            Sair da conta
           </Button>
           {logoutError && (
             <p

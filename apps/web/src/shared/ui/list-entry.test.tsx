@@ -13,7 +13,9 @@ it('renders the complete description and image without adding an interactive row
     />,
   )
   expect(screen.getByText('Slime')).toBeTruthy()
-  expect(screen.getByText('Uma criatura gelatinosa.')).toBeTruthy()
+  const description = screen.getByText('Uma criatura gelatinosa.')
+  expect(description).toBeTruthy()
+  expect(description.className).toContain('line-clamp-2')
   expect(screen.getByRole('img').getAttribute('src')).toBe('/slime.webp')
   expect(screen.queryByRole('button')).toBeNull()
 })

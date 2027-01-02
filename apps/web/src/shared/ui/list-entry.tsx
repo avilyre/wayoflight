@@ -55,7 +55,10 @@ export function ListEntry({
         {description && (
           <span
             data-slot="list-entry-description"
-            className="block text-xs text-[var(--text-secondary)]"
+            className={cn(
+              typeof description === 'string' ? 'line-clamp-2' : 'block',
+              'text-xs text-[var(--text-secondary)]',
+            )}
           >
             {description}
           </span>
