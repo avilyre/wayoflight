@@ -4,6 +4,8 @@ import {
   type Family,
 } from '../masteries/mastery-catalog.js'
 import { grantAchievement } from '../achievements/grant-achievement.js'
+import { sendCharacterMail } from '../mail/mail-store.js'
+import { welcomeMail } from '../mail/welcome-mail.js'
 import {
   baseStatsForLevel,
   experienceForNextLevel,
@@ -174,6 +176,7 @@ export async function createCharacter(
       'foundation_stone',
     )
     if (revision !== null) character.achievementsRevision = revision
+    await sendCharacterMail(client, character.id, welcomeMail)
     const response = presentCharacter(character, entries)
     await client.query('COMMIT')
     return { outcome: 'created', character: response } as const

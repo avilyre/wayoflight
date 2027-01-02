@@ -393,6 +393,16 @@ test('scrolls the city shortcuts and activates visible options', async ({
       await expect(button).toBeFocused()
       continue
     }
+    if (name === 'Correio') {
+      const sheet = page.getByRole('dialog', { name })
+      await expect(sheet).toBeVisible()
+      await expect(
+        sheet.getByRole('button', { name: /Boas-vindas à Vila de Oakhaven/ }),
+      ).toBeVisible()
+      await sheet.getByRole('button', { name: 'Voltar' }).click()
+      await expect(button).toBeFocused()
+      continue
+    }
     if (name === 'Conquistas') {
       const sheet = page.getByRole('dialog', { name })
       await expect(
@@ -408,7 +418,11 @@ test('scrolls the city shortcuts and activates visible options', async ({
     await expect(page).toHaveURL(/\/game\/city$/)
   }
   expect(
-    apiRequests.filter((path) => path !== '/api/characters/me/crafting'),
+    apiRequests.filter(
+      (path) =>
+        path !== '/api/characters/me/crafting' &&
+        path !== '/api/characters/me/mail',
+    ),
   ).toEqual([])
   await exit.click()
   await expect(cityDescription).toBeVisible()
