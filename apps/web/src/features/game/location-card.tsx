@@ -31,7 +31,7 @@ export function LocationCard({
         <span className="block font-[family-name:var(--font-display)] text-[1.1875rem] leading-tight font-bold tracking-[0.02em] text-[var(--text-heading)] uppercase">
           {title}
         </span>{' '}
-        <span className="mt-1 block text-[0.84375rem] leading-[1.32] text-balance text-[var(--text-primary)]">
+        <span className="mt-1 line-clamp-2 text-[0.84375rem] leading-[1.32] text-balance text-[var(--text-primary)]">
           {description}
         </span>
       </span>
