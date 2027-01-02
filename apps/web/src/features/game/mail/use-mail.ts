@@ -55,8 +55,10 @@ export function useMail(
       .then(async (result) => {
         if (controller.signal.aborted) return
         if (result.characterId !== id) {
-          await callbacks.current.reconcile?.('INV-03')
-          if (!controller.signal.aborted) setLoadError(true)
+          const refreshed = await callbacks.current.reconcile?.('INV-03')
+          if (controller.signal.aborted) return
+          if (refreshed) callbacks.current.applyCharacter(refreshed)
+          setLoadError(true)
           return
         }
         setMails(result.mails)
@@ -96,7 +98,8 @@ export function useMail(
     } catch (error) {
       const code = reportError(error)
       if (code === 'AUTH-06' || code === 'INV-03') {
-        await callbacks.current.reconcile?.(code)
+        const refreshed = await callbacks.current.reconcile?.(code)
+        if (refreshed) callbacks.current.applyCharacter(refreshed)
       }
       if (code === 'MAIL-02') {
         onSuccess()
@@ -129,9 +132,16 @@ export function useMail(
       )
     } catch (error) {
       const code = reportError(error)
-      if (code === 'AUTH-06' || code === 'INV-03') {
-        const refreshed = await callbacks.current.reconcile?.(code)
+      if (
+        code === 'AUTH-06' ||
+        code === 'INV-03' ||
+        code === 'CHAR-10' ||
+        code === 'MAIL-05'
+      ) {
+        const refreshCode = code === 'MAIL-05' ? 'CHAR-10' : code
+        const refreshed = await callbacks.current.reconcile?.(refreshCode)
         if (refreshed) callbacks.current.applyCharacter(refreshed)
+        if (code === 'CHAR-10' || code === 'MAIL-05') reload()
       } else if (code === 'MAIL-02') {
         onSuccess()
         reload()

@@ -6,7 +6,11 @@ import {
   InventoryError,
   inventoryErrors,
 } from '../inventory/inventory-engine.js'
-import { commandBodyLimitBytes, uuidPattern } from '../request-validation.js'
+import {
+  commandBodyLimitBytes,
+  isRecord,
+  uuidPattern,
+} from '../request-validation.js'
 import {
   executeClaimMail,
   executeMarkMailRead,
@@ -22,10 +26,6 @@ import {
 } from './mail-store.js'
 
 const cleanupIntervalMs = 6 * 60 * 60 * 1000
-
-function isRecord(input: unknown): input is Record<string, unknown> {
-  return Boolean(input && typeof input === 'object' && !Array.isArray(input))
-}
 
 function parseMailId(id: unknown): string {
   if (typeof id !== 'string' || !uuidPattern.test(id))
@@ -91,7 +91,15 @@ export const mailRoutes: FastifyPluginAsync<{
             error.statusCode < 500
           ? 'MAIL-01'
           : 'MAIL-05'
-    const status = mailErrors[code]
+    const status =
+      error instanceof MailError
+        ? mailErrors[error.code]
+        : error instanceof Error &&
+            'statusCode' in error &&
+            typeof error.statusCode === 'number' &&
+            error.statusCode < 500
+          ? error.statusCode
+          : mailErrors[code]
     if (status === 500) request.log.error({ err: error }, 'Mail request failed')
     return reply.code(status).send(failure(request, status, code))
   })

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { MailRequestError, readCityStatus, type CityStatus } from './mail-api'
 
 const defaultCityStatus: CityStatus = {
@@ -13,9 +13,18 @@ export function useCityStatus(
   const [status, setStatus] = useState<CityStatus>(
     initialStatus ?? defaultCityStatus,
   )
+  const reconcileRef = useRef(reconcile)
+  const needsInitialFetch = useRef(initialStatus === undefined)
 
   useEffect(() => {
-    if (initialStatus) setStatus(initialStatus)
+    reconcileRef.current = reconcile
+  }, [reconcile])
+
+  useEffect(() => {
+    if (initialStatus) {
+      needsInitialFetch.current = false
+      setStatus(initialStatus)
+    }
   }, [initialStatus])
 
   const updateStatus = useCallback((next: CityStatus) => {
@@ -36,7 +45,7 @@ export function useCityStatus(
       } catch (error) {
         if (controller.signal.aborted) return
         if (error instanceof MailRequestError && error.code === 'AUTH-06') {
-          void reconcile?.('AUTH-06')
+          void reconcileRef.current?.('AUTH-06')
         }
       } finally {
         refreshing = false
@@ -47,7 +56,10 @@ export function useCityStatus(
       if (document.visibilityState === 'visible') void refresh()
     }
 
-    if (initialStatus === undefined) void refresh()
+    if (needsInitialFetch.current) {
+      needsInitialFetch.current = false
+      void refresh()
+    }
     document.addEventListener('visibilitychange', refreshOnReturn)
     window.addEventListener('online', refreshOnReturn)
     return () => {
@@ -55,7 +67,7 @@ export function useCityStatus(
       document.removeEventListener('visibilitychange', refreshOnReturn)
       window.removeEventListener('online', refreshOnReturn)
     }
-  }, [characterId, initialStatus, reconcile])
+  }, [characterId])
 
   return { status, updateStatus }
 }

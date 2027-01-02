@@ -8,16 +8,7 @@ import { SlotGrid } from '@/shared/ui/slot-grid'
 import { Text } from '@/shared/ui/text'
 import { DetailDescription } from '../detail-description'
 import type { MailEntry } from './mail-api'
-
-const dayMs = 24 * 60 * 60 * 1000
-
-export function formatMailExpiration(expiresAt: string, now = Date.now()) {
-  const remainingMs = Date.parse(expiresAt) - now
-  if (!Number.isFinite(remainingMs) || remainingMs <= 0) return 'Expira hoje'
-  const days = Math.ceil(remainingMs / dayMs)
-  if (days <= 1) return 'Expira em 1 dia'
-  return `Expira em ${days} dias`
-}
+import { formatMailExpiration } from './mail-format'
 
 export function MailDetailSheet({
   mail,
@@ -98,11 +89,11 @@ export function MailDetailSheet({
                   </ItemSlot>
                 </li>
               )}
-              {mail.rewards.flatMap((reward) => {
+              {mail.rewards.flatMap((reward, rewardIndex) => {
                 const image = getItemImage(reward.image)
                 if (reward.stackable) {
                   return [
-                    <li key={reward.itemId}>
+                    <li key={`${rewardIndex}:${reward.itemId}`}>
                       <ItemSlot
                         label={reward.name}
                         quantity={reward.quantity}
@@ -114,7 +105,7 @@ export function MailDetailSheet({
                   ]
                 }
                 return Array.from({ length: reward.quantity }, (_, index) => (
-                  <li key={`${reward.itemId}:${index}`}>
+                  <li key={`${rewardIndex}:${reward.itemId}:${index}`}>
                     <ItemSlot label={reward.name}>
                       {image && <img src={image} alt="" />}
                     </ItemSlot>

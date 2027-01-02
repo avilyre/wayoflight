@@ -244,3 +244,101 @@ it('rejects unauthenticated, malformed, missing, and expired mail requests with 
   )
   expect(checkDeleted.rowCount).toBe(0)
 })
+
+it('enforces origin, payload size/type, combat, pending rewards, and gold overflow rules', async () => {
+  const { cookie, characterId, character } = await createPlayer(
+    'guard',
+    'Guardiao',
+  )
+  const rewardMail = await sendCharacterMail(pool, characterId, {
+    title: 'Tesouro real',
+    body: 'Recompensa do reino.',
+    gold: 100,
+  })
+
+  const badOrigin = await app.inject({
+    method: 'POST',
+    url: `/api/characters/me/mail/${rewardMail.id}/claim`,
+    headers: { origin: 'https://evil.example', cookie },
+    payload: { characterId, revision: character.inventoryRevision },
+  })
+  expect([badOrigin.statusCode, badOrigin.json().error.code]).toEqual([
+    403,
+    'AUTH-10',
+  ])
+
+  const unsupportedType = await app.inject({
+    method: 'POST',
+    url: `/api/characters/me/mail/${rewardMail.id}/claim`,
+    headers: { origin, cookie, 'content-type': 'text/plain' },
+    payload: 'invalid',
+  })
+  expect([
+    unsupportedType.statusCode,
+    unsupportedType.json().error.code,
+  ]).toEqual([415, 'MAIL-01'])
+
+  const tooLarge = await app.inject({
+    method: 'POST',
+    url: `/api/characters/me/mail/${rewardMail.id}/claim`,
+    headers: { origin, cookie, 'content-type': 'application/json' },
+    payload: JSON.stringify({
+      characterId,
+      revision: character.inventoryRevision,
+      padding: 'x'.repeat(5000),
+    }),
+  })
+  expect([tooLarge.statusCode, tooLarge.json().error.code]).toEqual([
+    413,
+    'MAIL-01',
+  ])
+
+  await pool.query(
+    "INSERT INTO character_combat (character_id, page_id, state, expires_at) VALUES ($1, $2, '{}', now() + interval '1 minute')",
+    [characterId, randomUUID()],
+  )
+  const duringCombat = await app.inject({
+    method: 'POST',
+    url: `/api/characters/me/mail/${rewardMail.id}/claim`,
+    headers: { origin, cookie },
+    payload: { characterId, revision: character.inventoryRevision },
+  })
+  expect([duringCombat.statusCode, duringCombat.json().error.code]).toEqual([
+    409,
+    'INV-13',
+  ])
+  await pool.query('DELETE FROM character_combat WHERE character_id = $1', [
+    characterId,
+  ])
+
+  await pool.query(
+    'INSERT INTO character_rewards (character_id, bundle) VALUES ($1, $2::jsonb)',
+    [characterId, JSON.stringify({ id: randomUUID(), lines: [] })],
+  )
+  const pendingRewards = await app.inject({
+    method: 'POST',
+    url: `/api/characters/me/mail/${rewardMail.id}/claim`,
+    headers: { origin, cookie },
+    payload: { characterId, revision: character.inventoryRevision },
+  })
+  expect([pendingRewards.statusCode, pendingRewards.json().error.code]).toEqual(
+    [409, 'MAIL-04'],
+  )
+  await pool.query('DELETE FROM character_rewards WHERE character_id = $1', [
+    characterId,
+  ])
+
+  await pool.query('UPDATE characters SET gold = 2147483647 WHERE id = $1', [
+    characterId,
+  ])
+  const goldOverflow = await app.inject({
+    method: 'POST',
+    url: `/api/characters/me/mail/${rewardMail.id}/claim`,
+    headers: { origin, cookie },
+    payload: { characterId, revision: character.inventoryRevision },
+  })
+  expect([goldOverflow.statusCode, goldOverflow.json().error.code]).toEqual([
+    409,
+    'MAIL-04',
+  ])
+})

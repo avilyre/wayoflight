@@ -9,7 +9,8 @@ import { Tabs } from '@/shared/ui/tabs'
 import { Text } from '@/shared/ui/text'
 import type { GamePlayer } from '../game-player'
 import { mailTabs, type CityStatus, type MailTab } from './mail-api'
-import { formatMailExpiration, MailDetailSheet } from './mail-detail-sheet'
+import { MailDetailSheet } from './mail-detail-sheet'
+import { formatMailExpiration } from './mail-format'
 import { useMail } from './use-mail'
 
 const emptyCopy: Record<MailTab, string> = {
