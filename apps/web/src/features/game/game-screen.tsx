@@ -216,7 +216,7 @@ function GameContent({
             onClick={onMenu}
             disabled={logoutBusy}
           >
-            Menu principal
+            Trocar personagem
           </Button>
           <Button
             variant="outline"
@@ -225,7 +225,7 @@ function GameContent({
             loading={logoutBusy}
             loadingLabel="Saindo"
           >
-            Sair
+            Sair da conta
           </Button>
           {logoutError && (
             <p

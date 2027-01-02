@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { getGameImage } from '@/shared/lib/game-images'
 import { ActivityDots } from '@/shared/ui/activity-dots'
@@ -8,12 +9,12 @@ import { Tabs } from '@/shared/ui/tabs'
 import { Text } from '@/shared/ui/text'
 import type { GamePlayer } from '../game-player'
 import { mailTabs, type CityStatus, type MailTab } from './mail-api'
-import { MailDetailSheet } from './mail-detail-sheet'
+import { formatMailExpiration, MailDetailSheet } from './mail-detail-sheet'
 import { useMail } from './use-mail'
 
 const emptyCopy: Record<MailTab, string> = {
-  unread: 'Nenhum e-mail não lido.',
-  read: 'Nenhum e-mail lido.',
+  unread: 'Nenhuma mensagem não lida.',
+  read: 'Nenhuma mensagem lida.',
 }
 
 export function MailSheet({
@@ -37,6 +38,7 @@ export function MailSheet({
 
   const selectedMail = mails?.find(({ id }) => id === selection?.mailId)
   const blocked = Boolean(pendingId || selectedMail)
+  const unreadCount = mails?.filter((entry) => !entry.read).length ?? 0
 
   return (
     <>
@@ -63,7 +65,9 @@ export function MailSheet({
             <Tabs.List aria-label="Categorias do correio">
               {mailTabs.map(([id, label]) => (
                 <Tabs.Trigger key={id} disabled={blocked} value={id}>
-                  {label}
+                  {id === 'unread' && unreadCount > 0
+                    ? `${label} (${unreadCount})`
+                    : label}
                 </Tabs.Trigger>
               ))}
             </Tabs.List>
@@ -107,29 +111,45 @@ export function MailSheet({
                       </Text>
                     ) : (
                       <ul className="space-y-2" role="list">
-                        {entries.map((entry) => (
-                          <li key={entry.id}>
-                            <ListEntry
-                              title={entry.title}
-                              description="Toque para mais detalhes"
-                              opensDialog
-                              buttonProps={{ disabled: blocked }}
-                              icon={
-                                <img
-                                  src={getGameImage('materials', 'scroll')}
-                                  alt=""
-                                  className="size-10 object-contain"
-                                />
-                              }
-                              onClick={(event) =>
-                                setSelection({
-                                  mailId: entry.id,
-                                  trigger: event.currentTarget,
-                                })
-                              }
-                            />
-                          </li>
-                        ))}
+                        {entries.map((entry) => {
+                          const expiration = formatMailExpiration(
+                            entry.expiresAt,
+                          )
+                          const subtitle = entry.hasRewards
+                            ? `${expiration} • Contém recompensas`
+                            : expiration
+                          return (
+                            <li key={entry.id}>
+                              <ListEntry
+                                title={entry.title}
+                                description={subtitle}
+                                opensDialog
+                                buttonProps={{ disabled: blocked }}
+                                icon={
+                                  entry.read ? (
+                                    <Check
+                                      aria-hidden="true"
+                                      className="size-6 text-[var(--bronze-highlight)]"
+                                      strokeWidth={2.5}
+                                    />
+                                  ) : (
+                                    <img
+                                      src={getGameImage('materials', 'scroll')}
+                                      alt=""
+                                      className="size-10 object-contain"
+                                    />
+                                  )
+                                }
+                                onClick={(event) =>
+                                  setSelection({
+                                    mailId: entry.id,
+                                    trigger: event.currentTarget,
+                                  })
+                                }
+                              />
+                            </li>
+                          )
+                        })}
                       </ul>
                     )}
                   </Tabs.Content>

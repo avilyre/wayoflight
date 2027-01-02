@@ -338,7 +338,7 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
       path: resolve(review, 'settings-mobile.png'),
       animations: 'disabled',
     })
-  await options.getByRole('button', { name: 'Menu principal' }).click()
+  await options.getByRole('button', { name: 'Trocar personagem' }).click()
   await expect(page).toHaveURL(/\/character-selection$/)
   await page.getByRole('button', { name: `Jogar com ${characterName}` }).click()
   await settings.click()
@@ -355,11 +355,11 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
     },
     { times: 1 },
   )
-  await options.getByRole('button', { name: 'Sair' }).click()
+  await options.getByRole('button', { name: 'Sair da conta' }).click()
   try {
     await expect(options.getByRole('button', { name: 'Saindo' })).toBeDisabled()
     await expect(
-      options.getByRole('button', { name: 'Menu principal' }),
+      options.getByRole('button', { name: 'Trocar personagem' }),
     ).toBeDisabled()
     await page.keyboard.press('Escape')
     await expect(options).toBeVisible()
@@ -368,7 +368,7 @@ test('guards the game and supports inventory, menu navigation, and logout', asyn
     release()
   }
   await expect(options.getByRole('alert')).toContainText('AUTH-07')
-  await options.getByRole('button', { name: 'Sair' }).click()
+  await options.getByRole('button', { name: 'Sair da conta' }).click()
   await expect(page).toHaveURL(/\/login$/)
   await page.goto('/game')
   await expect(page).toHaveURL(/\/login$/)

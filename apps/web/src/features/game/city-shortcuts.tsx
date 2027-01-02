@@ -63,7 +63,7 @@ export function CityShortcuts({
         tabIndex={hasOverflow ? 0 : undefined}
         data-scroll-back={canScrollBack || undefined}
         data-scroll-forward={canScrollForward || undefined}
-        className="min-w-0 flex-1 overflow-x-auto pt-1.5 pr-1 pb-0.5 [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-[var(--ring)] [&::-webkit-scrollbar]:hidden"
+        className="city-shortcuts-viewport min-w-0 flex-1 overflow-x-auto pt-1.5 pr-1 pb-0.5 [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-[var(--ring)] [&::-webkit-scrollbar]:hidden"
         onFocus={revealFocusedShortcut}
         onKeyDown={scrollFromKeyboard}
       >

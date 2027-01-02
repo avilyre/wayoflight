@@ -185,9 +185,9 @@ it('exposes both settings actions and blocks dismissal during logout', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Configurações' }))
   const dialog = screen.getByRole('dialog', { name: 'Configurações' })
   fireEvent.click(
-    within(dialog).getByRole('button', { name: 'Menu principal' }),
+    within(dialog).getByRole('button', { name: 'Trocar personagem' }),
   )
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Sair' }))
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Sair da conta' }))
   expect(onMenu).toHaveBeenCalledOnce()
   expect(onLogout).toHaveBeenCalledOnce()
   expect(within(dialog).getByRole('alert').textContent).toContain('AUTH-07')

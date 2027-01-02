@@ -163,7 +163,10 @@ describe('MailSheet', () => {
     ).toBeTruthy()
 
     await screen.findByText('Comunicado da Vila')
-    expect(screen.getAllByText('Toque para mais detalhes')).toHaveLength(2)
+    expect(screen.getByRole('tab', { name: 'Não lidos (2)' })).toBeTruthy()
+    expect(
+      screen.getByText(/Expira em \d+ dias • Contém recompensas/),
+    ).toBeTruthy()
     expect(
       mailDialog.querySelectorAll('img[src="/assets/materials/scroll.webp"]'),
     ).toHaveLength(2)
@@ -192,6 +195,7 @@ describe('MailSheet', () => {
         screen.queryByRole('dialog', { name: 'Comunicado da Vila' }),
       ).toBeNull(),
     )
+    expect(screen.getByRole('tab', { name: 'Não lidos (1)' })).toBeTruthy()
 
     // Open reward mail: shows Recompensas grid with no empty slots (gold + 2 items = 3 slots).
     fireEvent.click(
@@ -201,6 +205,7 @@ describe('MailSheet', () => {
       name: 'Recompensa de Evento',
     })
     expect(within(rewardDialog).getByText('Recompensas')).toBeTruthy()
+    expect(within(rewardDialog).getByText('1,5k')).toBeTruthy()
     const rewardSlots = within(rewardDialog)
       .getByRole('list', { name: 'Recompensas' })
       .querySelectorAll('li')
@@ -220,11 +225,11 @@ describe('MailSheet', () => {
       mail: { hasUnread: false },
     })
 
-    // Acquired items overlay shows both gold and items.
+    // Acquired items overlay shows both gold (without ×) and items.
     const acquiredDialog = await screen.findByRole('dialog', {
       name: 'Itens obtidos',
     })
-    expect(within(acquiredDialog).getByText('Ouro ×1,5k')).toBeTruthy()
+    expect(within(acquiredDialog).getByText('Ouro 1,5k')).toBeTruthy()
     expect(within(acquiredDialog).getByText('Madeira ×5')).toBeTruthy()
     expect(within(acquiredDialog).getByText('Espada Simples')).toBeTruthy()
     fireEvent.click(
@@ -233,36 +238,43 @@ describe('MailSheet', () => {
       }),
     )
 
-    // Unread tab is now empty.
-    expect(screen.getByText('Nenhum e-mail não lido.')).toBeTruthy()
+    // Unread tab is now empty and counter disappears.
+    expect(screen.getByRole('tab', { name: 'Não lidos' })).toBeTruthy()
+    expect(screen.getByText('Nenhuma mensagem não lida.')).toBeTruthy()
 
-    // Switch to Lidos tab and verify claimed reward mail keeps rewards and disabled "Resgatar" button.
+    // Switch to Lidos tab and verify read messages use Check icon instead of scroll and disabled "Resgatado" / "Lido" buttons.
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Lidos' }), {
       button: 0,
       ctrlKey: false,
     })
-    fireEvent.click(
-      await screen.findByRole('button', { name: /Recompensa de Evento/ }),
-    )
+    const readRewardButton = await screen.findByRole('button', {
+      name: /Recompensa de Evento/,
+    })
+    expect(
+      mailDialog.querySelectorAll('img[src="/assets/materials/scroll.webp"]'),
+    ).toHaveLength(0)
+    expect(readRewardButton.querySelector('svg')).toBeTruthy()
+
+    fireEvent.click(readRewardButton)
     const readRewardDialog = screen.getByRole('dialog', {
       name: 'Recompensa de Evento',
     })
     expect(within(readRewardDialog).getByText('Recompensas')).toBeTruthy()
     const disabledClaim = within(readRewardDialog).getByRole('button', {
-      name: 'Resgatar',
+      name: 'Resgatado',
     }) as HTMLButtonElement
     expect(disabledClaim.disabled).toBe(true)
     fireEvent.click(
       within(readRewardDialog).getByRole('button', { name: 'Voltar' }),
     )
 
-    // Verify read announcement mail keeps disabled "Marcar como lido" button.
+    // Verify read announcement mail keeps disabled "Lido" button.
     fireEvent.click(screen.getByRole('button', { name: /Comunicado da Vila/ }))
     const readAnnouncementDialog = screen.getByRole('dialog', {
       name: 'Comunicado da Vila',
     })
     const disabledRead = within(readAnnouncementDialog).getByRole('button', {
-      name: 'Marcar como lido',
+      name: 'Lido',
     }) as HTMLButtonElement
     expect(disabledRead.disabled).toBe(true)
   })

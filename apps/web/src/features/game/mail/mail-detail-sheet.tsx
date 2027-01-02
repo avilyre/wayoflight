@@ -58,7 +58,7 @@ export function MailDetailSheet({
             loadingLabel="Resgatando"
             onClick={onClaim}
           >
-            Resgatar
+            {mail.claimed ? 'Resgatado' : 'Resgatar'}
           </Button>
         ) : (
           <Button
@@ -68,7 +68,7 @@ export function MailDetailSheet({
             loadingLabel="Marcando como lido"
             onClick={onMarkRead}
           >
-            Marcar como lido
+            {mail.read ? 'Lido' : 'Marcar como lido'}
           </Button>
         )
       }
@@ -91,7 +91,7 @@ export function MailDetailSheet({
                   <ItemSlot
                     label={`Ouro, ${formatGold(mail.gold)}`}
                     quantity={mail.gold}
-                    quantityLabel={`x${formatGold(mail.gold)}`}
+                    quantityLabel={formatGold(mail.gold)}
                     stackable
                   >
                     <img src={getGameImage('interface', 'coins')} alt="" />

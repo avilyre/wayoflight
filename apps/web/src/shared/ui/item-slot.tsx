@@ -37,7 +37,7 @@ export function ItemSlot({
   const count = badge && (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0.5 bottom-0.5 truncate text-right text-xs font-semibold text-[var(--text-primary)] [text-shadow:0_1px_2px_black]"
+      className="pointer-events-none absolute right-0.5 bottom-0.5 max-w-[calc(100%-0.25rem)] truncate rounded-[var(--rounded-sm)] bg-[var(--surface-recessed)]/85 px-1 text-right text-xs leading-tight font-semibold text-[var(--text-primary)] [text-shadow:0_1px_2px_black]"
     >
       {badge}
     </span>

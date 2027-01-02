@@ -106,7 +106,6 @@ export function AchievementDialogs({
         <BottomSheet
           open
           size="expanded"
-          eyebrow="Suas"
           title="Conquistas"
           icon={
             <img

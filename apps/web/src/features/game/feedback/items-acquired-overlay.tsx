@@ -45,7 +45,7 @@ export function ItemsAcquiredOverlay({
                   className="size-8 object-contain"
                 />
               }
-              title={`Ouro ×${formatGold(gold)}`}
+              title={`Ouro ${formatGold(gold)}`}
             />
           </li>
         )}

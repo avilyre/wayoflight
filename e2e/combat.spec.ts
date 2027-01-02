@@ -198,8 +198,8 @@ test('claims a boss drop after clearing space without closing rewards', async ({
     'src',
     /backpack/,
   )
-  await expect(rewards.getByText(/^Experiência ×/)).toBeVisible()
-  await expect(rewards.getByText(/^Ouro ×/)).toBeVisible()
+  await expect(rewards.getByText(/^Experiência /)).toBeVisible()
+  await expect(rewards.getByText(/^Ouro /)).toBeVisible()
   const claim = rewards.getByRole('button', { name: 'Pegar Baú Raro' })
   await expect(claim).toBeEnabled({ timeout: 12_000 })
   await expect(claim).toHaveAttribute('data-variant', 'solid')

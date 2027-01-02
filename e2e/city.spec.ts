@@ -395,7 +395,6 @@ test('scrolls the city shortcuts and activates visible options', async ({
     }
     if (name === 'Conquistas') {
       const sheet = page.getByRole('dialog', { name })
-      await expect(sheet.getByText('Suas', { exact: true })).toBeVisible()
       await expect(
         sheet.getByRole('button', { name: 'Equipar Pedra Fundamental' }),
       ).toBeVisible()

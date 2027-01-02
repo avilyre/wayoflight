@@ -1,12 +1,40 @@
 .city-scroll {
   --city-scroll-end: calc(
-    var(--player-navbar-bottom) + var(--player-navbar-height) + 1.75rem
+    var(--player-navbar-bottom) + var(--player-navbar-height) + 2.75rem
   );
   height: 100dvh;
   overflow-x: clip;
   overflow-y: auto;
   padding-bottom: var(--city-scroll-end);
   scroll-padding-bottom: var(--city-scroll-end);
+}
+
+.city-shortcuts-viewport[data-scroll-forward] {
+  mask-image: linear-gradient(
+    to right,
+    var(--city-shade) 0%,
+    var(--city-shade) calc(100% - 1.5rem),
+    transparent 100%
+  );
+}
+
+.city-shortcuts-viewport[data-scroll-back] {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    var(--city-shade) 1.5rem,
+    var(--city-shade) 100%
+  );
+}
+
+.city-shortcuts-viewport[data-scroll-back][data-scroll-forward] {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    var(--city-shade) 1.5rem,
+    var(--city-shade) calc(100% - 1.5rem),
+    transparent 100%
+  );
 }
 
 .scene-results {

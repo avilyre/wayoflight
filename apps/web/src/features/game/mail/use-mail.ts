@@ -18,8 +18,8 @@ const messages: Record<string, string> = {
   'INV-08': 'A mochila está cheia.',
   'INV-13': 'Ação indisponível durante a batalha.',
   'MAIL-01': 'Solicitação de correio inválida.',
-  'MAIL-02': 'Este e-mail não está mais disponível.',
-  'MAIL-03': 'Esta ação não está disponível para este e-mail.',
+  'MAIL-02': 'Esta mensagem não está mais disponível.',
+  'MAIL-03': 'Esta ação não está disponível para esta mensagem.',
   'MAIL-04': 'Não foi possível resgatar as recompensas agora.',
 }
 

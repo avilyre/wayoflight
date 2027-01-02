@@ -29,6 +29,7 @@ export function AchievementEntry({
         />
       }
       title={achievement.name}
+      description={achievement.description}
       onClick={onOpen}
       action={
         action && (
