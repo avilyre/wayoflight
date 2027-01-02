@@ -149,7 +149,7 @@ function MyStoreContent({ game }: { game: GamePlayer }) {
               Gerenciar
             </Tabs.Trigger>
             <Tabs.Trigger disabled={blocked} value="available">
-              Disponíveis
+              Inventário
             </Tabs.Trigger>
           </Tabs.List>
 

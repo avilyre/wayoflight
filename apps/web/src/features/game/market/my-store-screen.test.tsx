@@ -148,7 +148,7 @@ function renderStore(player = playerWithItems) {
 }
 
 describe('MyStoreScreen', () => {
-  it('opens on Disponíveis, hides chests and experience stars, validates zero price, and lists an item', async () => {
+  it('opens on the inventory tab, hides chests and experience stars, validates zero price, and lists an item', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -169,7 +169,7 @@ describe('MyStoreScreen', () => {
     const { applyCharacter } = renderStore()
 
     expect(
-      screen.getByRole('tab', { name: 'Disponíveis', selected: true }),
+      screen.getByRole('tab', { name: 'Inventário', selected: true }),
     ).toBeTruthy()
     expect(screen.getByRole('button', { name: /Graveto/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Baú Comum/ })).toBeNull()
